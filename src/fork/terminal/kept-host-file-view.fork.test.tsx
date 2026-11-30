@@ -2,11 +2,11 @@
 // A non-HTML file follows upstream: small text stays writable here, anything the grant can't serve opens there.
 import { describe, expect, it, vi } from 'vitest'
 import { openDetectedFilePath } from '@/components/terminal-pane/links/files/terminal-file-open-routing'
-import { createTerminalLinkTestDoubles } from '@/components/terminal-pane/links/terminal-link-handlers-test-fixtures'
 import {
+  createTerminalLinkTestDoubles,
   flushDoubleRaf,
   installTerminalLinkTestEnvironment
-} from '@/components/terminal-pane/links/terminal-link-handlers-test-harness'
+} from './terminal-link.test-fixture'
 import * as filePreview from '@/lib/browser/documents/file-preview'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import {

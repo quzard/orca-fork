@@ -35,8 +35,8 @@ function context(): WorktreeDropCommitContext {
   return {
     scrollRef: { current: {} as HTMLDivElement },
     workspaceStatuses: [],
-    worktreeDragGroups: [],
-    worktreeDragUnitGroups: [],
+    getWorktreeDragGroups: () => [],
+    getWorktreeDragUnitGroups: () => [],
     computeWorktreeDrop: vi.fn(() => null),
     computeWorktreeStatusDrop: vi.fn(() => null),
     refreshWorktreeDragSession: () => true,

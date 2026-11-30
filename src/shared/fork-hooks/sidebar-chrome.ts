@@ -145,7 +145,7 @@ export function hostHeaderDropGroupKey(hostId: string): string | undefined {
 export function commitRegisteredWorkspaceGroupDrop(
   pointer: { clientX: number; clientY: number },
   drag: { sourceGroupKey: string; draggedIds: readonly string[] },
-  ctx: { worktreeDragGroups: readonly unknown[]; scrollRef: { current: unknown } }
+  ctx: { getWorktreeDragGroups: () => readonly unknown[]; scrollRef: { current: unknown } }
 ): boolean {
   if (!groupDrop) {
     return false
@@ -155,7 +155,7 @@ export function commitRegisteredWorkspaceGroupDrop(
     y: pointer.clientY,
     sourceGroupKey: drag.sourceGroupKey,
     draggedIds: drag.draggedIds,
-    groups: ctx.worktreeDragGroups,
+    groups: ctx.getWorktreeDragGroups(),
     container: ctx.scrollRef.current
   })
 }

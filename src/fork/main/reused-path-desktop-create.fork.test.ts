@@ -61,6 +61,9 @@ vi.mock('../../main/git/refs/resolution/repo-default-base-ref', async (importOri
   getDefaultBaseRefAsync: (await import('./testing/worktrees-test-module-mocks'))
     .getBaseRefDefaultMock,
   resolveDefaultBaseRefWithLocalGit: (await import('./testing/worktrees-test-module-mocks'))
+    .resolveDefaultBaseRefWithLocalGitMock,
+  // Upstream's create flow now reads the default base without the fallback chain.
+  readDefaultBaseRefWithLocalGit: (await import('./testing/worktrees-test-module-mocks'))
     .resolveDefaultBaseRefWithLocalGitMock
 }))
 vi.mock('../../main/git/repositories/git-username', async (importOriginal) => ({

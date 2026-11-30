@@ -25,6 +25,8 @@ FORK_ROOT = re.compile(r'^(src/fork/|src/shared/fork-hooks/|fork/|docs/fork/|FOR
 
 # Ordered: the first matching substring names the feature.
 FEATURES = [
+    # 上游 #46786 删掉的托管主机 e2e 辅助，fork 的四个 e2e 规格还在用。
+    ('tests/e2e/fork-support/', 'INFRA 登记/工程/文档'),
     ('sidebar-card-identity', 'F054 主机目录卡片名字'),
     ('sidebar/card-identity.tsx', 'F054 主机目录卡片名字'),
     ('single-checkout-card', 'F054 主机目录卡片名字'),

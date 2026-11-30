@@ -58,7 +58,9 @@ const state = {
 
 vi.mock('@/store', () => ({
   useAppStore: Object.assign((selector: (s: typeof state) => unknown) => selector(state), {
-    getState: () => state
+    getState: () => state,
+    // The state never changes here; upstream's runtime-status views only need to subscribe.
+    subscribe: () => () => {}
   })
 }))
 
@@ -135,7 +137,7 @@ function worktree(id: string): Worktree {
   } as Worktree
 }
 
-function openMenu(target: Worktree, selection: readonly Worktree[]): void {
+async function openMenu(target: Worktree, selection: readonly Worktree[]): Promise<void> {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
@@ -164,6 +166,11 @@ function openMenu(target: Worktree, selection: readonly Worktree[]): void {
       ?.dispatchEvent(
         new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })
       )
+  })
+  // Upstream loads the menu body lazily; wait until its items are in the document.
+  await vi.waitFor(async () => {
+    await act(async () => {})
+    expect(menuLabels().length).toBeGreaterThan(0)
   })
 }
 
@@ -195,24 +202,24 @@ describe('workspace context menu with several workspaces selected', () => {
   const b = worktree('b')
   const c = worktree('c')
 
-  it('shows no group or fork single-row entries when the clicked row is in the selection', () => {
-    openMenu(a, [a, b])
+  it('shows no group or fork single-row entries when the clicked row is in the selection', async () => {
+    await openMenu(a, [a, b])
     const labels = menuLabels()
     expect(labels.some((label) => label.includes('Remove from group'))).toBe(false)
     expect(labels.some((label) => label.includes('Move to group'))).toBe(false)
     expect(labels).not.toContain('Fork row action')
   })
 
-  it('offers them for the clicked row alone when it is outside the selection', () => {
-    openMenu(c, [a, b])
+  it('offers them for the clicked row alone when it is outside the selection', async () => {
+    await openMenu(c, [a, b])
     openProjectGroupSubmenu()
     const labels = menuLabels()
     expect(labels.join('\n')).toContain('Remove from group')
     expect(labels).toContain('Fork row action')
   })
 
-  it('offers them for a single selected row', () => {
-    openMenu(a, [a])
+  it('offers them for a single selected row', async () => {
+    await openMenu(a, [a])
     openProjectGroupSubmenu()
     expect(menuLabels().some((label) => label.includes('Remove from group'))).toBe(true)
     expect(menuLabels()).toContain('Fork row action')

@@ -69,8 +69,7 @@ describe('fork packaging', () => {
   })
 
   it('narrows the default packaged-template check only while the env names targets', async () => {
-    const { writeOrcadTemplateTestFixture } =
-      await import('../../config/scripts/orcad-distribution/template/orcad-template-test-fixture.mjs')
+    const { writeOrcadTemplateTestFixture } = await import('./orcad-template.test-fixture.mjs')
     const root = mkdtempSync(join(tmpdir(), 'fork-template-narrow-'))
     const saved = process.env.ORCA_ORCAD_TEMPLATE_TARGETS
     try {

@@ -293,7 +293,8 @@ test('host headers and directory groups for this Mac and a managed host; delete 
         await expect(dialog).toContainText('1 uncommitted change will be lost', { timeout: 30_000 })
         await alsoDelete.click()
         await expect(alsoDelete).not.toBeChecked()
-        await expect(dialog).toContainText('Child workspaces stay on disk')
+        // Upstream's lineage dialog (#48065) wording; the fork's kept-children title is gone.
+        await expect(dialog).toContainText('Workspace folders on disk will not be deleted.')
         await expect(dialog).not.toContainText('uncommitted change')
         await expect(dialog).not.toContainText('will be lost')
         await expect(dialog).not.toContainText('Ignored files')

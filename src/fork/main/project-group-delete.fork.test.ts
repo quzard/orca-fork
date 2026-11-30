@@ -11,7 +11,12 @@ import {
   writeDataFile
 } from '../../main/persistence/persistence-test-harness'
 import { makeTerminalTab } from '../../main/persistence/persistence-session-fixtures'
-import { manifest } from '../../main/persistence/migrating-orcad-catalog/catalog-commit/persistence-orcad-migration-catalog-fixture'
+import { computeOrcadMigrationManifestSha256 } from '../../main/orcad/migration/orcad-migration-manifest-digest'
+import { ORCAD_MIGRATION_MANIFEST_VERSION } from '../../shared/orcad-migration/orcad-migration-manifest-validation'
+import type {
+  OrcadMigrationCatalogPayload,
+  OrcadMigrationManifest
+} from '../../shared/orcad-migration/orcad-migration-manifest'
 import { collectOrcadMigrationSourceCatalog } from '../../main/persistence/migrating-orcad-catalog/source/catalog/orcad-source-catalog'
 import { resolveAgentWorkspaceExecutionHostId } from '../../main/agent-hooks/observations/restored-status-dead-terminal-sweep'
 import {
@@ -25,6 +30,18 @@ import { getRenderableFolderWorkspaces } from '../../shared/sidebar-list/folders
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import { registerKeepFolderWorkspacesOnGroupDeleteInMain } from '../../shared/fork-hooks/project-group-delete'
 import { keepFolderWorkspacesOnGroupDelete } from './project-group-delete'
+
+// Upstream #46786 deleted its migration catalog fixture; this is the one signed manifest it built.
+function manifest({ payload }: { payload: OrcadMigrationCatalogPayload }): OrcadMigrationManifest {
+  const unsigned = {
+    version: ORCAD_MIGRATION_MANIFEST_VERSION,
+    migrationId: 'migration-1',
+    createdAt: '2026-08-30T12:00:00.000Z',
+    source: { sshTargetId: 'ssh-prod', sshTargetGeneration: 8, targetLabel: 'Production' },
+    payload
+  }
+  return { ...unsigned, manifestSha256: computeOrcadMigrationManifestSha256(unsigned) }
+}
 
 vi.mock('electron', () => ({
   app: { getPath: () => testState.dir },

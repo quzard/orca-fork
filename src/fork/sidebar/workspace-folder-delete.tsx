@@ -2,7 +2,7 @@
 // 软删除写成归档（isArchived），并在本机记下隐藏记录（durable-workspace-archive）：下次 git 扫描
 // 合并时侧栏不会把同一行加回活动列表。不取消 git worktree 登记，也不删目录。
 // 文件夹工作区的删除本来就只删 Orca 里的记录，仍交给上游的删除。
-import { useCallback, useId, useState, type ReactNode } from 'react'
+import { useCallback, useId, useState, type ComponentProps, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -20,6 +20,7 @@ import {
 } from '../../shared/fork-hooks/workspace-folder-delete'
 import type { WorktreeDeleteIdentity } from '../../renderer/src/components/sidebar/workspace-actions/deletion/worktree-delete-request'
 import { runWorktreeDeletesInParallel } from '../../renderer/src/components/sidebar/workspace-actions/deletion/worktree-delete-execution'
+import type { DeleteWorktreeLineageReview } from '../../renderer/src/components/sidebar/workspace-actions/deletion/DeleteWorktreeLineageReview'
 import { forkTranslate } from '../i18n/fork-translate'
 import { removeWorkspaceFromOrca } from './remove-workspace'
 
@@ -36,6 +37,21 @@ const KEPT_FOLDER_CHANGES: KeptFolderChangeOverrides = {
   atRiskLocalFilesByIdentity: undefined
 }
 const NO_CHANGE_OVERRIDES: KeptFolderChangeOverrides = {}
+
+type KeptFolderReviewOverrides = Partial<
+  Pick<
+    ComponentProps<typeof DeleteWorktreeLineageReview>,
+    'dirtyChanges' | 'atRiskLocalFilesByIdentity' | 'unsavedFiles'
+  >
+>
+
+/** Lineage review while folders are kept: no change, ignored-file or unsaved loss on any row. */
+const KEPT_FOLDER_REVIEW: KeptFolderReviewOverrides = {
+  dirtyChanges: { checkStates: new Map(), counts: new Map(), previews: new Map() },
+  atRiskLocalFilesByIdentity: new Map(),
+  unsavedFiles: []
+}
+const NO_REVIEW_OVERRIDES: KeptFolderReviewOverrides = {}
 
 /** Same owner lookup upstream's delete uses: by host, and never a guess between same-id repos. */
 function isFolderWorkspace(worktree: Worktree): boolean {
@@ -165,23 +181,6 @@ function keptFolderDescription(childCount: number, batch: boolean, targetCount: 
   )
 }
 
-function lineageKeptNotice(childCount: number): { title: string; body: string } {
-  return {
-    title: forkTranslate('fork.workspaceDelete.lineageKeptTitle', 'Child workspaces stay on disk'),
-    body:
-      childCount === 1
-        ? forkTranslate(
-            'fork.workspaceDelete.lineageKeptOne',
-            'Removing this workspace also removes 1 child workspace from Orca. Folders on disk will not be deleted.'
-          )
-        : forkTranslate(
-            'fork.workspaceDelete.lineageKeptMany',
-            'Removing this workspace also removes {{count}} child workspaces from Orca. Folders on disk will not be deleted.',
-            { count: childCount }
-          )
-  }
-}
-
 type FolderDeleteDialogInput = {
   deleteTargets: readonly Worktree[]
   isMainWorktree: boolean
@@ -208,10 +207,11 @@ type FolderDeleteDialogInput = {
 export function useWorkspaceFolderDeleteDialog(input: FolderDeleteDialogInput): {
   description: string
   keepsFolder: boolean
-  /** Spread after upstream's change props (batch preview, lineage notice); empty unless folders are kept. */
+  /** Spread after upstream's batch-preview change props; empty unless folders are kept. */
   keptFolderChangeOverrides: KeptFolderChangeOverrides
+  /** Spread after upstream's lineage-review props; empty unless folders are kept. */
+  keptFolderReviewOverrides: KeptFolderReviewOverrides
   folderOption: ReactNode
-  lineageKeptNotice: { title: string; body: string } | null
   /** Confirm while keeping folders: removes the targets from Orca; false when not keeping. */
   keepFolders: (targets: readonly Worktree[]) => boolean
   /** Same for "delete with children": children are only archived too, never deleted first. */
@@ -261,6 +261,7 @@ export function useWorkspaceFolderDeleteDialog(input: FolderDeleteDialogInput): 
       : input.upstreamDescription,
     keepsFolder,
     keptFolderChangeOverrides: keepsFolder ? KEPT_FOLDER_CHANGES : NO_CHANGE_OVERRIDES,
+    keptFolderReviewOverrides: keepsFolder ? KEPT_FOLDER_REVIEW : NO_REVIEW_OVERRIDES,
     folderOption: offered ? (
       <WorkspaceFolderDeleteOption
         checked={deleteFolder}
@@ -268,10 +269,6 @@ export function useWorkspaceFolderDeleteDialog(input: FolderDeleteDialogInput): 
         onCheckedChange={setDeleteFolder}
       />
     ) : null,
-    lineageKeptNotice:
-      keepsFolder && input.childWorkspaceCount > 0
-        ? lineageKeptNotice(input.childWorkspaceCount)
-        : null,
     keepFolders,
     keepLineageFolders
   }

@@ -359,6 +359,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
             atRiskLocalFilesByIdentity={atRiskLocalFilesByIdentity}
             unsavedFiles={unsavedFiles}
             keepChildren={preserveChildrenSelected && canPreserveChildren}
+            {...folderDelete.keptFolderReviewOverrides}
           />
         ) : isBatchDelete ? (
           <div className="scrollbar-sleek flex h-48 max-h-[50vh] min-w-0 flex-col gap-3 overflow-y-auto *:shrink-0">

@@ -12,7 +12,7 @@ import { i18n } from '@/i18n/i18n'
 import { installForkLocaleOverlays } from '../i18n/locale-overlay'
 import { registerForkWorkspaceFolderDelete } from './workspace-folder-delete'
 
-const HARD_ONE = 'Deletes the worktree and its branch (kept if unmerged).'
+const HARD_ONE = 'Deletes the worktree, local changes, and its branch if merged.'
 const HARD_MANY = 'from git and delete their workspace folders.'
 const SOFT_ONE = 'The workspace folder on disk will not be deleted.'
 const SOFT_MANY = 'Workspace folders on disk will not be deleted.'
@@ -79,7 +79,8 @@ const mocks = vi.hoisted(() => {
 vi.mock('@/store', () => ({
   useAppStore: Object.assign(
     (selector: (state: typeof mocks.state) => unknown) => selector(mocks.state),
-    { getState: () => mocks.state, setState: vi.fn() }
+    // The state never changes here; upstream's runtime-status views only need to subscribe.
+    { getState: () => mocks.state, setState: vi.fn(), subscribe: () => () => {} }
   )
 }))
 
@@ -483,7 +484,6 @@ describe('workspace folder delete dialog', () => {
     })
     render(<DeleteWorktreeDialog />)
 
-    expect(text()).toContain('Child workspaces stay on disk')
     expect(text()).toContain(SOFT_MANY)
     expect(text()).not.toContain('Child workspaces will be deleted')
     expect(text()).not.toContain(HARD_MANY)
@@ -543,7 +543,6 @@ describe('workspace folder delete dialog', () => {
 
     expect(text()).toContain(SOFT_ONE)
     expect(text()).not.toContain(SOFT_MANY)
-    expect(text()).not.toContain('Child workspaces stay on disk')
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Also delete folder' }))
 
@@ -556,7 +555,7 @@ describe('workspace folder delete dialog', () => {
     showParentWithDirtyChild()
     render(<DeleteWorktreeDialog />)
 
-    expect(text()).toContain('Child workspaces stay on disk')
+    expect(text()).toContain(SOFT_MANY)
     expect(text()).toContain('child')
     expect(text()).not.toContain('uncommitted change')
     expect(text()).not.toContain('will be lost')
@@ -576,7 +575,7 @@ describe('workspace folder delete dialog', () => {
     showParentWithDirtyChild()
     render(<DeleteWorktreeDialog />)
     fireEvent.click(screen.getByRole('checkbox', { name: 'Detach and keep child workspaces' }))
-    const kept = 'Child workspaces will be keptDirect children will become top-level workspaces.'
+    const kept = 'Direct children will become top-level workspaces.'
 
     expect(text()).toContain(kept)
     expect(text()).not.toContain('will be lost')

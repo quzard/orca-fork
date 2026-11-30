@@ -29,15 +29,3 @@ export function skipConfirmHardDeletes<T extends Worktree>(
 ): readonly T[] {
   return skipConfirmDelete ? skipConfirmDelete(targets, onDeleted) : targets
 }
-
-/**
- * One text of the lineage notice: `kept` (the keep-folder wording) when the dialog keeps folders,
- * else the caller's own translation. Exposed as `.t` so the translation call keeps its key.
- * Not named `translate`: the key extractor would read a `translate(...args)` call here as keys.
- */
-export function keptLineageText<A extends unknown[]>(
-  ownText: (...args: A) => string,
-  kept: string | undefined
-): { t: (...args: A) => string } {
-  return { t: (...args) => kept ?? ownText(...args) }
-}

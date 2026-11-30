@@ -12,8 +12,8 @@ import {
   launchConvertedProfile,
   skipUnlessManagedDockerHost,
   withManagedHost
-} from './remote/managed-ssh/host-lifecycle/orcad-managed-workspace'
-import { dismissTransientAnnouncement } from './remote/ssh-hosts/ssh-config-host-picker'
+} from './fork-support/remote/managed-ssh/host-lifecycle/orcad-managed-workspace'
+import { dismissTransientAnnouncement } from './fork-support/remote/ssh-hosts/ssh-config-host-picker'
 import { quotePosixShell } from '../../src/shared/shell/launch/shell-argument-quoting'
 import {
   toRuntimeExecutionHostId,

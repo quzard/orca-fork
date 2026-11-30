@@ -10,7 +10,7 @@ import {
   launchManagedWorkspace,
   skipUnlessManagedDockerHost,
   withManagedHost
-} from './remote/managed-ssh/host-lifecycle/orcad-managed-workspace'
+} from './fork-support/remote/managed-ssh/host-lifecycle/orcad-managed-workspace'
 import { quotePosixShell } from '../../src/shared/shell/launch/shell-argument-quoting'
 import { forkShot, switchUiToEnglish } from './fork-managed-host-links'
 

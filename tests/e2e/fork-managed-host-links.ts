@@ -10,8 +10,8 @@ import {
 import {
   selectTerminalTab,
   waitForPane
-} from './remote/managed-ssh/host-lifecycle/orcad-managed-workspace'
-import { openTerminalWorkspaceRootLink } from './terminal/links/terminal-workspace-root-link'
+} from './fork-support/remote/managed-ssh/host-lifecycle/orcad-managed-workspace'
+import { openTerminalWorkspaceRootLink } from './fork-support/terminal/links/terminal-workspace-root-link'
 
 declare global {
   // Main-process record of stubbed shell opens, read back by readDesktopOpens.

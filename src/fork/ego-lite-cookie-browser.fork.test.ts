@@ -43,6 +43,15 @@ function mockFs(overrides: {
     },
     existsSync: overrides.existsSync
   }))
+  // Upstream reads Chromium's Local State through fs/promises since its DPAPI helper moved.
+  vi.doMock('node:fs/promises', () => ({
+    readFile: async (path: string) => {
+      if (!overrides.readFileSync) {
+        throw new Error(`Unexpected read: ${path}`)
+      }
+      return overrides.readFileSync(path)
+    }
+  }))
 }
 
 const MAC_ROOT = `/Users/test/Library/Application Support/${EGO_LITE_MAC_PROFILE_ROOT}`

@@ -1,5 +1,6 @@
 // fork: every RPC method the fork adds to a host. rpc-method-registry.ts spreads FORK_RPC_METHODS into
-// ALL_RPC_METHODS; their schemas live in src/fork, so rpc-params-type-parity.ts skips ForkRpcMethodName.
+// ALL_RPC_METHODS and lazy-rpc-method-group.ts serves them; their schemas live in src/fork, so
+// rpc-params-type-parity.ts skips ForkRpcMethodName.
 import { HOST_FILE_METHODS, type HostFileMethodName } from './host-file-methods'
 import {
   FORK_WORKSPACE_EXEC_METHODS,

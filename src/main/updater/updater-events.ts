@@ -53,15 +53,19 @@ function registerUpstreamAutoUpdaterHandlers({
   markMissingManifestPrereleaseFallbackChecking,
   performQuitAndInstall,
   commitStagedMacInstall,
+  finishMacStaging,
   failMacStaging,
   isAwaitingMacStaging,
   isMacStagingDeferredToInstall,
+  shouldAcceptDownloadedUpdate,
+  watchMacStaging,
   shouldDeferMacQuitForInstall,
   recordCompletedUpdateCheck,
   restoreReleaseUpdateSource,
   sendCheckFailureStatus,
   sendErrorStatus,
   sendStatus,
+  publishUpdateOffer,
   scheduleAutomaticUpdateCheck,
   shouldSuppressMissingManifestPrereleaseFallbackEvent,
   suppressMissingManifestPrereleaseFallbackPromiseFailure,
@@ -77,7 +81,9 @@ function registerUpstreamAutoUpdaterHandlers({
     getKnownReleaseUrl,
     performQuitAndInstall,
     commitStagedMacInstall,
+    finishMacStaging,
     failMacStaging,
+    isAwaitingMacStaging,
     shouldDeferMacQuitForInstall,
     sendStatus
   })
@@ -173,13 +179,21 @@ function registerUpstreamAutoUpdaterHandlers({
           }
         }
 
-        sendStatus(
+        publishUpdateOffer(
           getRetainedLinuxPackageManualInstallStatus() ?? {
             state: 'available',
             version: info.version,
             changelog,
             // Tell clients this host cannot self-update before offering a download.
             ...(isExternallyManagedLinuxInstall() ? { externallyManaged: true } : {})
+          },
+          {
+            eligible:
+              !isLocalBuildCheck() &&
+              !isPinnedBuildCheck() &&
+              !missingManifestFallback &&
+              !publishingWindowLastGoodCheck,
+            backgroundCheck: !wasUserInitiated && !getUserInitiatedCheck()
           }
         )
       } finally {
@@ -249,13 +263,12 @@ function registerUpstreamAutoUpdaterHandlers({
 
   autoUpdater.on('update-downloaded', (info) => {
     // An older download can finish after a new target replaces it.
-    if (
-      shouldIgnoreDownloadedUpdateEvent(
-        getCurrentStatus(),
-        info.version,
-        getPendingInstallVersion()
-      )
-    ) {
+    const obsolete = shouldIgnoreDownloadedUpdateEvent(
+      getCurrentStatus(),
+      info.version,
+      getPendingInstallVersion()
+    )
+    if (!shouldAcceptDownloadedUpdate(info.version, obsolete)) {
       return
     }
     clearBackgroundCheckLaunchPending()
@@ -284,6 +297,7 @@ function registerUpstreamAutoUpdaterHandlers({
     // Squirrel must finish staging before macOS can install.
     if (process.platform === 'darwin' && !macInstallerReady && !isMacStagingDeferredToInstall()) {
       recordUpdaterLifecycle('macos_waiting_for_squirrel', { version: info.version })
+      watchMacStaging(info.version)
       sendStatus({ state: 'downloading', percent: 100, version: info.version })
       return
     }

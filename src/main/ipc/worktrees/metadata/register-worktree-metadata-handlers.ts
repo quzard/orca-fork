@@ -1,4 +1,5 @@
 import { ipcMain } from 'electron'
+import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
 import type { DiffCommentBaseMutation } from '../../../../shared/file-review/diff-comment-mutation'
 import { displayNameUpdatePinsLabel } from '../../../../shared/worktree/metadata/display-name-provenance'
@@ -29,9 +30,12 @@ import {
   wslMoveProjectRefForWorkspace
 } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 
-export function registerWorktreeMetadataHandlers(context: WorktreeIpcContext): void {
+export function registerWorktreeMetadataHandlers(
+  context: WorktreeIpcContext,
+  ipc: IpcHandleRegistrar = ipcMain
+): void {
   const { mainWindow, store, runtime } = context
-  ipcMain.handle(
+  ipc.handle(
     'worktrees:updateMeta',
     (
       _event,
@@ -91,7 +95,7 @@ export function registerWorktreeMetadataHandlers(context: WorktreeIpcContext): v
     }
   )
 
-  ipcMain.handle('worktrees:listLineage', async () => {
+  ipc.handle('worktrees:listLineage', async () => {
     return {
       lineage: store.getAllWorktreeLineage(),
       workspaceLineage: store.getAllWorkspaceLineage(),
@@ -100,7 +104,7 @@ export function registerWorktreeMetadataHandlers(context: WorktreeIpcContext): v
     }
   })
 
-  ipcMain.handle(
+  ipc.handle(
     'worktrees:updateLineage',
     async (
       _event,
@@ -134,7 +138,7 @@ export function registerWorktreeMetadataHandlers(context: WorktreeIpcContext): v
     }
   )
 
-  ipcMain.handle('worktrees:persistSortOrder', (_event, args: WorktreeSortOrderRequest) => {
+  ipc.handle('worktrees:persistSortOrder', (_event, args: WorktreeSortOrderRequest) => {
     if (!Array.isArray(args?.orderedIds) || args.orderedIds.length === 0) {
       return
     }
@@ -146,13 +150,10 @@ export function registerWorktreeMetadataHandlers(context: WorktreeIpcContext): v
     )
   })
 
-  ipcMain.handle(
-    'worktrees:getBranchRenameFailureOutput',
-    (_event, args: { worktreeId: string }) => {
-      if (typeof args?.worktreeId !== 'string' || args.worktreeId.length === 0) {
-        return null
-      }
-      return readBranchRenameFailureOutputForDisplay(args.worktreeId)
+  ipc.handle('worktrees:getBranchRenameFailureOutput', (_event, args: { worktreeId: string }) => {
+    if (typeof args?.worktreeId !== 'string' || args.worktreeId.length === 0) {
+      return null
     }
-  )
+    return readBranchRenameFailureOutputForDisplay(args.worktreeId)
+  })
 }

@@ -78,7 +78,12 @@ export type StructuredAgentSessionStatusFeedDeps = {
 export type StructuredAgentSessionStatusSubscriber = {
   id: string
   emit: (event: AgentSessionStatusEvent) => void
+  /** Which agents' sessions the reader is shown; a `removed` frame names only those. Absent: every agent. */
+  readsAgent?: (agent: string) => boolean
 }
+
+/** A deleted chat's session and the agent it ran, for readers shown only some agents. */
+export type RemovedStatusSession = { sessionId: string; agent: string }
 
 export type StatusPublication = {
   summary: AgentSessionStatusSummary
@@ -98,6 +103,7 @@ export function structuredAgentSessionNamingSnapshot(
   const conversationNames = records.map((entry) => ({
     sessionId: entry.sessionId,
     conversationName: entry.conversationName ?? null,
+    agent: entry.provider,
     ...structuredSummaryConversationNaming(entry, deps.namingFailure?.(entry.sessionId))
   }))
   return {

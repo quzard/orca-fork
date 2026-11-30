@@ -19,7 +19,7 @@ const {
   routeGuardedSafeStorage,
   usesPackagedMacosFileSecretStore
 } = await import('./desktop-secret-store')
-const { guardedSafeStorage, resetSafeStorageWithholdForTests, withholdSafeStorage } =
+const { guardedSafeStorage, withholdSafeStorage } =
   await import('../../main/host/safe-storage-availability')
 const { registerDesktopSecretStore, registeredDesktopSecretStore } =
   await import('../../shared/fork-hooks/desktop-secret-store')
@@ -31,8 +31,8 @@ const fileStore = {
   describeProtectionGap: () => null
 }
 
+// Upstream has no way to lift a withhold, so the one test that sets it runs last.
 afterEach(() => {
-  resetSafeStorageWithholdForTests()
   vi.clearAllMocks()
 })
 

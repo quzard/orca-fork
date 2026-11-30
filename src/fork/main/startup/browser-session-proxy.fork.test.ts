@@ -4,8 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   applyProxySettingsToSession,
-  getProxySessionApplicationReadiness,
-  resetSessionProxyApplicationForTests
+  getProxySessionApplicationReadiness
 } from '../../../main/network/proxy-settings'
 import {
   registerDeferBrowserSessionProxy,
@@ -26,7 +25,7 @@ function slowSession() {
     closeAllConnections: vi.fn(async () => {}),
     webRequest: { onBeforeRequest: vi.fn() }
   }
-  resetSessionProxyApplicationForTests(proxySession)
+  // A new session object each time: upstream keys its proxy state by the session.
   return { proxySession, finish: (error?: Error) => finish?.(error) }
 }
 

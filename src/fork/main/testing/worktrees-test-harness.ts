@@ -1,11 +1,5 @@
-import {
-  __resetCreatedWorktreeRootsForTests,
-  invalidateAuthorizedRootsCache
-} from '../../../main/ipc/worktrees/removal/registered-worktree-roots-cache'
+import { invalidateAuthorizedRootsCache } from '../../../main/ipc/worktrees/removal/registered-worktree-roots-cache'
 import { registerWorktreeHandlers } from '../../../main/ipc/worktrees'
-import { __resetDetectedWorktreeScanCacheForTests } from '../../../main/ipc/worktrees/listing/detected-worktree-scan-cache'
-import { clearConfiguredWorktreeSharedDirectoriesCacheForTests } from '../../../main/git/worktrees/content-paths/worktree-shared-directories'
-import { resetRetirementCollisionKeyCacheForTests } from '../../../main/workspaces/removal/retirement/worktree-name-retirement'
 import { resetSshProviderAuthorities } from '../../../main/ssh/connection/authority/ssh-provider-authority'
 import { createWorktreeRuntimeStub, type WorktreeRuntimeStub } from './worktrees-test-runtime-stub'
 import { handlers, mainWindow, store } from './worktrees-test-ipc-surface'
@@ -83,11 +77,10 @@ export function setupWorktreeHandlers(): WorktreeRuntimeStub {
   delete (store as typeof store & { getAllWorktreeMetaForHost?: (...args: unknown[]) => unknown })
     .getAllWorktreeMetaForHost
   setPlatform(ORIGINAL_PLATFORM)
-  clearConfiguredWorktreeSharedDirectoriesCacheForTests()
-  __resetDetectedWorktreeScanCacheForTests()
+  // Upstream dropped its module-cache resets (#46786); vitest gives each test file fresh modules,
+  // so keep one create flow per file that uses this harness.
   resetSshProviderAuthorities()
   invalidateAuthorizedRootsCache()
-  __resetCreatedWorktreeRootsForTests()
   for (const m of [
     handleMock,
     removeHandlerMock,
@@ -200,7 +193,6 @@ export function setupWorktreeHandlers(): WorktreeRuntimeStub {
   store.getAllWorktreeMeta.mockReturnValue({})
   configureMetadataPruningStoreMocks(store, settings)
   store.getRetiredWorktreeNameRegistry.mockReturnValue({ exhaustedTiers: 0, names: [] })
-  resetRetirementCollisionKeyCacheForTests()
   store.setWorktreeMeta.mockReturnValue({})
   store.getProjectHostSetups.mockReturnValue([
     {

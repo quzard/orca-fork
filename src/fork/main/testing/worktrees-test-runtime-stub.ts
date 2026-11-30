@@ -1,4 +1,3 @@
-import { _resetPendingWorktreeRemovalsForTests } from '../../../main/workspaces/removal/worktree-background-removal'
 import { vi } from 'vitest'
 import { WorkspaceLifecycleQueue } from '../../../main/runtime/workspaces/lifecycle/workspace-lifecycle-queue'
 import { ORCA_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-list/feed/sidebar-inputs-switch'
@@ -30,8 +29,6 @@ export type WorktreeRuntimeStub = {
 export function createWorktreeRuntimeStub(mainWindow?: {
   webContents: { send: (channel: string, ...args: unknown[]) => unknown }
 }): WorktreeRuntimeStub {
-  // Reset removals whenever the harness builds a runtime to prevent cross-test leaks.
-  _resetPendingWorktreeRemovalsForTests()
   const runtimeStub: WorktreeRuntimeStub = {
     workspaceLifecycle: ORCA_SIDEBAR_INPUTS_IS_MAIN ? new WorkspaceLifecycleQueue() : null,
     resolveRemoteTrackingBase: vi.fn().mockResolvedValue(null),

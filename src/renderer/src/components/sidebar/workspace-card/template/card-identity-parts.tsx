@@ -85,7 +85,7 @@ function CardTitle({
   }
   return (
     <>
-      {renderWorktreeDirectoryPrefix(card.directoryLabel, worktree.path)}
+      {renderWorktreeDirectoryPrefix(card.directoryLabel, card.worktree.path)}
       {titleField}
       {renderRegisteredCardTitleTrailing(card, props.tooltip)}
     </>

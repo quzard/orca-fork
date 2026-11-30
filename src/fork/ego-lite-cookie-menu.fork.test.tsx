@@ -138,8 +138,10 @@ describe('Import Cookie menu — Ego Lite', () => {
     const zh = JSON.parse(readFileSync('src/renderer/src/i18n/locales/zh.json', 'utf8'))
     expect(en.auto.components.settings.BrowserProfileRow.c5a273a809).toBe('From {{value0}}')
     expect(zh.auto.components.settings.BrowserProfileRow.c5a273a809).toBe('从 {{value0}}')
-    expect(en.auto.components.browser.pane.BrowserToolbarMenu.eb280bfb11).toBe('From {{value0}}')
-    expect(zh.auto.components.browser.pane.BrowserToolbarMenu.eb280bfb11).toBe('从 {{value0}}')
+    // Upstream moved the page's import submenu from the toolbar menu to the import hint button.
+    const hint = (locale: typeof en) => locale.auto.components.browser.pane.BrowserImportHintButton
+    expect(hint(en)['0c6d254eca']).toBe('From {{value0}}')
+    expect(hint(zh)['0c6d254eca']).toBe('从 {{value0}}')
   })
 })
 

@@ -79,7 +79,7 @@ describe('fork builds never read upstream releases or orca.dev', () => {
       const feed = await fetchNewerReleaseTagsWithReadiness('1.4.228-local.1.aaa', 2)
       await expect(listReleaseBuilds('stable')).resolves.toEqual([])
       await expect(listReleaseBuilds('hourly')).resolves.toEqual([])
-      await expect(listReleaseBuilds('daily')).resolves.toEqual([])
+      await expect(listReleaseBuilds('rc')).resolves.toEqual([])
       await expect(listReleaseBuilds('adhoc')).resolves.toEqual([])
       expect(() => resolveTargetBuild('rc', 'v1.4.228')).toThrow(FORK_UPSTREAM_RELEASE_BLOCKED)
       const notes = [

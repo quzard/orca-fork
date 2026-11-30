@@ -9,8 +9,6 @@ import { registerImportedWorktreePath } from '../../shared/fork-hooks/imported-w
 import { registerForkBuild } from '../../shared/fork-hooks/update-feed'
 import { registerKeepFolderWorkspacesOnGroupDeleteInMain } from '../../shared/fork-hooks/project-group-delete'
 import { registerReusedPathUnarchive } from '../../shared/fork-hooks/reused-path-unarchive'
-import { registerAntigravityAcpLinuxArgs } from '../../shared/fork-hooks/antigravity-acp-args'
-import { antigravityAcpIpv6BypassArgs } from './antigravity-acp-ipv6'
 import { keepFolderWorkspacesOnGroupDelete } from './project-group-delete'
 import { registerMissingWorktreeMetadataCleanupInMain } from './missing-worktree-metadata-cleanup'
 import { registerEgoLiteCookieBrowser } from '../ego-lite-cookie-browser'
@@ -30,8 +28,6 @@ export function registerForkMainModules(): void {
   registerKeepFolderWorkspacesOnGroupDeleteInMain(keepFolderWorkspacesOnGroupDelete)
   registerReusedPathUnarchive()
   registerMissingWorktreeMetadataCleanupInMain()
-  // F052：没有 IPv6 的 Linux 内核不让 1.4.1 的 agy 在初始化时创建 AF_INET6。
-  registerAntigravityAcpLinuxArgs(antigravityAcpIpv6BypassArgs())
 }
 
 /** orcad only, before upstream installs its host adapters. */

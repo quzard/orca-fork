@@ -281,13 +281,9 @@ launchd 里签名可能停在 Orca Local Signing 的钥匙串确认上。`--boot
 
 `RetainedPaneHost` 多两处钩子调用（`src/shared/fork-hooks/covered-terminal-group.ts`）：渲染时写 `data-retained-pane-group`，布局时记下这个组。未登记时没有属性、也没有这些规则。智能体会话盖层组件本身仍是上游。这是一个可以报给上游的 bug（macOS 把 WebGL 画布合成到 z-10 的 HTML 之上）。测试是 `src/fork/terminal/covered-terminal-canvas.fork.test.tsx`，窗格盖层用真实的 `NativeChatPaneCover`，会话盖层用真实的 `RetainedPaneHost`。
 
-## F052 没有 IPv6 的 Linux 上启动 Antigravity ACP
+## F052 没有 IPv6 的 Linux 上启动 Antigravity ACP（已移除）
 
-Antigravity ACP 1.4.1 的 `agy_acp_server.par` 在 google3 初始化里强制创建 `AF_INET6` socket。内核 `CONFIG_IPV6=n`（关掉 IPv6 的 Docker 容器常见）时进程 `SIGABRT`，安装校验失败，界面是 “Antigravity couldn't start on this host, so it wasn't installed.” 不要求主机打开 IPv6，也不改主机网络说明。
-
-Linux 上每次启动都在已有的 `--uid=` 后面加上 `--enforce_kernel_ipv6_support=false`。安装校验（`probeAntigravityAcpServer`）和正式会话（`ANTIGRAVITY_LAUNCH_SPEC.args`，登录也走这里）都展开同一个钩子。macOS 和 Windows 不追加。未登记时 Linux 仍只有 `--uid=`。
-
-钩子 `src/shared/fork-hooks/antigravity-acp-args.ts`。参数在 `src/fork/main/antigravity-acp-ipv6.ts`，由 `register-main.ts` 登记，桌面和 orcad 都有：SSH 远端的安装和会话在那台主机的 orcad 上启动。上游 #43938 已把 pin 升到 1.5.0；1.5.0 在 `CONFIG_IPV6=n` 的 Linux 上是否仍需要这个参数、是否仍接受它，还没在这样的主机上试过，参数先保留。测试不跑官方二进制，用假服务器核对 argv。
+上游 #48305 起所有 Antigravity 聊天都跑在用户自己装的 `agy acp` 上，#51467 不再安装 agy；Orca 托管的 `agy_acp_server.par`、它的安装校验（`probeAntigravityAcpServer`）和 `--uid=` 启动参数都已删除。fork 的 `--enforce_kernel_ipv6_support=false` 只对那个服务器有意义，钩子 `antigravity-acp-args.ts`、`src/fork/main/antigravity-acp-ipv6.ts` 和它的测试一起删除，两处上游文件回到上游。`agy` 本身在 `CONFIG_IPV6=n` 的 Linux 上能不能启动还没在这样的主机上试过；不能时另开一项，不给 `agy` 传它不认识的参数。
 
 ## F053 插件复用已配对的 Orca 服务器
 

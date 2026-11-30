@@ -358,6 +358,8 @@ describe('fork updater handler wiring', () => {
     const finishActiveUpdateCheckAttempt = vi.fn()
     const sendErrorStatus = vi.fn()
     const { autoUpdater, emit } = testAutoUpdater()
+    // Upstream fences the version Squirrel is staging, then reads it back when staging lands.
+    let stagingVersion: string | null = null
     const context: HandlerContext = {
       autoUpdater,
       clearBackgroundCheckLaunchPending: vi.fn(),
@@ -383,15 +385,27 @@ describe('fork updater handler wiring', () => {
       markMissingManifestPrereleaseFallbackChecking: vi.fn(),
       performQuitAndInstall: vi.fn(),
       commitStagedMacInstall: vi.fn(),
+      finishMacStaging: vi.fn(() => {
+        const version = stagingVersion
+        stagingVersion = null
+        return version
+      }),
       failMacStaging: vi.fn(),
       isAwaitingMacStaging: vi.fn(() => false),
       isMacStagingDeferredToInstall: vi.fn(() => options.deferredStaging ?? false),
+      // No team policy here: upstream then accepts every download that is not obsolete.
+      shouldAcceptDownloadedUpdate: vi.fn((_version: string, obsolete: boolean) => !obsolete),
+      watchMacStaging: vi.fn((version: string) => {
+        stagingVersion ??= version
+      }),
       shouldDeferMacQuitForInstall: vi.fn(() => true),
       recordCompletedUpdateCheck: vi.fn(),
       restoreReleaseUpdateSource: vi.fn(),
       sendCheckFailureStatus: vi.fn(),
       sendErrorStatus,
       sendStatus,
+      // Without team policy or automatic downloads the offer is just the status.
+      publishUpdateOffer: vi.fn((next: UpdateStatus) => sendStatus(next)),
       scheduleAutomaticUpdateCheck: vi.fn(),
       shouldSuppressMissingManifestPrereleaseFallbackEvent: vi.fn(() => false),
       suppressMissingManifestPrereleaseFallbackPromiseFailure: vi.fn(),
@@ -649,15 +663,20 @@ describe('fork updater handler wiring', () => {
       markMissingManifestPrereleaseFallbackChecking: vi.fn(),
       performQuitAndInstall: vi.fn(),
       commitStagedMacInstall: vi.fn(),
+      finishMacStaging: vi.fn(() => null),
       failMacStaging: vi.fn(),
       isAwaitingMacStaging: vi.fn(() => false),
       isMacStagingDeferredToInstall: vi.fn(() => false),
+      shouldAcceptDownloadedUpdate: vi.fn((_version: string, obsolete: boolean) => !obsolete),
+      watchMacStaging: vi.fn(),
       shouldDeferMacQuitForInstall: vi.fn(() => true),
       recordCompletedUpdateCheck: vi.fn(),
       restoreReleaseUpdateSource: vi.fn(),
       sendCheckFailureStatus: vi.fn(),
       sendErrorStatus: vi.fn(),
       sendStatus,
+      // Without team policy or automatic downloads the offer is just the status.
+      publishUpdateOffer: vi.fn((next: UpdateStatus) => sendStatus(next)),
       scheduleAutomaticUpdateCheck: vi.fn(),
       shouldSuppressMissingManifestPrereleaseFallbackEvent: vi.fn(() => false),
       suppressMissingManifestPrereleaseFallbackPromiseFailure: vi.fn(),

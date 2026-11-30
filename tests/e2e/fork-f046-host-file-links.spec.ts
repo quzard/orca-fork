@@ -16,6 +16,7 @@ import { createPdfFindFixture } from './fork-support/editor/pdf/pdf-find-fixture
 import { toRuntimeExecutionHostId } from '../../src/shared/execution-host/execution-host'
 import { folderWorkspaceKey } from '../../src/shared/workspace/identity/workspace-scope'
 import {
+  browseFromThisMacWithoutSocketOwner,
   clickPrintedHostPath,
   expectEditorText,
   forkShot,
@@ -139,7 +140,10 @@ test('host terminal links to files outside the workspace stay in the clicked wor
       const { app, page, seeded, environmentId } = await launchManagedWorkspace(fixture, {
         repoPath: appPath,
         folderPath: libPath,
-        beforeSeed: switchUiToEnglish
+        beforeSeed: async (setupPage) => {
+          await switchUiToEnglish(setupPage)
+          await browseFromThisMacWithoutSocketOwner(setupPage)
+        }
       })
       await recordDesktopOpens(app)
       const hostId = toRuntimeExecutionHostId(environmentId)

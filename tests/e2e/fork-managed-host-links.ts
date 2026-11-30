@@ -34,6 +34,21 @@ export async function switchUiToEnglish(page: Page): Promise<void> {
   await page.evaluate(() => window.__store!.getState().updateSettings({ uiLanguage: 'en' }))
 }
 
+/**
+ * Unpackaged Electron has no orca-socket-owner beside it, so on macOS upstream (#49297) refuses the
+ * SOCKS listener SSH-routed pages need, and the browser pane covers every page of an SSH workspace,
+ * doc previews included, with "SSH browser routing unavailable". Specs that check host file
+ * previews, not page egress, browse from this Mac instead; the packaged app ships the helper.
+ */
+export async function browseFromThisMacWithoutSocketOwner(page: Page): Promise<void> {
+  if (process.platform !== 'darwin') {
+    return
+  }
+  await page.evaluate(() =>
+    window.__store!.getState().updateSettings({ browserSshWorkspaceRoutingEnabled: false })
+  )
+}
+
 /** Records, and swallows, every system-browser or default-app open from the desktop main process. */
 export async function recordDesktopOpens(app: ElectronApplication): Promise<void> {
   await app.evaluate(({ shell }) => {

@@ -18,3 +18,6 @@ inline src/renderer/src/store/slices/worktrees/listing/fetched-worktree-merge.ts
 inline src/shared/plugins/workers/plugin-host-api.ts
 inline src/renderer/src/store/slices/ui/ui-slice-hydration-actions.ts
 inline electron.vite.config.ts
+inline src/main/computer/macos-permissions/macos-computer-use-permissions.ts
+inline src/main/updater/lifecycle/updater-setup.ts
+inline src/main/updater/updater-events.ts

@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- fork: hook call only */
 import { spawn } from 'node:child_process'
 import { runProcess } from '@orca/process-host'
 import { computerUsePermissionHelperArgs } from '../../../shared/fork-hooks/computer-use-permission'

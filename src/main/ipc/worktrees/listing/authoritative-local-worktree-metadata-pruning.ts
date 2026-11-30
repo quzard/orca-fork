@@ -145,10 +145,10 @@ export async function pruneMetadataMissingFromAuthoritativeLocalScan({
       return true
     }
     if (!livePathKeys) {
-      livePathKeys = new Set<string>([
+      livePathKeys = new Set<string>(
         // Retain the configured main path even if Git canonicalized its symlink.
-        ...(gitWorktrees.length > 0 ? [worktreeRetentionPathComparisonKey(repo.path, platform)] : [])
-      ])
+        gitWorktrees.length > 0 ? [worktreeRetentionPathComparisonKey(repo.path, platform)] : []
+      )
       for (const worktree of gitWorktrees) {
         livePathKeys.add(worktreeRetentionPathComparisonKey(worktree.path, platform))
       }

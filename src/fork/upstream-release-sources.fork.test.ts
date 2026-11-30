@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 // 这些地方会拼出上游发布地址或上游站点地址。每一处都必须在 fork 构建里被 isForkBuild() 挡住。
 // 上游新加了一处时这个测试会失败：先加门，再把文件加进清单。
 const GATED_SOURCES = [
+  'src/main/remote-policies/release-asset-policy-live-update.ts',
   'src/main/runtime/agent-state-rules/agent-state-rules-live-update.ts',
   'src/main/updater/lifecycle/updater-setup.ts',
   'src/main/updater/nudges/nudge-campaign.ts',
@@ -12,7 +13,6 @@ const GATED_SOURCES = [
   'src/main/updater/releases/updater-prerelease-feed.ts',
   'src/main/updater/releases/updater-release-builds.ts',
   'src/main/updater/releases/updater-release-readiness.ts',
-  'src/main/wsl/host-lifecycle/wsl-hosts-policy-live-update.ts',
   'src/shared/updater/release-channel.ts'
 ]
 

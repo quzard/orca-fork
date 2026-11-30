@@ -6,7 +6,7 @@ import {
   resetRemoteRuntimeMocks,
   resetWorktreeSliceModuleMemory,
   runtimeEnvironmentCall
-} from '../../renderer/src/store/slices/worktrees/worktrees-slice-test-harness'
+} from './worktrees-slice.test-fixture'
 import { SIDEBAR_FIELDS_NOT_APPLIED_CODE } from './sidebar-fields-applied'
 
 vi.mock('sonner', () => ({

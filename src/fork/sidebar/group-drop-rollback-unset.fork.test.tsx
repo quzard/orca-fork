@@ -14,7 +14,7 @@ import {
   resetWorktreeSliceModuleMemory,
   runtimeEnvironmentCall,
   worktreeListMock
-} from '../../renderer/src/store/slices/worktrees/worktrees-slice-test-harness'
+} from './worktrees-slice.test-fixture'
 import {
   decodeSidebarFieldClears,
   parseClearableSidebarFields

@@ -4,6 +4,7 @@ import type { ProjectGroup } from '../../shared/project/groups/project-group-typ
 import type { WorktreeLineage } from '../../shared/worktree/lineage-types'
 import type { Worktree } from '../../shared/worktree/types'
 import { cloneDefaultWorkspaceStatuses } from '../../shared/workspace/status/workspace-statuses'
+import { NO_ACTIVITY_STAMPS } from '../../renderer/src/store/slices/worktrees/session/workspace-activity-stamps'
 import { mockStore } from '../../renderer/src/components/sidebar/worktree-list/listing/worktree-list-lineage-card-test-harness'
 import {
   makeFolderWorkspacePathStatusMockState,
@@ -111,6 +112,7 @@ export function setLineageFixtureState(
       ])
     ),
     filterRepoIds: [],
+    folderActivityStamps: NO_ACTIVITY_STAMPS,
     ...makeFolderWorkspacePathStatusState(),
     groupBy,
     hideDefaultBranchWorkspace: false,
@@ -148,6 +150,7 @@ export function setLineageFixtureState(
     // Use the all-host default so host filtering cannot remove fixture rows.
     workspaceHostScope: 'all',
     workspaceStatuses: groupBy === 'workspace-status' ? cloneDefaultWorkspaceStatuses() : [],
+    worktreeActivityStamps: NO_ACTIVITY_STAMPS,
     worktreeCardProperties: ['status', 'inline-agents'],
     worktreeLineageById: {
       [child.id]: makeLineage(child, parent),

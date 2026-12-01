@@ -21,3 +21,4 @@ inline electron.vite.config.ts
 inline src/main/computer/macos-permissions/macos-computer-use-permissions.ts
 inline src/main/updater/lifecycle/updater-setup.ts
 inline src/main/updater/updater-events.ts
+inline src/shared/sidebar-list/hosts/host-section-rows.ts

@@ -236,11 +236,8 @@ export function openDetectedFilePath(
     // Why: a read-only grant comes from a host that re-grants only to the printing terminal, so preview reads would fail.
     // A registered host-file preview reads that path itself, so it still opens.
     // An explicit editor open skips the page route, so an HTML file really opens as source.
-    if (
-      !explicitEditor &&
-      isHtmlFilePath(mappedFilePath) &&
-      (previewsHostFiles() || !hostGrant?.readOnly)
-    ) {
+    const htmlRoutes = previewsHostFiles() || !hostGrant?.readOnly
+    if (!explicitEditor && isHtmlFilePath(mappedFilePath) && htmlRoutes) {
       if (deps.openInSourceGroup) {
         refuseExplicitNonEditorRoute()
         return

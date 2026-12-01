@@ -10,6 +10,7 @@ const GATED_SOURCES = [
   'src/main/updater/lifecycle/updater-setup.ts',
   'src/main/updater/nudges/nudge-campaign.ts',
   'src/main/updater/releases/updater-changelog.ts',
+  'src/main/updater/releases/updater-latest-stable-release.ts',
   'src/main/updater/releases/updater-prerelease-feed.ts',
   'src/main/updater/releases/updater-release-builds.ts',
   'src/main/updater/releases/updater-release-readiness.ts',

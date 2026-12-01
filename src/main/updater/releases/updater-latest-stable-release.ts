@@ -1,4 +1,5 @@
 import { PROTOCOL_VERSION } from '../../daemon/protocol/daemon-protocol-version'
+import { isForkBuild } from '../../../shared/fork-hooks/update-feed'
 import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
 import { isPrereleaseVersion, isValidVersion } from './updater-fallback'
 import { getPlatformManifestStatus, requestReleaseHead } from './updater-release-readiness'
@@ -14,6 +15,10 @@ export async function fetchLatestStableReleaseTag(
   currentVersion: string,
   runningDaemonProtocolVersion: number = PROTOCOL_VERSION
 ): Promise<LatestStableReleaseTagResult> {
+  // fork: 已登记的构建不查上游最新正式版。
+  if (isForkBuild()) {
+    return { tag: null }
+  }
   try {
     // Resolve only the release-page redirect; installer redirects continue on to signed storage URLs.
     const latestUrl = 'https://github.com/stablyai/orca/releases/latest'

@@ -26,6 +26,7 @@ import { AgentStateRulesLiveUpdater } from '../main/runtime/agent-state-rules/ag
 import { fetchChangelog } from '../main/updater/releases/updater-changelog'
 import { fetchNudge } from '../main/updater/nudges/nudge-campaign'
 import { fetchNewerReleaseTagsWithReadiness } from '../main/updater/releases/updater-prerelease-feed'
+import { fetchLatestStableReleaseTag } from '../main/updater/releases/updater-latest-stable-release'
 import {
   listReleaseBuilds,
   resolveTargetBuild
@@ -95,6 +96,9 @@ describe('fork builds never read upstream releases or orca.dev', () => {
       expect(feed).toEqual({ tags: [], state: 'no-newer' })
       await expect(fetchChangelog('1.4.229', '1.4.228')).resolves.toBeNull()
       await expect(fetchNudge()).resolves.toBeNull()
+      await expect(fetchLatestStableReleaseTag('1.4.228-local.1.aaa')).resolves.toEqual({
+        tag: null
+      })
       expect(await agentRulesFetches()).not.toHaveBeenCalled()
       expect(netFetch).not.toHaveBeenCalled()
       expect(netRequest).not.toHaveBeenCalled()

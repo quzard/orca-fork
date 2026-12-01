@@ -8,7 +8,11 @@ import type { WorktreeLineage } from '../worktree/lineage-types'
 import type { SidebarLineageParentIdentities } from './lineage/worktree-lineage-projection'
 import type { WorkspaceStatusDefinition, Worktree } from '../worktree/types'
 import type { ExecutionHostId } from '../execution-host/execution-host'
-import type { HiddenProjects } from '../project/catalog/hidden-projects'
+import {
+  NO_HIDDEN_PROJECTS,
+  withoutHiddenFilterRepoIds,
+  type HiddenProjects
+} from '../project/catalog/hidden-projects'
 import { ALL_GROUP_KEY, PINNED_GROUP_KEY } from './sections/group-keys'
 import { appendOrderedGroups, type SectionAppendContext } from './sections/group-sections'
 
@@ -128,6 +132,11 @@ function planBuiltinSidebarRows(inputs: SidebarRowPlanInputs) {
     pinnedDisplayPolicy,
     filterRepoIds
   } = inputs
+  const hideEmptyGroups =
+    groupBy === 'repo' &&
+    projectGroups.length > 0 &&
+    withoutHiddenFilterRepoIds(filterRepoIds, inputs.hiddenProjects ?? NO_HIDDEN_PROJECTS).length >
+      0
   const projectIndex = buildProjectGroupingIndex(projectGrouping)
   const repoOf = repoOfWorktree ?? ((worktree: Worktree) => repoMap.get(worktree.repoId))
   // Resolve folder membership before groupBy; every mode renders the same set (#15362).
@@ -309,6 +318,7 @@ function planBuiltinSidebarRows(inputs: SidebarRowPlanInputs) {
       orderedGroups,
       projectGroups,
       folderWorkspaces: renderableFolderWorkspaces,
+      hideEmptyGroups,
       projectOrderBy,
       repoOrder
     })

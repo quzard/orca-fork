@@ -8,9 +8,12 @@ import type { LocalProjectWorktreeGitOptions } from '../../../workspaces/executi
 
 export type RuntimeWorktreeScanResult =
   | { ok: true; worktrees: GitWorktreeInfo[] }
-  | { ok: false; worktrees: GitWorktreeInfo[]; trueEmpty?: boolean }
+  | { ok: false; worktrees: GitWorktreeInfo[]; trueEmpty?: boolean; error?: unknown }
 
-/** Runtime readers never treat an empty catalog as success; `trueEmpty` tells the shared owner it was confirmed. */
+/**
+ * Runtime readers never treat an empty catalog as success; `trueEmpty` tells the shared owner it was confirmed.
+ * A failure keeps Git's error: desktop readers join this flight and explain the failure from it.
+ */
 export async function scanLocalRepoWorktreesForResolution(
   repoPath: string,
   options: LocalProjectWorktreeGitOptions
@@ -23,11 +26,12 @@ export async function scanLocalRepoWorktreesForResolution(
     return worktrees.length > 0
       ? { ok: true, worktrees }
       : (resolveRegisteredTrueEmptyRepoScan() ?? { ok: false, worktrees: [], trueEmpty: true })
-  } catch (err) {
+  } catch (error) {
     return (
-      (await resolveRegisteredMissingRepoWorktreeScan(repoPath, err)) ?? {
+      (await resolveRegisteredMissingRepoWorktreeScan(repoPath, error)) ?? {
         ok: false,
-        worktrees: []
+        worktrees: [],
+        error
       }
     )
   }

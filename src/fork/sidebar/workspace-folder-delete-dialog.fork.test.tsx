@@ -12,8 +12,9 @@ import { i18n } from '@/i18n/i18n'
 import { installForkLocaleOverlays } from '../i18n/locale-overlay'
 import { registerForkWorkspaceFolderDelete } from './workspace-folder-delete'
 
-const HARD_ONE = 'Deletes the worktree, local changes, and its branch if merged.'
-const HARD_MANY = 'from git and delete their workspace folders.'
+const HARD_ONE = 'Deletes this workspace from disk. Merged branches are deleted too.'
+const HARD_BATCH = 'worktrees and their branches (kept if unmerged).'
+const HARD_LINEAGE = 'child from disk. Merged branches are deleted too.'
 const SOFT_ONE = 'The workspace folder on disk will not be deleted.'
 const SOFT_MANY = 'Workspace folders on disk will not be deleted.'
 const PERMANENT_LOSS =
@@ -350,7 +351,7 @@ describe('workspace folder delete dialog', () => {
 
     expect(screen.getByRole('checkbox', { name: 'Also delete folder' })).toBeChecked()
     expect(text()).toContain(HARD_ONE)
-    expect(text()).toContain('1 uncommitted change will be lost')
+    expect(text()).toContain('1 uncommitted')
     expect(text()).not.toContain(SOFT_ONE)
   })
 
@@ -423,7 +424,7 @@ describe('workspace folder delete dialog', () => {
     render(<DeleteWorktreeDialog />)
 
     expect(text()).toContain(SOFT_MANY)
-    expect(text()).not.toContain(HARD_MANY)
+    expect(text()).not.toContain(HARD_BATCH)
 
     clickDelete()
 
@@ -486,7 +487,7 @@ describe('workspace folder delete dialog', () => {
 
     expect(text()).toContain(SOFT_MANY)
     expect(text()).not.toContain('Child workspaces will be deleted')
-    expect(text()).not.toContain(HARD_MANY)
+    expect(text()).not.toContain(HARD_LINEAGE)
 
     clickDelete()
 
@@ -539,7 +540,7 @@ describe('workspace folder delete dialog', () => {
     render(<DeleteWorktreeDialog />)
     expect(text()).toContain(SOFT_MANY)
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Detach and keep child workspaces' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Keep children' }))
 
     expect(text()).toContain(SOFT_ONE)
     expect(text()).not.toContain(SOFT_MANY)
@@ -547,7 +548,7 @@ describe('workspace folder delete dialog', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Also delete folder' }))
 
     expect(text()).toContain(HARD_ONE)
-    expect(text()).not.toContain(HARD_MANY)
+    expect(text()).not.toContain(HARD_LINEAGE)
     expect(text()).not.toContain('1 child workspace')
   })
 
@@ -557,9 +558,9 @@ describe('workspace folder delete dialog', () => {
 
     expect(text()).toContain(SOFT_MANY)
     expect(text()).toContain('child')
-    expect(text()).not.toContain('uncommitted change')
+    expect(text()).not.toContain('1 uncommitted')
     expect(text()).not.toContain('will be lost')
-    expect(text()).not.toContain('Ignored files')
+    expect(text()).not.toContain('local-only')
   })
 
   it('shows the child loss line once the folder checkbox is checked', () => {
@@ -568,14 +569,15 @@ describe('workspace folder delete dialog', () => {
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Also delete folder' }))
 
-    expect(text()).toContain('1 uncommitted change will be lost')
+    expect(text()).toContain('1 uncommitted')
   })
 
-  it('leaves the kept-children notice alone in both folder modes', () => {
+  it('leaves the kept-children rows alone in both folder modes', () => {
     showParentWithDirtyChild()
     render(<DeleteWorktreeDialog />)
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Detach and keep child workspaces' }))
-    const kept = 'Direct children will become top-level workspaces.'
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Keep children' }))
+    fireEvent.click(screen.getByRole('button', { expanded: false, name: /^1 workspace/ }))
+    const kept = 'child: Kept'
 
     expect(text()).toContain(kept)
     expect(text()).not.toContain('will be lost')
@@ -583,7 +585,7 @@ describe('workspace folder delete dialog', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Also delete folder' }))
 
     expect(text()).toContain(kept)
-    expect(text()).not.toContain('1 uncommitted change will be lost')
+    expect(text()).not.toContain('1 uncommitted')
   })
 
   it('hides the folder option and uses the hard-delete sentence during force-delete recovery', () => {
@@ -616,11 +618,11 @@ describe('workspace folder delete dialog', () => {
     ]
     render(<DeleteWorktreeDialog />)
 
-    expect(text()).not.toContain('unsaved file')
+    expect(text()).not.toContain('unsaved')
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Also delete folder' }))
 
-    expect(text()).toContain('unsaved file')
+    expect(text()).toContain('1 unsaved')
   })
 
   it('hard-deletes this confirmation when the folder checkbox and always-delete are both on', async () => {

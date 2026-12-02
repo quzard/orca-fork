@@ -23,7 +23,7 @@ export abstract class ForkBackgroundUpdates extends UpdaterDownloadInstall {
   }
 
   /** A failed check must not drop a downloaded or staging fork update. */
-  protected keepForkStagedUpdate(userInitiated?: boolean): boolean {
+  protected override keepForkStagedUpdate(userInitiated?: boolean): boolean {
     const plan = planForkCheckFailure(this.currentStatus.state, Boolean(userInitiated), {
       localBuild: this.activeUpdateSource === 'local',
       pinned: this.isPinnedBuildActive

@@ -20,8 +20,10 @@ export abstract class UpdaterCheckFailure extends UpdaterReleaseFeed {
     )
   }
 
-  /** fork: keeps a downloaded or staging fork update through a failed check (ForkBackgroundUpdates). */
-  protected abstract keepForkStagedUpdate(userInitiated?: boolean): boolean
+  /** fork: keeps a downloaded or staging fork update through a failed check (ForkBackgroundUpdates overrides it). */
+  protected keepForkStagedUpdate(_userInitiated?: boolean): boolean {
+    return false
+  }
 
   protected async sendCheckFailureStatus(
     message: string,

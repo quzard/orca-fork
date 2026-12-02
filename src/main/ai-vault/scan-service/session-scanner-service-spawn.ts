@@ -68,9 +68,16 @@ export function spawnAiVaultServiceProcess(
   }
   const child = fork(entryPath, [], {
     stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+<<<<<<< HEAD
     execArgv: [
       `--max-old-space-size=${readAiVaultServiceHeapMiB(aiVaultServiceHeapMb(options.afterOutOfMemory))}`
     ],
+=======
+    execArgv:
+      'bun' in process.versions
+        ? []
+        : [`--max-old-space-size=${aiVaultServiceHeapMb(options.afterOutOfMemory)}`],
+>>>>>>> da74eeb8fa605d58746132f0a023ed9872521a70
     env: buildAiVaultServiceEnv(),
     ...(process.platform === 'win32' ? { windowsHide: true } : {})
   })

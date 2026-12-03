@@ -18,6 +18,7 @@ import {
   resolveHostDirectorySortBy,
   setHostDirectoryDefaultHostId
 } from './section-keys'
+import { createProjectGroupHostLookup } from '../../shared/sidebar-list/hosts/project-group-host-ids'
 import { renderHostDirectoryRows } from './host-directory-render'
 import { orderWorkspaces } from './workspace-order'
 
@@ -149,5 +150,11 @@ export function buildHostDirectoryRowPlan(input: SidebarPlanArgs): SidebarRowPla
       orderMembers: (members) => orderWorkspaces(members, sortBy, Date.now())
     })
 
-  return { occurrencePlan, render }
+  // Host-directory sections are its own; the lookup keeps the plan shape the host sections read.
+  const getProjectGroupHostIds = createProjectGroupHostLookup(
+    [...repoMap.values()],
+    projectGroups,
+    defaultHostId
+  )
+  return { occurrencePlan, render, getProjectGroupHostIds }
 }

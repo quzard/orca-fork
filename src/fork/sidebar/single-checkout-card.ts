@@ -104,7 +104,7 @@ function patchTitleIndicatorsNode(node: CardTemplateNode): CardTemplateNode {
  * 经典样式下若第二行（meta-row）左侧没有任何徽标、分支或路径内容，
  * 不应仅因为右侧有端口/PR 等指示器而撑出一整行空白：
  * 将指示器上移到标题行右侧（titleIndicators），并收起 meta-row。
- * 上游 #42867 已对新样式这样做（vars.metaLead），这里只把同一条件扩到经典样式。
+ * 上游 #42867 已对新样式这样做（vars.metaLead），这里只把同一条件扩到经典样式（上游 #55321 起 v2 卡片另有 line2Present，不动）。
  */
 export function singleCheckoutCardTemplate(template: CardTemplate): CardTemplate {
   const cached = transformedTemplates.get(template)
@@ -113,7 +113,7 @@ export function singleCheckoutCardTemplate(template: CardTemplate): CardTemplate
   }
   if (
     template.vars?.metaIndicators !==
-      'vars.metaRow && vars.indicators && (vars.classic || vars.metaLead)' ||
+      'vars.metaRow && vars.indicators && (vars.v2 ? vars.line2Present : vars.classic || vars.metaLead)' ||
     template.vars?.titleIndicators !== 'vars.indicators && !vars.metaIndicators'
   ) {
     return template
@@ -123,7 +123,9 @@ export function singleCheckoutCardTemplate(template: CardTemplate): CardTemplate
     ...template,
     vars: {
       ...template.vars,
-      metaIndicators: 'vars.metaRow && vars.indicators && vars.metaLead'
+      // 上游 v2 卡片自己决定第二行（line2Present），只改经典分支。
+      metaIndicators:
+        'vars.metaRow && vars.indicators && (vars.v2 ? vars.line2Present : vars.metaLead)'
     },
     ...(identityBlock
       ? {

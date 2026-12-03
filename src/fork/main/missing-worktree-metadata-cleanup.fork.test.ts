@@ -72,7 +72,9 @@ describe('missing worktree directory metadata cleanup', () => {
   it('keeps upstream behavior when unregistered', async () => {
     const goneRepoPath = join(testState.dir, 'gone-repo')
     const scan = await scanLocalRepoWorktreesForResolution(goneRepoPath, {})
-    expect(scan).toEqual({ ok: false, worktrees: [], trueEmpty: true })
+    // Upstream #54951 reports Git's own failure for a missing root; it is never a successful scan.
+    expect(scan).toMatchObject({ ok: false, worktrees: [] })
+    expect(scan.ok).toBe(false)
 
     const store = createStore()
     const repo = makeRepo({ id: 'repo-1', path: repoPath })

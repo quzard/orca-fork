@@ -8,8 +8,7 @@ const {
   writeFileSync
 } = require('node:fs')
 const { execFileSync } = require('node:child_process')
-// fork: basename for upstream #54917's orcad template signMacBinary, which uses it without importing it.
-const { basename, join, resolve } = require('node:path')
+const { join, resolve } = require('node:path')
 const {
   MACOS_FOLDER_USAGE_DESCRIPTIONS,
   applyMacHelperFolderUsageDescriptions

@@ -2,6 +2,7 @@ import {
   isPrereleaseAppVersion,
   isValidAppVersion
 } from '../../../shared/app-lifecycle/identity/app-version'
+import { isForkBuild } from '../../../shared/fork-hooks/update-feed'
 import { readFetchResponseBytesWithinLimit } from '../../../shared/network/fetch-response-body'
 import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel'
 
@@ -214,6 +215,10 @@ export async function resolveOrcadReleaseTarget(options: {
   fetcher?: typeof fetch
 }): Promise<OrcadReleaseResolution> {
   options.signal?.throwIfAborted()
+  // fork: registered builds never read upstream releases.
+  if (isForkBuild()) {
+    return { available: false, reason: 'not-published' }
+  }
   const { baseUrl, fixtureOrigin } = resolveOrcadReleaseBaseUrl(options.baseUrlOverride)
   let tag: string
   let version: string

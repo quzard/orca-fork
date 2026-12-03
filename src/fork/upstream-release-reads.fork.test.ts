@@ -23,6 +23,7 @@ vi.mock('../main/git/command-runner/hosted-cli/gh-rate-limit-breaker', () => ({
 }))
 
 import { AgentStateRulesLiveUpdater } from '../main/runtime/agent-state-rules/agent-state-rules-live-update'
+import { resolveOrcadReleaseTarget } from '../main/orcad/updates/orcad-release-source'
 import { fetchChangelog } from '../main/updater/releases/updater-changelog'
 import { fetchNudge } from '../main/updater/nudges/nudge-campaign'
 import { fetchNewerReleaseTagsWithReadiness } from '../main/updater/releases/updater-prerelease-feed'
@@ -99,6 +100,11 @@ describe('fork builds never read upstream releases or orca.dev', () => {
       await expect(fetchLatestStableReleaseTag('1.4.228-local.1.aaa')).resolves.toEqual({
         tag: null
       })
+      const orcadFetcher = vi.fn()
+      await expect(
+        resolveOrcadReleaseTarget({ arch: 'x64', fetcher: orcadFetcher })
+      ).resolves.toEqual({ available: false, reason: 'not-published' })
+      expect(orcadFetcher).not.toHaveBeenCalled()
       expect(await agentRulesFetches()).not.toHaveBeenCalled()
       expect(netFetch).not.toHaveBeenCalled()
       expect(netRequest).not.toHaveBeenCalled()

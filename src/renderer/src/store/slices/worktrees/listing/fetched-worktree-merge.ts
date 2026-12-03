@@ -108,7 +108,7 @@ export function mergeFetchedWorktrees(
     const preservedWorktrees = preserveRegisteredSidebarGroupIds(
       preservedOrderAndNames,
       currentWorktrees,
-      matchesRefreshHost
+      (worktree) => worktreeMatchesHost(worktree, args.hostId, matchOptions)
     )
     const refreshResult =
       preservedWorktrees === args.refresh.result.worktrees

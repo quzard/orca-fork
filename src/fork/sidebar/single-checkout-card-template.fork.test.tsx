@@ -180,6 +180,7 @@ function cardFor(scenario: Scenario): Card {
     newCardStyle: scenario.style === 'new',
     compactCards: scenario.style === 'compact',
     cardProps: ['status', 'branch'],
+    inlineAgentRows: [],
     agentActivityDisplayMode: 'full',
     projectGroups: []
   }

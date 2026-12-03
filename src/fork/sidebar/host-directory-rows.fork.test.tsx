@@ -139,6 +139,7 @@ function hostDirectoryRows(args: {
     sortBy: args.sortBy ?? 'recent',
     worktrees: args.worktrees,
     repoMap,
+    repos: args.repos,
     ...(args.repoOfWorktree ? { repoOfWorktree: args.repoOfWorktree } : {}),
     prGroupOf: createSidebarPRGroupReader(repoMap, null),
     workspaceStatuses: cloneDefaultWorkspaceStatuses(),

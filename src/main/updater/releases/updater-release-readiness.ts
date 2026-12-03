@@ -3,23 +3,16 @@ import { parse } from 'yaml'
 import { isForkBuild } from '../../../shared/fork-hooks/update-feed'
 import {
   getUpdateManifestNamesForPlatform,
-  normalizeTagToVersion,
   WINDOWS_ARM64_UPDATE_CHANNEL
 } from '../../../shared/updater/release-channel'
 import type { RemoteServerUpdateInstallMode } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
 import { readManifestDaemonProtocolVersion } from '../../../shared/updater/daemon-protocol-downgrade'
 import { isWindowsArm64 } from '../../windows-arm64'
-import { compareVersions, isValidVersion } from './updater-fallback'
-import { raceWithAbort, type DatedReleaseTag } from './updater-release-delay'
+import { raceWithAbort } from './updater-release-delay'
 
-const ATOM_FEED_URL = 'https://github.com/stablyai/orca/releases.atom'
-// Atom includes stable and prerelease tags without channel filtering.
-const ENTRY_RE = /<entry>([\s\S]*?)<\/entry>/g
-const TAG_HREF_RE = /href="https:\/\/github\.com\/stablyai\/orca\/releases\/tag\/([^"]+)"/
-const ENTRY_UPDATED_RE = /<updated>([^<]+)<\/updated>/
-let inFlightFeedFetch: Promise<DatedReleaseTag[] | null> | null = null
 const inFlightAssetHeads = new Map<string, Promise<ReleaseReadiness>>()
 
+<<<<<<< HEAD
 export async function fetchReleaseFeedTags(
   signal?: AbortSignal
 ): Promise<DatedReleaseTag[] | null> {
@@ -65,6 +58,8 @@ export async function fetchReleaseFeedTags(
   return raceWithAbort(load, signal)
 }
 
+=======
+>>>>>>> df683a9f82b94b3afa43fd719a57621b88c82d22
 const RELEASES_DOWNLOAD_BASE = 'https://github.com/stablyai/orca/releases/download'
 export const FETCH_TIMEOUT_MS = 5000
 

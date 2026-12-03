@@ -72,6 +72,7 @@ import { DelegatedPhoneServerOfferParamsSchema } from '../remote-runtime/pairing
 import { RegisterDeviceKeyParamsSchema } from '../remote-runtime/pairing/device-key-registration-contract'
 import { DeclareOrcaAccountParamsSchema } from '../remote-runtime/pairing/paired-desktop-account-contract'
 import { PairingCreateOfferParamsSchema } from '../remote-runtime/pairing/pairing-create-offer-contract'
+import { PairingRevokeDeviceParamsSchema } from '../remote-runtime/pairing/pairing-device-admin-contract'
 import { PairingGetDirectEndpointsParamsSchema } from '../remote-runtime/pairing/pairing-direct-endpoints-contract'
 import { ExchangePairingTicketParamsSchema } from '../remote-runtime/pairing/ticket-exchange-contract'
 import {
@@ -100,7 +101,12 @@ import {
   SelectCodexAccountForTargetParams,
   SelectDataAccountParams
 } from './accounts/accounts-params'
-import { PrepareCodexForWslPaneParams } from './accounts/agent-hooks-params'
+import {
+  AgentHookAnswerParams,
+  AgentHookDecideParams,
+  AgentHookQuestionParams,
+  PrepareCodexForWslPaneParams
+} from './accounts/agent-hooks-params'
 import {
   AntigravityAccountMutationParams,
   AntigravityAccountSelectParams,
@@ -293,6 +299,7 @@ import {
   GrabAwait,
   GrabCancel,
   GrabCaptureSelection,
+  GrabNavigate,
   GrabPickedPresent,
   GrabSetMode,
   GrabViewportBridge
@@ -366,6 +373,7 @@ import {
 } from './browser/browser-screencast-params'
 import { BrowserOpenUrlParams, BrowserTabCreateParams } from './browser/browser-tab-create-params'
 import {
+  ClaimLegacyJournalRetirementParams,
   ClientEventsSubscribeParams,
   ClientEventsUnsubscribeParams
 } from './client-ui/client-events-params'
@@ -522,10 +530,11 @@ import {
   UpdatePrTitle
 } from './github/github-pull-request-update-params'
 import {
+  GitHubRepoIssueSource,
   RepoIssueCommandRead,
   RepoSelector,
-  RepoShow,
   RepoWithGitHubAccountExpectation,
+  RepoWithHost,
   SlugRepo
 } from './github/github-repo-target-params'
 import {
@@ -821,6 +830,7 @@ import {
 } from './plugins/plugins-params'
 import {
   PreflightAgentDetection,
+  PreflightAgentModels,
   PreflightAgentRefresh,
   PreflightCheck,
   PreflightDetectRemoteAgents,
@@ -992,6 +1002,7 @@ import {
   OptionsParams,
   QueuedMessageActionParams,
   QueuedMessagesResumeParams,
+  QueuedMessagesSendAllParams,
   RespondParams,
   SendParams,
   SetOptionParams
@@ -1203,6 +1214,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'accounts.beginClaudeSignIn': BeginClaudeSignInParams,
   'accounts.cancelClaudeSignIn': FinishClaudeSignInParams,
   'accounts.consumeCodexResetCredit': ConsumeCodexResetCreditParams,
+  'accounts.deepseekClearApiKey': null,
+  'accounts.deepseekCredentialsStatus': null,
+  'accounts.deepseekSaveApiKey': UsageCredentialApiKeyParams,
   'accounts.finishClaudeSignIn': FinishClaudeSignInParams,
   'accounts.hostSignInCancel': HostAccountSignInFlowParams,
   'accounts.hostSignInStart': HostAccountSignInStartParams,
@@ -1245,7 +1259,11 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentCliUpdate.check': AgentCliUpdateCheckParams,
   'agentCliUpdate.run': AgentCliUpdateRunParams,
   'agentCliUpdate.subscribe': null,
+  'agentHooks.answer': AgentHookAnswerParams,
+  'agentHooks.decide': AgentHookDecideParams,
   'agentHooks.prepareCodexForWslPane': PrepareCodexForWslPaneParams,
+  'agentHooks.question': AgentHookQuestionParams,
+  'agentHooks.statuses': null,
   'agentSession.accountUsage': OptionsParams,
   'agentSession.acknowledgeAttention': AcknowledgeAttentionParams,
   'agentSession.agents': AgentsParams,
@@ -1280,6 +1298,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.queuedMessageSend': QueuedMessageActionParams,
   'agentSession.queuedMessageUpdate': QueuedMessageUpdateParams,
   'agentSession.queuedMessagesResume': QueuedMessagesResumeParams,
+  'agentSession.queuedMessagesSendAll': QueuedMessagesSendAllParams,
   'agentSession.readVisual': ReadVisualParams,
   'agentSession.regenerateName': OptionsParams,
   'agentSession.release': HoldParams,
@@ -1536,6 +1555,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'browser.grab.cancel': GrabCancel,
   'browser.grab.captureSelection': GrabCaptureSelection,
   'browser.grab.extractHover': BrowserTarget,
+  'browser.grab.navigate': GrabNavigate,
   'browser.grab.pickedPresent': GrabPickedPresent,
   'browser.grab.setMode': GrabSetMode,
   'browser.grab.viewportBridge': GrabViewportBridge,
@@ -1812,6 +1832,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'github.project.workItemDetailsBySlug': ProjectWorkItemDetailsBySlug,
   'github.rateLimit': RateLimit,
   'github.removePRReviewers': RemovePrReviewers,
+  'github.repoIssueSource': GitHubRepoIssueSource,
   'github.repoSlug': RepoSelector,
   'github.repoUpstream': RepoSelector,
   'github.requestPRReviewers': RequestPrReviewers,
@@ -2135,8 +2156,10 @@ export const RPC_PARAMS_BY_METHOD = {
   'pairing.exchangeTicket': ExchangePairingTicketParamsSchema,
   'pairing.getDirectEndpoints': PairingGetDirectEndpointsParamsSchema,
   'pairing.getEndpoints': PairingGetEndpointsParamsSchema,
+  'pairing.listDevices': null,
   'pairing.provisionRelay': PairingProvisionRelayParamsSchema,
   'pairing.registerDeviceKey': RegisterDeviceKeyParamsSchema,
+  'pairing.revokeDevice': PairingRevokeDeviceParamsSchema,
   'plugins.catalogAdd': PluginCatalogAddParams,
   'plugins.catalogList': null,
   'plugins.catalogRemove': PluginCatalogRemoveParams,
@@ -2164,6 +2187,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'plugins.shotReplay': PluginShotReplayParams,
   'plugins.uninstall': PluginUninstallParams,
   'plugins.update': PluginUpdateParams,
+  'preflight.agentModels': PreflightAgentModels,
   'preflight.check': PreflightCheck,
   'preflight.detectAgents': PreflightProjectAgentDetection,
   'preflight.detectRemoteAgents': PreflightDetectRemoteAgents,
@@ -2213,12 +2237,13 @@ export const RPC_PARAMS_BY_METHOD = {
   'repo.setBaseRef': RepoSetBaseRef,
   'repo.setHidden': RepoSetHidden,
   'repo.setupScriptImports': RepoSelector,
-  'repo.show': RepoShow,
+  'repo.show': RepoWithHost,
   'repo.sparsePresets': RepoSelector,
   'repo.update': RepoUpdate,
   'runtime.automaticWork.resume': null,
   'runtime.automaticWork.status': null,
   'runtime.clientCapabilities.update': ClientCapabilitiesUpdate,
+  'runtime.clientEvents.claimLegacyJournalRetirement': ClaimLegacyJournalRetirementParams,
   'runtime.clientEvents.subscribe': ClientEventsSubscribeParams,
   'runtime.clientEvents.unsubscribe': ClientEventsUnsubscribeParams,
   'runtimeEnvironment.wakeRecipeVm': RecipeVmWakeParams,
@@ -2231,6 +2256,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'session.tabs.listAll': null,
   'session.tabs.move': MoveTab,
   'session.tabs.movePaneToNewTab': MovePaneToNewTab,
+  'session.tabs.reopenClosed': WorktreeTabSelector,
   'session.tabs.setTabProps': SetTabProps,
   'session.tabs.subscribe': WorktreeTabSelector,
   'session.tabs.subscribeAll': SessionTabsSubscribeAllParams,

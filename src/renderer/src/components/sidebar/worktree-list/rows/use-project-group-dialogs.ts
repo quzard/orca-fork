@@ -12,6 +12,7 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import { resolveDeleteProjectGroupRemoveContainedProjects } from '../../../../../../shared/fork-hooks/project-group-delete'
+import { failProjectGroupCreate } from './project-group-create-failure'
 import { refreshFolderProjectGroup } from './project-group-folder-refresh'
 import {
   selectDetectedWorktreesByRepo,
@@ -174,9 +175,10 @@ export function useProjectGroupDialogs(args: {
       }
       if (nameDialog.type === 'create-from-repo') {
         const group = await createProjectGroup(name, getRepoExecutionHostId(nameDialog.repo))
-        if (group) {
-          await moveProjectToGroup(nameDialog.repo, group.id)
+        if (!group) {
+          failProjectGroupCreate()
         }
+        await moveProjectToGroup(nameDialog.repo, group.id)
         return
       }
       const renamed = await updateProjectGroup(

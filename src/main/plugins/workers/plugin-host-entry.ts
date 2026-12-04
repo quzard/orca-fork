@@ -2,6 +2,7 @@
 import { createPluginWorkerRuntime } from './child-runtime/plugin-host-runtime'
 import { registerPluginWorkerSourceHooks } from './child-runtime/plugin-worker-source-hooks'
 import { pluginWorkerFatal } from '../../../shared/plugins/workers/plugin-host-protocol'
+<<<<<<< HEAD
 import type { PluginEnvelope } from '../../../shared/plugins/frames/plugin-protocol'
 import { PLUGIN_HOST_API } from '../../../shared/plugins/workers/plugin-host-api'
 import { registerPluginHostApiMethods } from '../../../shared/plugins/workers/plugin-host-api-registry'
@@ -9,9 +10,21 @@ import { FORK_PLUGIN_HOST_API } from '../../../fork/plugins/host-api-spec'
 
 // worker 进程看不到主进程的登记。host.has 在 activate 之前就要认 fork.*。
 registerPluginHostApiMethods(FORK_PLUGIN_HOST_API, Object.keys(PLUGIN_HOST_API))
+=======
+import { pluginError, type PluginEnvelope } from '../../../shared/plugins/frames/plugin-protocol'
+
+const PARENT_GONE_ERROR = pluginError('unavailable', 'Orca is no longer running')
+>>>>>>> a5b5215cb152ecf12b0b457dbc2f058a29bb230d
 
 function sendToParent(message: PluginEnvelope): void {
-  process.send?.(message)
+  // Why a callback: without one, a send to a dead parent (a closed channel, or EPIPE before IPC
+  // reports the disconnect) emits an uncaught 'error' that kills a deactivating worker.
+  process.send?.(message, (error) => {
+    if (error) {
+      // Fail host calls nobody will answer, so cleanup after an awaited `orca` call still runs.
+      runtime.failPendingHostCalls(PARENT_GONE_ERROR)
+    }
+  })
 }
 
 const runtime = createPluginWorkerRuntime({
@@ -38,7 +51,16 @@ function dieFatally(error: unknown): void {
 process.on('uncaughtException', dieFatally)
 process.on('unhandledRejection', dieFatally)
 
-// Parent death closes IPC; exit rather than retain an orphan worker.
+function ignoreParentGoneError(): void {}
+
+// Parent death closes the stdout/stderr pipes too, possibly before IPC reports it: a write there
+// must not kill a worker that is still deactivating.
+process.stdout.on('error', ignoreParentGoneError)
+process.stderr.on('error', ignoreParentGoneError)
+
+// Parent death closes IPC: fail calls it will never answer, let deactivate release plugin
+// resources within the shutdown grace, then exit rather than linger as an orphan.
 process.on('disconnect', () => {
-  process.exit(0)
+  runtime.failPendingHostCalls(PARENT_GONE_ERROR)
+  void runtime.shutdown()
 })

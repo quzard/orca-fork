@@ -37,6 +37,8 @@ FEATURES = [
     ('repo-worktree-resolution-scan.ts', 'F056 缺失目录元数据清理'),
     ('runtime-witnessed-worktree-scan.ts', 'F056 缺失目录元数据清理'),
     ('authoritative-local-worktree-metadata-pruning.ts', 'F056 缺失目录元数据清理'),
+    ('detected-worktree-scan-cache.ts', 'F056 缺失目录元数据清理'),
+    ('missing-repo-root-desktop-listing', 'F056 缺失目录元数据清理'),
     ('cli-repo-remove', 'F055 orca repo rm'),
     ('src/fork/cli/', 'F055 orca repo rm'),
     ('src/cli/dispatch/handler-group-manifest.ts', 'F055 orca repo rm'),

@@ -342,7 +342,9 @@ launchd 里签名可能停在 Orca Local Signing 的钥匙串确认上。`--boot
 权威本地扫描发现工作区或仓库目录在磁盘上已不存在（`ENOENT` 或 `ENOTDIR`）时，自动清掉残留的会话引用和工作区元数据。未登记时保持上游行为。
 
 - 仓库根目录已删除或不再是 Git 仓库时，`scanLocalRepoWorktreesForResolution` 返回权威空列表（`ok: true, worktrees: []`），客户端刷新后移除侧栏里的残留卡片。
+- 桌面侧栏的目录扫描（`detected-worktree-scan-cache.ts`）同样处理：上游 #54951 把扫描失败中的 `ENOENT` 和「不是 Git 仓库」当成外置盘未挂载，保留已存的卡片，`repo-worktree-catalog-owner.ts` 还会在 maxAge 内复用这次失败。登记后扫描失败先交给同一个判断，磁盘确认仓库已删除时把这次扫描记成空列表（目录 owner 存的是成功的空结果，不再是失败），桌面 listing 走权威空列表，`pruneMetadataMissingFromAuthoritativeLocalScan` 照常释放会话引用并调用 `pruneSessionlessMissingLocalWorktreeMetadataForRepo`，重启后卡片不会回来。
+- 「确认已删除」只认磁盘证据：根路径 `ENOTDIR` 或不是目录；根路径 `ENOENT` 且父目录存在、非空；根目录非空但已不是仓库。其余情况保留上游的卸载盘行为、卡片和元数据都留着：stat 报 `ENODEV`、`ESTALE`、`EIO` 等，父目录也不在（整个盘的目录不见了），父目录是空目录（裸挂载点），根目录本身是空目录。
 - `git worktree list` 标为 `prunable`（目录已删除但还没跑 `git worktree prune`）且没有 `removalError` 的条目不再算存活路径。
 - 磁盘探测确认路径缺失后，清理前先释放该工作区在本机的空壳 `workspaceSession`、`ui.lastActiveWorktreeId` 和 `mobileClientTabSelections` 引用，避免残留会话键挡住 `pruneSessionlessMissingLocalWorktreeMetadataForRepo`。删除中或删除失败的工作区不清理。任一主机分区里还有未保存草稿的工作区也不清理：用上游 #42580 的 `draftedCandidateKeys`（fork 只加了 `export`，参数收窄为两个会话字段），这样它的会话、UI 和手机标签引用都留着，元数据也因此保留。上游 #42580 起，扫描后的本地清理也会删掉目录已不存在、只剩会话引用的工作区的会话状态和元数据；fork 仍补上仓库根目录缺失、`prunable` 条目，以及 `ui.lastActiveWorktreeId` / `mobileClientTabSelections` 的释放。
 
-钩子在 `src/shared/fork-hooks/missing-worktree-metadata.ts`，实现在 `src/fork/main/missing-worktree-metadata-cleanup.ts`，由 `register-main.ts` 登记（桌面和 orcad 都生效）。测试是 `src/fork/main/missing-worktree-metadata-cleanup.fork.test.ts`。
+钩子在 `src/shared/fork-hooks/missing-worktree-metadata.ts`，实现在 `src/fork/main/missing-worktree-metadata-cleanup.ts`，由 `register-main.ts` 登记（桌面和 orcad 都生效）。测试是 `src/fork/main/missing-worktree-metadata-cleanup.fork.test.ts` 和 `src/fork/main/missing-repo-root-desktop-listing.fork.test.ts`（真实 Git 和 Store：桌面 listing 删除仓库后权威空列表、元数据清掉、重启后仍为空；整盘目录不见、空父目录、`ENODEV`/`ESTALE` 时保留卡片；未登记时保持上游行为）。上游文件 `detected-worktree-scan-cache.ts` 只多一行 import 和一处 `withRegisteredDeletedRepoCatalogFallback` 包住扫描调用。

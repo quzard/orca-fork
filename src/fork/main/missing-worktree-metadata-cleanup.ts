@@ -1,5 +1,6 @@
 // fork: 本地目录已不存在的仓库或工作区，在权威扫描确认路径缺失（ENOENT/ENOTDIR）后自动清理残留会话与元数据。
-import { stat } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
@@ -66,27 +67,41 @@ function worktreeIdsWithUnsavedDrafts(
   )
 }
 
+async function isNonEmptyDirectory(path: string): Promise<boolean> {
+  try {
+    return (await readdir(path)).length > 0
+  } catch {
+    return false
+  }
+}
+
+/**
+ * 只有磁盘确认仓库已删除才返回权威空列表；拿不准就返回 null，保留上游的卸载盘行为。
+ * 已删除：根路径 `ENOTDIR`、根路径不是目录、根路径 `ENOENT` 且父目录存在并非空、根目录非空但已不是仓库。
+ * 视为卸载盘：stat 报 `ENODEV`/`ESTALE`/`EIO` 等、父目录也不在或是空目录（挂载点）、根目录是空目录。
+ */
 export async function resolveMissingRepoWorktreeScan(
   repoPath: string,
   error: unknown
 ): Promise<{ ok: boolean; worktrees: GitWorktreeInfo[] } | null> {
-  if (getErrorCode(error) === 'ENOENT') {
-    try {
-      const info = await stat(repoPath)
-      if (!info.isDirectory()) {
-        return { ok: true, worktrees: [] }
-      }
-    } catch (statErr) {
-      const code = getErrorCode(statErr)
-      if (code === 'ENOENT' || code === 'ENOTDIR') {
-        return { ok: true, worktrees: [] }
-      }
+  const notRepository = isNotGitRepositoryError(error)
+  if (getErrorCode(error) !== 'ENOENT' && !notRepository) {
+    return null
+  }
+  const deleted = { ok: true, worktrees: [] }
+  try {
+    const info = await stat(repoPath)
+    if (!info.isDirectory()) {
+      return deleted
     }
+  } catch (statErr) {
+    const code = getErrorCode(statErr)
+    if (code === 'ENOTDIR') {
+      return deleted
+    }
+    return code === 'ENOENT' && (await isNonEmptyDirectory(dirname(repoPath))) ? deleted : null
   }
-  if (isNotGitRepositoryError(error)) {
-    return { ok: true, worktrees: [] }
-  }
-  return null
+  return notRepository && (await isNonEmptyDirectory(repoPath)) ? deleted : null
 }
 
 export function filterLiveGitWorktrees(

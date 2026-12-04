@@ -38,6 +38,7 @@ import {
   resolveWorktreeScanRuntime
 } from '../../../runtime/workspaces/catalog/runtime-worktree-scan-cache'
 import { createLocalAdminFingerprintVerifier } from '../../../runtime/workspaces/catalog/repo-worktree-admin-fingerprint'
+import { withRegisteredDeletedRepoCatalogFallback } from '../../../../shared/fork-hooks/missing-worktree-metadata'
 import {
   claimWorktreeCatalogHygiene,
   needsWorktreeCatalogHygieneClaim,
@@ -137,7 +138,11 @@ export async function listDetectedGitWorktrees(
           repo.path,
           localWorktreeGitOptions,
           { family: 'catalog', reason: 'desktop-catalog', cache: 'refresh' },
-          () => listRepoWorktreesForDetectedScan(repo, localWorktreeGitOptions)
+          () =>
+            withRegisteredDeletedRepoCatalogFallback(
+              listRepoWorktreesForDetectedScan(repo, localWorktreeGitOptions),
+              repo.path
+            )
         )
         return worktrees.length > 0 ? { kind: 'rows', worktrees } : { kind: 'true-empty' }
       },

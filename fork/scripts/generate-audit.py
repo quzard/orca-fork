@@ -137,6 +137,7 @@ FEATURES = [
     ('delete-worktree', 'F048 删除工作区'),
     ('project-group', 'SB 侧栏/项目组'),
     ('ProjectGroup', 'SB 侧栏/项目组'),
+    ('SettingsProjectNavRow.tsx', 'SB 侧栏'),
     ('sidebar', 'SB 侧栏'),
     ('Sidebar', 'SB 侧栏'),
     ('worktree', 'SB 侧栏/工作区'),

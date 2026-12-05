@@ -31,6 +31,7 @@ export const FORK_WORKSPACE_EXEC_METHODS = [
   defineMethod({
     name: FORK_WORKSPACE_EXEC_METHOD,
     permission: 'workspace',
+    share: 'not-shared',
     params: ForkWorkspaceExecParams,
     handler: async (params, { runtime, signal }) => {
       const target = await runtime.resolveRuntimeFileTarget(params.worktree)

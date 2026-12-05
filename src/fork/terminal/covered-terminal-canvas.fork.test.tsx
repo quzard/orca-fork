@@ -129,10 +129,16 @@ function TerminalXterm({ testId }: { testId?: string }) {
 function AgentSessionSurface({ agentVisible }: { agentVisible: boolean }) {
   return (
     <div data-workspace-surface-id="wt-1">
-      <RetainedPaneHost groupId="left" isVisible data-terminal-overlay-tab-id="term-visible">
+      <RetainedPaneHost
+        worktreeId="wt-1"
+        groupId="left"
+        isVisible
+        data-terminal-overlay-tab-id="term-visible"
+      >
         <TerminalXterm testId="covered-terminal" />
       </RetainedPaneHost>
       <RetainedPaneHost
+        worktreeId="wt-1"
         groupId="left"
         isVisible={false}
         measureWhileHidden
@@ -140,10 +146,16 @@ function AgentSessionSurface({ agentVisible }: { agentVisible: boolean }) {
       >
         <TerminalXterm testId="measured-terminal" />
       </RetainedPaneHost>
-      <RetainedPaneHost groupId="right" isVisible data-terminal-overlay-tab-id="term-other">
+      <RetainedPaneHost
+        worktreeId="wt-1"
+        groupId="right"
+        isVisible
+        data-terminal-overlay-tab-id="term-other"
+      >
         <TerminalXterm testId="other-group" />
       </RetainedPaneHost>
       <RetainedPaneHost
+        worktreeId="wt-1"
         groupId="left"
         isVisible={agentVisible}
         data-structured-agent-session-overlay-tab-id="session-1"

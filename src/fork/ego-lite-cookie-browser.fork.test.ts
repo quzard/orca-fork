@@ -155,7 +155,9 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
     const { detectInstalledBrowsers } =
       await import('../main/browser/cookies/sources/browser-cookie-detection')
     expect(
-      detectInstalledBrowsers().find((browser) => browser.family === EGO_LITE_BROWSER_FAMILY)
+      (await detectInstalledBrowsers()).find(
+        (browser) => browser.family === EGO_LITE_BROWSER_FAMILY
+      )
     ).toBeUndefined()
   })
 
@@ -179,7 +181,7 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
     })
 
     const { detectInstalledBrowsers } = await registeredDetection()
-    const detected = detectInstalledBrowsers()
+    const detected = await detectInstalledBrowsers()
     const ego = detected.find((browser) => browser.family === EGO_LITE_BROWSER_FAMILY)
     const chrome = detected.find((browser) => browser.family === 'chrome')
 
@@ -219,7 +221,7 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
     })
 
     const { detectInstalledBrowsers } = await registeredDetection()
-    const ego = detectInstalledBrowsers().find(
+    const ego = (await detectInstalledBrowsers()).find(
       (browser) => browser.family === EGO_LITE_BROWSER_FAMILY
     )
     expect(slashPath(ego?.cookiesPath ?? '')).toBe(`${MAC_ROOT}/Default/Cookies`)
@@ -251,7 +253,7 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
     })
 
     const { detectInstalledBrowsers, selectBrowserProfile } = await registeredDetection()
-    const ego = detectInstalledBrowsers().find(
+    const ego = (await detectInstalledBrowsers()).find(
       (browser) => browser.family === EGO_LITE_BROWSER_FAMILY
     )
     expect(ego).toBeDefined()
@@ -261,7 +263,7 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
     ])
     expect(ego!.profiles.map((profile) => profile.name).sort()).toEqual(['Personal', 'Work'])
 
-    const selected = selectBrowserProfile(ego!, 'Profile 1')
+    const selected = await selectBrowserProfile(ego!, 'Profile 1')
     expect(slashPath(selected?.cookiesPath ?? '')).toBe(`${MAC_ROOT}/Profile 1/Network/Cookies`)
     expect(selected?.selectedProfile).toBe('Profile 1')
   })
@@ -271,7 +273,9 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
 
     const { detectInstalledBrowsers } = await registeredDetection()
     expect(
-      detectInstalledBrowsers().find((browser) => browser.family === EGO_LITE_BROWSER_FAMILY)
+      (await detectInstalledBrowsers()).find(
+        (browser) => browser.family === EGO_LITE_BROWSER_FAMILY
+      )
     ).toBeUndefined()
   })
 
@@ -282,7 +286,7 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
     })
 
     const { selectBrowserProfile } = await registeredDetection()
-    const selected = selectBrowserProfile(
+    const selected = await selectBrowserProfile(
       {
         family: EGO_LITE_BROWSER_FAMILY,
         label: 'Ego Lite',
@@ -307,7 +311,7 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
     })
 
     const { detectInstalledBrowsers } = await registeredDetection()
-    const detected = detectInstalledBrowsers()
+    const detected = await detectInstalledBrowsers()
     expect(detected.find((browser) => browser.family === EGO_LITE_BROWSER_FAMILY)).toBeUndefined()
     expect(detected.find((browser) => browser.family === 'chrome')?.keychainService).toBe(
       'Chrome Safe Storage'
@@ -359,7 +363,7 @@ describe('detectInstalledBrowsers — Ego Lite on Windows', () => {
     register()
     const { detectInstalledBrowsers } =
       await import('../main/browser/cookies/sources/browser-cookie-detection')
-    const ego = detectInstalledBrowsers().find(
+    const ego = (await detectInstalledBrowsers()).find(
       (browser) => browser.family === EGO_LITE_BROWSER_FAMILY
     )
 
@@ -376,7 +380,9 @@ describe('detectInstalledBrowsers — Ego Lite on Windows', () => {
       await import('../main/browser/cookies/sources/browser-cookie-detection')
 
     expect(
-      detectInstalledBrowsers().find((browser) => browser.family === EGO_LITE_BROWSER_FAMILY)
+      (await detectInstalledBrowsers()).find(
+        (browser) => browser.family === EGO_LITE_BROWSER_FAMILY
+      )
     ).toBeUndefined()
   })
 })

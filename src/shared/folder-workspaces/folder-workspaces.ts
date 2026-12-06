@@ -43,8 +43,16 @@ export function normalizeFolderWorkspaces(
       continue
     }
     const group = groupsById.get(raw.projectGroupId)
+<<<<<<< HEAD
     // fork: 所属组已经删掉时，登记之后仍保留自带路径的文件夹工作区。
     if (!group && !folderWorkspacesMayOutliveTheirGroup()) {
+=======
+    const projectId =
+      typeof raw.projectId === 'string' && raw.projectId.trim().length > 0
+        ? raw.projectId
+        : undefined
+    if (!group && !projectId) {
+>>>>>>> c1e41d3e5dec644f2b5135fc844fe95c7cc60d2e
       continue
     }
     const folderPath =
@@ -65,6 +73,11 @@ export function normalizeFolderWorkspaces(
     workspaces.push({
       id: raw.id,
       projectGroupId: raw.projectGroupId,
+      ...(projectId ? { projectId } : {}),
+      ...(Array.isArray(raw.taskFolderMembers) ? { taskFolderMembers: raw.taskFolderMembers } : {}),
+      ...(Array.isArray(raw.taskFolderExtraRoots)
+        ? { taskFolderExtraRoots: raw.taskFolderExtraRoots }
+        : {}),
       name: normalizeFolderWorkspaceName(raw.name),
       folderPath,
       connectionId:

@@ -45,6 +45,9 @@ export function mergeWorktree(
     ...(meta?.projectHostSetupId !== undefined
       ? { projectHostSetupId: meta.projectHostSetupId }
       : {}),
+    ...(meta?.taskFolderId !== undefined ? { taskFolderId: meta.taskFolderId } : {}),
+    ...(meta?.taskFolderRoot !== undefined ? { taskFolderRoot: meta.taskFolderRoot } : {}),
+    ...(meta?.taskFolderMembers !== undefined ? { taskFolderMembers: meta.taskFolderMembers } : {}),
     ...(meta?.ephemeralVmCheckoutMode !== undefined
       ? { ephemeralVmCheckoutMode: meta.ephemeralVmCheckoutMode }
       : {}),

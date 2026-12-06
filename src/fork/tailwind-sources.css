@@ -1,0 +1,3 @@
+@source '.';
+@source not './**/*.test.{ts,tsx}';
+@source not './**/*.spec.{ts,tsx}';

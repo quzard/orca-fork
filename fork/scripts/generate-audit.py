@@ -156,6 +156,7 @@ REASONS = {
     'src/main/updater/updater-events.ts': 'UPD：后台下载适配器挂在上游事件上；checking 时的两次清理由适配器决定是否保留已下载版本',
     'src/main/updater/lifecycle/updater-download-install.ts': 'UPD：后台下载失败时不把请求错误写进状态，改回手动下载卡片',
     'src/main/updater/lifecycle/updater-check-failure.ts': 'UPD：检查失败时保留已下载或暂存中的 fork 更新（实现在 ForkBackgroundUpdates）',
+    'src/renderer/src/assets/main.css': '一行 @import src/fork/tailwind-sources.css：Tailwind 只扫 src/renderer，不加这行 fork 界面独有的类（如 group-hover/settings-project:opacity-100）不会进样式表',
     'electron.vite.config.ts': '渲染进程的 ORCA_BUILD_COMMIT 取 skill pin（上游渲染进程只用它拼 skills add）',
     'src/renderer/src/components/tab-group/retained-pane/RetainedPaneHost.tsx': 'F050：登记后写 data-retained-pane-group，样式表才能按分栏组藏起旁边的 xterm；未登记时没有这个属性',
     'config/scripts/orcad-distribution/template/verify-packaged-orcad-template.cjs': 'F036：默认目标先读 ORCA_ORCAD_TEMPLATE_TARGETS，未设置时仍是全部目标',

@@ -50,6 +50,36 @@ elif [[ "$out" != *"commit identity check: every commit"* ]]; then
   fail "identity check did not run after the scan: ${out}"
 fi
 
+# 没配置标识：环境变量和 .local 文件都没有时必须失败（退出码 2），不能当作扫描通过。
+patterns_file="fork/scripts/verify/internal-ref-patterns.local"
+expect_unconfigured() {
+  local label="$1" rc=0 out
+  out="$(env -u ORCA_INTERNAL_REF_PATTERNS bash fork/scripts/verify/check-no-internal-refs.sh 2>&1)" || rc=$?
+  if [[ "$rc" -ne 2 ]]; then
+    fail "${label}: expected exit 2, got ${rc}: ${out}"
+  elif [[ "$out" != *"no identifier patterns configured"* ]]; then
+    fail "${label}: missing the configuration message: ${out}"
+  elif [[ "$out" == *"no internal identifiers in fork-owned files"* || "$out" == *"commit identity check"* ]]; then
+    fail "${label}: reported a passing scan: ${out}"
+  fi
+}
+rm -f "$patterns_file"
+expect_unconfigured "no patterns file and no environment variable"
+: >"$patterns_file"
+expect_unconfigured "empty patterns file"
+printf '# only a comment\n\n   \n' >"$patterns_file"
+expect_unconfigured "comment-only patterns file"
+rc=0
+out="$(ORCA_INTERNAL_REF_PATTERNS=$'\n  \n# only a comment' bash fork/scripts/verify/check-no-internal-refs.sh 2>&1)" || rc=$?
+if [[ "$rc" -ne 2 ]]; then
+  fail "blank environment patterns: expected exit 2, got ${rc}: ${out}"
+fi
+echo "secret-host-name" >"$patterns_file"
+if ! out="$(env -u ORCA_INTERNAL_REF_PATTERNS bash fork/scripts/verify/check-no-internal-refs.sh 2>&1)"; then
+  fail "patterns file with a clean tree should pass: ${out}"
+fi
+rm -f "$patterns_file"
+
 GIT_AUTHOR_EMAIL=someone@example.com git commit -q --allow-empty -m "wrong author"
 if out="$(bash fork/scripts/verify/check-no-internal-refs.sh 2>&1)"; then
   fail "a commit by another identity should fail the scan: ${out}"

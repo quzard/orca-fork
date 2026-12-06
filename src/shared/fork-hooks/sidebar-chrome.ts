@@ -13,7 +13,7 @@ let workspaceChoice: ((worktree: Worktree) => { label: string; value: string }) 
 let settingsHeader: (() => ReactNode) | undefined
 let settingsRowPrefix: ((sectionId: string) => ReactNode) | undefined
 let settingsBulkActive = false
-let hiddenSearchMinimum = 10
+let hiddenSearchMinimum: number | undefined
 let hiddenQueryExtra:
   | ((worktree: { displayName: string; path: string; branch?: string }, query: string) => boolean)
   | undefined
@@ -111,8 +111,9 @@ export function registerHiddenWorktreeSearch(args: {
   hiddenQueryExtra = args.matches
 }
 
-export function hiddenWorktreeSearchMinimum(): number {
-  return hiddenSearchMinimum
+/** Hidden rows before the dialog offers search. Unregistered: upstream's threshold. */
+export function hiddenWorktreeSearchMinimum(fallback: number): number {
+  return hiddenSearchMinimum ?? fallback
 }
 
 /** A match beyond upstream's name and path test (the branch). Unregistered: never. */

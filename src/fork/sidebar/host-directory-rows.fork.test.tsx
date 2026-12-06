@@ -598,7 +598,7 @@ describe('settings bulk selection', () => {
 
 describe('hidden workspace search', () => {
   it('shows the search from the first archived workspace and matches the branch', () => {
-    expect(hiddenWorktreeSearchMinimum()).toBe(1)
+    expect(hiddenWorktreeSearchMinimum(10)).toBe(1)
     expect(
       hiddenWorktreeMatchesExtra(
         { displayName: 'main', path: '/srv/wt/project', branch: 'topic' },

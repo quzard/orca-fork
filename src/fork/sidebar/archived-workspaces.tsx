@@ -56,8 +56,9 @@ function ArchivedWorkspaceList({
   if (archived.length === 0) {
     return null
   }
+  // The upstream dialog is a bounded column (#58120): this section pins under it and scrolls its own list.
   return (
-    <section className="grid min-w-0 gap-2">
+    <section className="grid min-w-0 shrink-0 gap-2 border-t border-border/60 px-5 pt-2 pb-3">
       <h3 className="text-sm font-medium">
         {forkTranslate('fork.sidebar.archivedWorkspaces', 'Removed from Orca ({{value0}})', {
           value0: archived.length
@@ -69,7 +70,7 @@ function ArchivedWorkspaceList({
         placeholder={forkTranslate('fork.sidebar.searchWorkspaces', 'Search workspaces')}
         aria-label={forkTranslate('fork.sidebar.searchWorkspaces', 'Search workspaces')}
       />
-      <ul className="grid gap-1">
+      <ul className="scrollbar-sleek grid max-h-40 gap-1 overflow-y-auto">
         {visible.map((worktree) => (
           <li key={worktree.id} className="flex items-center gap-2 text-sm">
             <span className="min-w-0 flex-1 truncate">{worktree.displayName}</span>

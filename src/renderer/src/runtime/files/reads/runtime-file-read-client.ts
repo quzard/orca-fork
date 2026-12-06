@@ -17,6 +17,7 @@ import { isAgentSessionAttachmentStorePath } from '../../../../../shared/agent-s
 import { decodeSvgBase64, isSvgFilePath } from '../../../../../shared/file-preview/svg-document'
 import type { LocalFileAccess } from '../../../../../shared/file-access/local-file-access'
 import { readHostDocumentResource } from '../../../../../shared/fork-hooks/host-file-doc-preview'
+import { withUncHostConfirmation } from '@/lib/files/access/unc-host-confirmation'
 import {
   isHostFileOutsideWorkspaces,
   readHostFilePreview,
@@ -61,15 +62,19 @@ async function readRuntimeFileContentAsStored({
 }: RuntimeFileReadArgs): Promise<RuntimeReadableFileContent> {
   assertExternalSshReadOwnership(target, connectionId, expectedExternalSshTargetId)
   if (target.kind !== 'environment' || !worktreeId) {
-    return window.api.fs.readFile({
-      filePath,
-      connectionId,
-      includeLocalLogMetadata,
-      ...localAccess(connectionId, access),
-      ...(wakeWslDistro && !connectionId ? { wakeWslDistro } : {}),
-      // A viewer reads images and PDFs by URL; baseline checks keep base64.
-      ...(pageOversizedBinary && !connectionId ? { rangePreview: true } : {})
-    })
+    const readLocal = () =>
+      window.api.fs.readFile({
+        filePath,
+        connectionId,
+        includeLocalLogMetadata,
+        ...localAccess(connectionId, access),
+        ...(wakeWslDistro && !connectionId ? { wakeWslDistro } : {}),
+        // A viewer reads images and PDFs by URL; baseline checks keep base64.
+        ...(pageOversizedBinary && !connectionId ? { rangePreview: true } : {})
+      })
+    return !connectionId && access?.kind === 'user-file'
+      ? withUncHostConfirmation(readLocal, { stickyCancel: true })
+      : readLocal()
   }
   // Why: decided synchronously so ordinary reads pin their pairing without an extra await.
   if (isHostFileOutsideWorkspaces({ filePath, relativePath, grantId: terminalArtifactGrantId })) {

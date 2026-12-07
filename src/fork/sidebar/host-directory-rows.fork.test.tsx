@@ -16,7 +16,7 @@ import {
 import { applyProjectGroupDeleteCascade } from '../../renderer/src/store/project-groups/project-group-removal-state'
 import { buildRows } from '../../renderer/src/components/sidebar/worktree-list/grouping/build-rows.test-fixture'
 import { addHostSectionRows } from '../../shared/sidebar-list/hosts/host-section-rows'
-import type { WorktreeGroupBy } from '../../shared/sidebar-list/row-types'
+import type { SectionGroupBy } from '../../shared/sidebar-list/row-types'
 import { registerForkModules } from '../register'
 import { installHostDirectoryRowPlan } from './install-row-plan'
 import { workspaceGroupDropBlocked, workspaceGroupInsertionIndex } from './workspace-group-drop'
@@ -135,11 +135,10 @@ function hostDirectoryRows(args: {
   registerHostDirectorySortReader(() => args.sortBy ?? 'recent')
   return planSidebarRows({
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: host-directory is a registered mode id, not one of the built-in literals.
-    groupBy: HOST_DIRECTORY_GROUP_BY as WorktreeGroupBy,
+    groupBy: HOST_DIRECTORY_GROUP_BY as SectionGroupBy,
     sortBy: args.sortBy ?? 'recent',
     worktrees: args.worktrees,
     repoMap,
-    repos: args.repos,
     ...(args.repoOfWorktree ? { repoOfWorktree: args.repoOfWorktree } : {}),
     prGroupOf: createSidebarPRGroupReader(repoMap, null),
     workspaceStatuses: cloneDefaultWorkspaceStatuses(),

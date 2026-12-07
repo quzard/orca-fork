@@ -15,6 +15,7 @@ import type { RuntimeCompatVerdict } from '../../remote-runtime/protocol/protoco
 import type { RuntimeHostBlockedReason } from '../../remote-runtime/host-status/runtime-host-status'
 import type { SshConnectionStatus } from '../../remote-runtime/ssh/ssh-types'
 import { forkHeaderHostId } from '../../fork-hooks/sidebar-group-mode'
+import { takeForkHostSectionLayout } from '../../fork-hooks/host-section-layout'
 import type { Row } from '../row-types'
 import { getFolderWorkspaceHostId } from './folder-workspace-host-id'
 import { getVisibleSidebarHostIds } from './host-filtering'
@@ -104,10 +105,18 @@ export function addHostSectionRows(args: {
   collapsedHostKeys?: ReadonlySet<string>
   forceCollapseHosts?: boolean
   /** Group by Host: rows planned flat; the Hosts filter alone never draws host sections. */
-  groupByHost: boolean
+  groupByHost?: boolean
   /** Each host's workspace count from the plan, which builds no rows for a collapsed host. */
   hostWorkspaceCounts?: ReadonlyMap<ExecutionHostId, number>
+  // fork: a registered mode that retains host headers uses the fork's host-section layout.
+  retainSingleHostHeader?: boolean
+  preferProjectGrouping?: boolean
+  getProjectGroupHostIds?: (groupId: string) => readonly ExecutionHostId[]
 }): HostSectionRow[] {
+  const forkSectioned = takeForkHostSectionLayout<typeof args, HostSectionRow>(args)
+  if (forkSectioned) {
+    return forkSectioned
+  }
   if (!args.groupByHost) {
     const visibleHostIds = getVisibleSidebarHostIds(
       args.visibleWorkspaceHostIds,

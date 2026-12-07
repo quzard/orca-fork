@@ -10,7 +10,7 @@ import { useSidebarSectionRows } from '../../renderer/src/components/sidebar/wor
 import { getSidebarHeaderVisual } from '../../renderer/src/components/sidebar/worktree-list/rows/header-visuals'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { HostSectionRow } from '../../shared/sidebar-list/hosts/host-section-rows'
-import type { WorktreeGroupBy } from '../../shared/sidebar-list/row-types'
+import type { SectionGroupBy } from '../../shared/sidebar-list/row-types'
 import type { Worktree } from '../../shared/worktree/types'
 import { cloneDefaultWorkspaceStatuses } from '../../shared/workspace/status/workspace-statuses'
 import { registerForkModules } from '../register'
@@ -74,7 +74,7 @@ describe('pinned header label on a language switch', () => {
     const { result } = renderHook(() =>
       useSidebarSectionRows({
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: host-directory is a registered mode id, not one of the built-in literals.
-        groupBy: HOST_DIRECTORY_GROUP_BY as WorktreeGroupBy,
+        groupBy: HOST_DIRECTORY_GROUP_BY as SectionGroupBy,
         sortBy: 'recent',
         projectOrderBy: 'manual',
         pinnedDisplayPolicy: 'single-location',

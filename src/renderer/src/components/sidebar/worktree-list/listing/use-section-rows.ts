@@ -34,7 +34,6 @@ import {
   usesHostScopedCollapse
 } from '../../../../../../shared/sidebar-list/hosts/host-section-collapse'
 import { addHostSectionRows } from '../../../../../../shared/sidebar-list/hosts/host-section-rows'
-import { addForkHostSectionRows } from '../../../../../../fork/sidebar/host-section-rows'
 import {
   mergeDraggedHostSectionOrder,
   orderHostSectionOptions
@@ -263,7 +262,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     [orderedHostOptions, setWorkspaceHostOrder, workspaceHostOrder]
   )
   const sectionRows = useMemo(() => {
-    const hostSectionArgs = {
+    const sectioned = addHostSectionRows({
       rows,
       hostOptions: orderedHostOptions,
       workspaceHostScope: args.workspaceHostScope,
@@ -271,26 +270,19 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
       defaultHostId,
       localHostLabel: getLocalExecutionHostLabel(),
       collapsedHostKeys: effectiveCollapsedGroups,
-      forceCollapseHosts: hostDragActive
-    }
-    // fork: a registered mode that retains host headers (host-and-directory) keeps the previous
-    // host-section layout, which places its directory and project-group headers under each host.
-    const sectioned = retainHostHeaders
-      ? addForkHostSectionRows({
-          ...hostSectionArgs,
-          preferProjectGrouping: true,
-          retainSingleHostHeader: true,
-          getProjectGroupHostIds: (
-            rowPlan as { getProjectGroupHostIds?: (groupId: string) => readonly ExecutionHostId[] }
-          ).getProjectGroupHostIds
-        })
-      : addHostSectionRows({
-          ...hostSectionArgs,
-          groupByHost,
-          hostWorkspaceCounts: groupByHost
-            ? rowPlan.hostWorkspaceCounts(rowCollapsedGroups)
-            : undefined
-        })
+      forceCollapseHosts: hostDragActive,
+      groupByHost,
+      hostWorkspaceCounts: groupByHost
+        ? rowPlan.hostWorkspaceCounts(rowCollapsedGroups)
+        : undefined,
+      // fork: a registered mode that retains host headers (host-and-directory) keeps the previous
+      // host-section layout, which places its directory and project-group headers under each host.
+      retainSingleHostHeader: retainHostHeaders,
+      preferProjectGrouping: true,
+      getProjectGroupHostIds: (
+        rowPlan as { getProjectGroupHostIds?: (groupId: string) => readonly ExecutionHostId[] }
+      ).getProjectGroupHostIds
+    })
     return hostScopedGroups
       ? scopeHostSectionCollapse({
           rows: sectioned,
@@ -307,6 +299,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     hostDragActive,
     hostScopedGroups,
     orderedHostOptions,
+    retainHostHeaders,
     rows,
     rowPlan,
     rowCollapsedGroups

@@ -33,7 +33,6 @@ import {
   getProjectGroupHeaderDepth
 } from './host-section-header-path'
 
-
 function getRowHostId(row: Row, defaultHostId: ExecutionHostId): ExecutionHostId | null {
   switch (row.type) {
     case 'item':

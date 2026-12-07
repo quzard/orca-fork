@@ -5,8 +5,11 @@ import {
   registerKeepFolderWorkspacesOnProjectGroupDelete
 } from '../../shared/fork-hooks/project-group-delete'
 import { HOST_DIRECTORY_GROUP_BY, UNGROUP_ONLY_OPTION_ID } from './section-keys'
+import { registerForkHostSectionLayout } from '../../shared/fork-hooks/host-section-layout'
+import { addForkHostSectionRows } from './host-section-rows'
 
 export function registerHostDirectoryMode(): void {
+  registerForkHostSectionLayout(addForkHostSectionRows)
   registerSidebarGroupMode({
     id: HOST_DIRECTORY_GROUP_BY,
     label: 'Host',

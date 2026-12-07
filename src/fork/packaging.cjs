@@ -22,6 +22,32 @@ const LOCAL_TEMPLATE_TARGETS = [
   'linux-x64-glibc217'
 ]
 
+/**
+ * Developer ID signing is opt-in through machine-local env (install-mac-release.sh sources
+ * $ORCA_MAC_SIGNING_ENV, default ~/orca-signing/sign.env). The account's names never go in the
+ * repo. Returns null when ORCA_MAC_SIGN_IDENTITY is unset: the self-signed local build stays.
+ */
+function developerIdSigning(env = process.env) {
+  const identity = env.ORCA_MAC_SIGN_IDENTITY?.trim()
+  if (!identity) {
+    return null
+  }
+  // The team ID is the trailing parenthesized field of a Developer ID identity name.
+  const teamId = /^Developer ID Application: .+ \(([A-Z0-9]{10})\)$/.exec(identity)?.[1]
+  if (!teamId) {
+    throw new Error(
+      'ORCA_MAC_SIGN_IDENTITY must be a full "Developer ID Application: <name> (<team>)" name'
+    )
+  }
+  const notaryProfile = env.ORCA_NOTARY_KEYCHAIN_PROFILE?.trim()
+  if (!notaryProfile) {
+    throw new Error(
+      'ORCA_MAC_SIGN_IDENTITY needs ORCA_NOTARY_KEYCHAIN_PROFILE (a notarytool keychain profile)'
+    )
+  }
+  return { identity, notaryProfile, teamId }
+}
+
 /** Comma-separated ORCA_ORCAD_TEMPLATE_TARGETS narrows upstream's packaged-template checks. */
 function orcadTemplateTargets(env = process.env) {
   const raw = env.ORCA_ORCAD_TEMPLATE_TARGETS?.trim()
@@ -48,6 +74,7 @@ function assertLocalTemplateTargets(manifestPath) {
 module.exports = {
   LOCAL_TEMPLATE_TARGETS,
   assertLocalTemplateTargets,
+  developerIdSigning,
   extraMacSignIgnore: MAC_STATIC_RESOURCE_SIGN_IGNORE,
   localSigningIdentity: LOCAL_SIGNING_IDENTITY,
   orcadTemplateTargets

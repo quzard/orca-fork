@@ -149,8 +149,10 @@ const isLinuxAdhoc = process.env.ORCA_LINUX_ADHOC === '1'
 const isLinuxDevChannel = isLinuxHourly || isLinuxAdhoc
 const isMacRelease = process.env.ORCA_MAC_RELEASE === '1' || isMacHourly || isMacAdhoc
 const isLinuxArm64Release = process.env.ORCA_LINUX_ARM64_RELEASE === '1'
+// fork: machine-local Developer ID signing keeps the -local. update version and its own team.
+const forkDeveloperId = require('../src/fork/packaging.cjs').developerIdSigning()
 const localBuildVersion =
-  isMacRelease || isWinDevChannel || isLinuxDevChannel
+  (isMacRelease && !forkDeveloperId) || isWinDevChannel || isLinuxDevChannel
     ? undefined
     : process.env.ORCA_LOCAL_BUILD_VERSION
 const isHourlyChannel = isMacHourly || isWinHourly || isLinuxHourly
@@ -316,7 +318,7 @@ const macUsageDescriptions = {
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
 // Developer ID team that signs every release-channel mac build.
-const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
+const ORCA_MAC_TEAM_ID = forkDeveloperId?.teamId ?? '6CX3WHS9HZ'
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {

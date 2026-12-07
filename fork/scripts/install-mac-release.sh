@@ -66,11 +66,36 @@ if [[ "$(node -p 'process.versions.node.split(".")[0]')" != '24' ]]; then
   exit 1
 fi
 xcode-select -p >/dev/null
-# Fixed certificate. Stop if it is missing so the build cannot fall back to an ad-hoc signature.
-readonly LOCAL_SIGNING_IDENTITY="$(node -p "require('./src/fork/packaging.cjs').localSigningIdentity")"
-if ! security find-identity -v -p codesigning | awk -v identity="$LOCAL_SIGNING_IDENTITY" \
+# Developer ID signing and notarization are opt-in through a machine-local file that is never
+# committed: ORCA_MAC_SIGN_IDENTITY and ORCA_NOTARY_KEYCHAIN_PROFILE (see FORK-CHANGES.md F002).
+readonly SIGNING_ENV="${ORCA_MAC_SIGNING_ENV:-$HOME/orca-signing/sign.env}"
+if [[ -z "${ORCA_MAC_SIGN_IDENTITY:-}" && -f "$SIGNING_ENV" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$SIGNING_ENV"
+  set +a
+fi
+DEVELOPER_ID=false
+if [[ -n "${ORCA_MAC_SIGN_IDENTITY:-}" ]]; then
+  # Throws on a malformed identity or a missing notary profile.
+  node -e "require('./src/fork/packaging.cjs').developerIdSigning()"
+  DEVELOPER_ID=true
+  readonly SIGNING_IDENTITY="$ORCA_MAC_SIGN_IDENTITY"
+  # The account's names must not reach a commit or a file this checkout would push.
+  bash fork/scripts/verify/check-no-signing-identifiers.sh
+  if ! xcrun notarytool history --keychain-profile "$ORCA_NOTARY_KEYCHAIN_PROFILE" >/dev/null; then
+    echo '公证凭据不可用：检查 ORCA_NOTARY_KEYCHAIN_PROFILE 指向的 notarytool 钥匙串 profile。' >&2
+    exit 1
+  fi
+else
+  # Fixed self-signed certificate.
+  readonly SIGNING_IDENTITY="$(node -p "require('./src/fork/packaging.cjs').localSigningIdentity")"
+fi
+readonly DEVELOPER_ID
+# Stop if the identity is missing so the build cannot fall back to an ad-hoc signature.
+if ! security find-identity -v -p codesigning | awk -v identity="$SIGNING_IDENTITY" \
   'index($0, "\"" identity "\"") { found = 1 } END { exit !found }'; then
-  echo "未找到有效的代码签名身份：${LOCAL_SIGNING_IDENTITY}；请在登录钥匙串中创建并信任该证书。" >&2
+  echo "未找到有效的代码签名身份：${SIGNING_IDENTITY}；请在登录钥匙串中创建并信任该证书。" >&2
   exit 1
 fi
 if [[ "$(node -p 'process.arch')" != 'arm64' ]]; then
@@ -113,11 +138,26 @@ fi
 export NODE_ENV=production
 export NODE_OPTIONS='--max-old-space-size=4096'
 export ORCA_DIAGNOSTICS_TOKEN_URL='https://www.onorca.dev/diagnostics/token'
-# Notarization stays off. verify-macos-release-env.mjs needs Apple secrets; do not run it.
-export ORCA_MAC_RELEASE=0 ORCA_MAC_HOURLY=0 ORCA_MAC_DAILY=0 ORCA_MAC_ADHOC=0
+# verify-macos-release-env.mjs wants a .p12 and an Apple ID password; do not run it. The keychain
+# identity and notarytool profile replace both.
+export ORCA_MAC_HOURLY=0 ORCA_MAC_DAILY=0 ORCA_MAC_ADHOC=0
 unset CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID
+unset APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER APPLE_KEYCHAIN_PROFILE
+if [[ "$DEVELOPER_ID" == true ]]; then
+  # Upstream's release signing policy: hardened runtime, entitlements, timestamps, every nested
+  # helper signed, notarization. electron-builder notarizes and staples the app before the zip.
+  # The fork config keeps the -local. version (src/fork/packaging.cjs developerIdSigning).
+  export ORCA_MAC_RELEASE=1
+  export APPLE_KEYCHAIN_PROFILE="$ORCA_NOTARY_KEYCHAIN_PROFILE"
+else
+  # Notarization stays off.
+  export ORCA_MAC_RELEASE=0
+fi
 export CSC_IDENTITY_AUTO_DISCOVERY=false
-export CSC_NAME="$LOCAL_SIGNING_IDENTITY" ORCA_COMPUTER_MACOS_SIGN_IDENTITY="$LOCAL_SIGNING_IDENTITY"
+# electron-builder rejects a CSC_NAME with the certificate-type prefix and picks the type itself.
+# codesign in the afterPack helpers matches the rest of the name as a substring.
+export CSC_NAME="${SIGNING_IDENTITY#Developer ID Application: }"
+export ORCA_COMPUTER_MACOS_SIGN_IDENTITY="$SIGNING_IDENTITY"
 
 # release-mac-build.yml "Build app" when no prebuilt JavaScript artifact is downloaded.
 pnpm run build:release
@@ -147,7 +187,7 @@ node config/scripts/diagnostics/runtime-watchers/runtime-file-watcher-fault-harn
 ELECTRON_RUN_AS_NODE=1 pnpm exec electron config/scripts/diagnostics/runtime-watchers/runtime-file-watcher-fault-harness.mjs
 
 # Local packager. It sets the version suffix and runs electron-builder for macOS.
-# Apple notarization and GitHub artifact upload stay off.
+# GitHub artifact upload stays off; notarization only runs with the Developer ID env above.
 # A bare --arm64 flag does not drop the x64 package: the config lists both arches,
 # and an empty target list keeps them. Naming dmg:arm64 and zip:arm64 builds one arch,
 # so afterPack never runs the x64 PTY check. That check starts the interactive shell
@@ -159,6 +199,14 @@ node config/scripts/desktop-distribution/macos/build-mac-local.mjs dmg:arm64 zip
 ORCA_LOCAL_BUILD_VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$BUILT_APP/Contents/Info.plist")"
 assert_packaged_artifacts
 codesign --verify --deep --strict "$BUILT_APP"
+if [[ "$DEVELOPER_ID" == true ]]; then
+  readonly BUILT_DMG='orca-macos-arm64.dmg'
+  node fork/scripts/notarize-mac-dmg.mjs "$OUTPUT_DIR" "$BUILT_DMG"
+  # What another Mac's Gatekeeper checks on a downloaded copy.
+  xcrun stapler validate "$BUILT_APP"
+  spctl -a -vv -t exec "$BUILT_APP"
+  spctl -a -vv -t open --context context:primary-signature "$OUTPUT_DIR/$BUILT_DMG"
+fi
 if [[ "$BUILD_ONLY" == true ]]; then
   echo "构建已完成，尚未安装：${BUILT_APP}（${ORCA_LOCAL_BUILD_VERSION}）"
   exit 0

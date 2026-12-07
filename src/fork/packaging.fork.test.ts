@@ -146,7 +146,8 @@ describe('fork packaging', () => {
     expect(installer).not.toContain('--publish')
     // --install-built was only for the deleted release-personal-orca.mjs.
     expect(installer).not.toContain('--install-built')
-    expect(installer).not.toContain('ORCA_MAC_RELEASE=1')
+    // Only the opt-in Developer ID branch turns on upstream's release signing (developer-id-signing.fork.test.ts).
+    expect(installer.match(/ORCA_MAC_RELEASE=1/g)).toHaveLength(1)
     expect(installer).toContain('ORCA_BACKGROUND_LAUNCH=1')
     const push = readFileSync(resolve('fork/push_github.sh'), 'utf8')
     expect(push).toContain('/srv/wt/project')

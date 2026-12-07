@@ -110,6 +110,7 @@ docs/**
 !docs/fork/
 !docs/fork/**
 /fork/scripts/verify/internal-ref-patterns.local
+/fork/scripts/verify/signing-identifier-patterns.local
 
 .stably/*
 !.stably/docs/

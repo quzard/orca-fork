@@ -245,6 +245,7 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 run_check "company-info" bash fork/scripts/verify/check-no-internal-refs.sh
+run_check "signing account" bash fork/scripts/verify/check-no-signing-identifiers.sh
 run_check "install" pnpm install --frozen-lockfile
 # 新的上游基点（pin）改变审计表；PR 带进来的旧表也在这里修好。生成器需要 node_modules 里的 oxfmt。
 run_check "audit table" python3 fork/scripts/generate-audit.py

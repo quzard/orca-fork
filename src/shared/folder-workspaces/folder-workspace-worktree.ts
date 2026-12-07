@@ -95,6 +95,7 @@ export function folderWorkspaceToWorktree(folderWorkspace: FolderWorkspace): Wor
     id: folderWorkspaceKey(folderWorkspace.id),
     repoId: folderWorkspaceRepoId(folderWorkspace.projectGroupId),
     ...(creatorProvenance ? { creatorProvenance } : {}),
+    ...(folderWorkspace.botOwner ? { botOwner: folderWorkspace.botOwner } : {}),
     displayName: folderWorkspace.name,
     comment: folderWorkspace.comment,
     linkedIssue:

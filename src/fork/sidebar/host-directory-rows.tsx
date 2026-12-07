@@ -18,7 +18,7 @@ import {
   resolveHostDirectorySortBy,
   setHostDirectoryDefaultHostId
 } from './section-keys'
-import { createProjectGroupHostLookup } from '../../shared/sidebar-list/hosts/project-group-host-ids'
+import { createProjectGroupHostLookup } from './project-group-host-ids'
 import { renderHostDirectoryRows } from './host-directory-render'
 import { orderWorkspaces } from './workspace-order'
 

@@ -9,7 +9,30 @@ import { getWorkspaceAttachments } from '../workspace-attachments/workspace-atta
 import { isSmartTier } from '../sidebar-list/sorting/sort-stamps'
 import { normalizeOrcadRetainedMarker } from '../remote-runtime/orcad-lifecycle/orcad-retained-marker'
 import { folderWorkspacesMayOutliveTheirGroup } from '../fork-hooks/project-group-delete'
+import type { WorkspaceBotOwner } from '../worktree/types'
 
+function normalizeWorkspaceBotOwner(value: unknown): WorkspaceBotOwner | undefined {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('installationId' in value) ||
+    !('botId' in value) ||
+    !('how' in value)
+  ) {
+    return undefined
+  }
+  const { installationId, botId, how } = value
+  if (
+    typeof installationId !== 'string' ||
+    installationId.trim().length === 0 ||
+    typeof botId !== 'string' ||
+    botId.trim().length === 0 ||
+    (how !== 'created' && how !== 'handed-over')
+  ) {
+    return undefined
+  }
+  return { installationId, botId, how }
+}
 export function normalizeFolderWorkspaceName(
   name: string | null | undefined,
   fallback = 'Untitled workspace'
@@ -62,6 +85,7 @@ export function normalizeFolderWorkspaces(
     const linkedTask = normalizeWorkspaceLinkedItem(raw.linkedTask)
     const linkedTaskSourceContext = normalizeStoredTaskSourceContext(raw.linkedTaskSourceContext)
     const creatorProvenance = normalizeWorkspaceCreatorProvenance(raw.creatorProvenance)
+    const botOwner = normalizeWorkspaceBotOwner(raw.botOwner)
     const orcadRetained = normalizeOrcadRetainedMarker(raw.orcadRetained)
     seen.add(raw.id)
     // Do not persist fetch-time executionHostId: it may name an unowned runtime authority and lacks a generation fence.
@@ -83,6 +107,7 @@ export function normalizeFolderWorkspaces(
             ? null
             : (group?.connectionId ?? null),
       ...(creatorProvenance ? { creatorProvenance } : {}),
+      ...(botOwner ? { botOwner } : {}),
       linkedTask,
       ...(raw.linkedItems !== undefined
         ? {

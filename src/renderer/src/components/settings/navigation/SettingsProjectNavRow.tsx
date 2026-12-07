@@ -28,6 +28,10 @@ import {
   getSettingsCheckoutHostId,
   groupSettingsCheckoutsByHost
 } from './settings-checkout-list'
+import {
+  getSettingsProjectNavPaddingStart,
+  SETTINGS_CHECKOUT_EXTRA_INDENT
+} from './settings-project-tree'
 
 export function SettingsCheckoutHostIcon({
   setup
@@ -70,12 +74,14 @@ function CheckoutNavRow({
   setup,
   sharedHost,
   active,
+  paddingInlineStart,
   className,
   onSelect
 }: {
   setup: ProjectHostSetup
   sharedHost: boolean
   active: boolean
+  paddingInlineStart: number
   className: string
   onSelect: () => void
 }): React.JSX.Element {
@@ -87,6 +93,7 @@ function CheckoutNavRow({
       aria-current={active ? 'page' : undefined}
       data-current={active ? 'true' : undefined}
       onClick={onSelect}
+      style={{ paddingInlineStart }}
       className={className}
       title={`${host} · ${setup.path}`}
     >
@@ -98,14 +105,18 @@ function CheckoutNavRow({
 
 export function SettingsProjectNavRow({
   section,
+  depth = 0,
   suffix,
   active,
+  activeCheckout,
   navItemClassName,
   onSelectSection
 }: {
   section: SettingsProjectNavSection
+  depth?: number
   suffix?: string
   active: boolean
+  activeCheckout?: ProjectHostSetup
   navItemClassName: (active: boolean) => string
   onSelectSection: (sectionId: string, checkout?: SettingsProjectHostSelection) => void
 }): React.JSX.Element {
@@ -114,6 +125,11 @@ export function SettingsProjectNavRow({
   const expandable = project && !isFolderRepo(project.project) && project.setups.length > 1
   const [open, setOpen] = useState(false)
   const parentActive = active && !(expandable && open)
+  const rowPaddingStart = getSettingsProjectNavPaddingStart(depth)
+  const checkoutPaddingStart = getSettingsProjectNavPaddingStart(
+    depth,
+    SETTINGS_CHECKOUT_EXTRA_INDENT
+  )
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <div className="flex items-center gap-1">
@@ -122,6 +138,7 @@ export function SettingsProjectNavRow({
           aria-current={parentActive ? 'page' : undefined}
           data-current={parentActive ? 'true' : undefined}
           onClick={() => onSelectSection(section.id)}
+          style={{ paddingInlineStart: rowPaddingStart }}
           className={cn(
             navItemClassName(parentActive),
             'min-w-0 flex-1',
@@ -160,7 +177,9 @@ export function SettingsProjectNavRow({
                 name: section.title
               })}
             >
-              <ChevronRight className="in-data-[state=open]:rotate-90" />
+              <ChevronRight
+                className={cn('transition-transform duration-150', open && 'rotate-90')}
+              />
             </Button>
           </CollapsibleTrigger>
         ) : null}
@@ -169,14 +188,15 @@ export function SettingsProjectNavRow({
         <CollapsibleContent className="mt-1">
           {groupSettingsCheckoutsByHost(project.setups).flatMap((group) =>
             group.map((setup) => {
-              const checkoutActive = active && setup === section.activeCheckout
+              const checkoutActive = active && setup === (activeCheckout ?? section.activeCheckout)
               return (
                 <CheckoutNavRow
                   key={getSettingsSetupCheckoutKey(setup)}
                   setup={setup}
                   sharedHost={group.length > 1}
                   active={checkoutActive}
-                  className={cn(navItemClassName(checkoutActive), 'ps-9 mt-1 first:mt-0')}
+                  paddingInlineStart={checkoutPaddingStart}
+                  className={cn(navItemClassName(checkoutActive), 'mt-1 first:mt-0')}
                   onSelect={() =>
                     onSelectSection(section.id, {
                       selectionKey: project.selectionKey,

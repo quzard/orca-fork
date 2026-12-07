@@ -8,6 +8,11 @@ import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts
 import type { WorktreeDragGroup } from './worktree-manual-order'
 import { isFolderLaneSectionKey } from '../../../../../../shared/sidebar-list/folders/folder-workspace-occurrences'
 
+/** Under host sections a row drags only within its own host's part of its section. */
+export function hostScopedDragKey(sectionKey: string, hostHeaderKey: string | null): string {
+  return hostHeaderKey ? `${sectionKey}::${hostHeaderKey}` : sectionKey
+}
+
 /** Group members are host identities: same-id copies on two machines are separate cards to reorder.
  * Rows nested under a folder workspace group by their folder's lane, as getWorktreeDragIndexes keys
  * them; every other row groups under the header above it. */
@@ -16,6 +21,8 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
   let currentKey: string | null = null
   let currentIds: string[] | null = null
   let folderLaneIds: Map<string, string[]> | undefined
+  let headerlessIds: Map<string, string[]> | undefined
+  let hostHeaderKey: string | null = null
   let naturalWorktreeKeys: Set<string> | undefined
 
   for (let i = 0; i < rows.length; i += 1) {
@@ -25,8 +32,11 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
       currentIds = null
       continue
     }
+    if (row.type === 'host-header') {
+      hostHeaderKey = row.key
+      continue
+    }
     if (
-      row.type === 'host-header' ||
       row.type === 'imported-worktrees-card' ||
       row.type === 'new-external-worktrees-inbox' ||
       row.type === 'pending-creation' ||
@@ -52,11 +62,39 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
       ids.push(worktreeKey)
       continue
     }
+    // Group by Host draws no lane headers, so each row drags within its own section.
+    if (currentKey === null) {
+      const key = hostScopedDragKey(row.sectionKey, hostHeaderKey)
+      headerlessIds ??= new Map<string, string[]>()
+      let ids = headerlessIds.get(key)
+      if (!ids) {
+        ids = []
+        headerlessIds.set(key, ids)
+        groups.push({ key, worktreeIds: ids })
+      }
+      ids.push(worktreeKey)
+      continue
+    }
     // fork: a header-less section (the fork's ungrouped list) is its own group, not the previous one.
-    if (!currentIds || (row.sectionKey !== ALL_GROUP_KEY && row.sectionKey !== currentKey)) {
-      currentKey = row.sectionKey
+    const rowDragKey = hostScopedDragKey(row.sectionKey, hostHeaderKey)
+    if (
+      row.sectionKey !== ALL_GROUP_KEY &&
+      rowDragKey !== currentKey &&
+      row.sectionKey !== currentKey
+    ) {
+      headerlessIds ??= new Map<string, string[]>()
+      let ids = headerlessIds.get(rowDragKey)
+      if (!ids) {
+        ids = []
+        headerlessIds.set(rowDragKey, ids)
+        groups.push({ key: rowDragKey, worktreeIds: ids })
+      }
+      ids.push(worktreeKey)
+      continue
+    }
+    if (!currentIds) {
       currentIds = []
-      groups.push({ key: currentKey ?? ALL_GROUP_KEY, worktreeIds: currentIds })
+      groups.push({ key: currentKey, worktreeIds: currentIds })
     }
     currentIds.push(worktreeKey)
   }
@@ -74,8 +112,13 @@ export function getWorktreeDragIndexes(rows: readonly HostSectionRow[]): {
   let lastSectionKey: string | undefined
   let lastSectionCount = 0
   let naturalWorktreeKeys: Set<string> | undefined
+  let hostHeaderKey: string | null = null
   for (let i = 0; i < rows.length; i += 1) {
     const row = rows[i]
+    if (row.type === 'host-header') {
+      hostHeaderKey = row.key
+      continue
+    }
     if (row.type === 'header') {
       if (lastSectionKey !== undefined && lastSectionKey !== row.key) {
         ;(groupIndexes ??= new Map()).set(lastSectionKey, lastSectionCount)
@@ -94,7 +137,7 @@ export function getWorktreeDragIndexes(rows: readonly HostSectionRow[]): {
         continue
       }
     }
-    const sectionKey = row.sectionKey
+    const sectionKey = hostScopedDragKey(row.sectionKey, hostHeaderKey)
     if (sectionKey !== lastSectionKey) {
       if (lastSectionKey !== undefined) {
         ;(groupIndexes ??= new Map()).set(lastSectionKey, lastSectionCount)

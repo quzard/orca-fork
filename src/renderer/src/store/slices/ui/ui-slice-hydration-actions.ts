@@ -126,6 +126,7 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           ...sanitizeActivityBarArrangement(ui, s),
           // fork: a saved Project value opens the registered host-and-directory view.
           groupBy: hydrateSidebarGroupBy(ui.groupBy),
+          groupByHost: ui.groupByHost === true,
           sortBy,
           // Why: main-process getUI() already normalized this (defaulting to 'manual'); read it through without migrating.
           projectOrderBy: ui.projectOrderBy,

@@ -124,8 +124,13 @@ export function createUiHydrationActions(set: UISliceSet, _get: UISliceGet): Par
           rightSidebarOpen: typeof ui.rightSidebarOpen === 'boolean' ? ui.rightSidebarOpen : true,
           ...normalizeRightSidebarRoute(ui.rightSidebarTab),
           ...sanitizeActivityBarArrangement(ui, s),
+<<<<<<< HEAD
           // fork: a saved Project value opens the registered host-and-directory view.
           groupBy: hydrateSidebarGroupBy(ui.groupBy),
+=======
+          groupBy: (ui.groupBy as UISlice['groupBy'] | 'parent') === 'parent' ? 'repo' : ui.groupBy,
+          groupByHost: ui.groupByHost === true,
+>>>>>>> 66b4e2d958f9d516be053bc837276efbef7d33b9
           sortBy,
           // Why: main-process getUI() already normalized this (defaulting to 'manual'); read it through without migrating.
           projectOrderBy: ui.projectOrderBy,

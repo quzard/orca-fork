@@ -3,6 +3,7 @@ import { isRemoteRuntimePtyId } from '../../../../../../shared/remote-runtime/re
 import { notifyTerminalReconnectFit } from '../../../../../../shared/fork-hooks/terminal-lifecycle'
 import { safeFitAndThen } from '@/lib/pane-manager/terminal-fit/pane-fit'
 import { getFitOverrideForPty } from '@/lib/pane-manager/terminal-fit/mobile-fit-overrides'
+import { resolvePositiveTerminalDimensions } from '../../snapshots/terminal-snapshot-replay-paint'
 
 import type { ReattachPayloadContext } from './reattach-payload-context'
 import type { ReattachPayloadSession } from './reattach-payload-session'
@@ -34,11 +35,33 @@ function createDeferredReattachContinuation(
   }
 }
 
+function resolvePaintedSnapshotDimensions(
+  ctx: ReattachPayloadContext
+): { cols: number; rows: number } | null {
+  if (!ctx.reattachPayloadApplied || ctx.skippedAltFrameCaptureCols !== null) {
+    return null
+  }
+  if (ctx.connectResult?.snapshot) {
+    return resolvePositiveTerminalDimensions(
+      ctx.connectResult.snapshotCols,
+      ctx.connectResult.snapshotRows
+    )
+  }
+  if (ctx.revealFollowsTerminalPark && ctx.prefetchedParkModelSnapshot) {
+    return resolvePositiveTerminalDimensions(
+      ctx.prefetchedParkModelSnapshot.cols,
+      ctx.prefetchedParkModelSnapshot.rows
+    )
+  }
+  return null
+}
+
 /** Fits a reattached pane and pushes the resulting grid to its PTY. */
 export async function fitReattachedPaneToGrid(
   session: ReattachPayloadSession,
   ctx: ReattachPayloadContext
 ): Promise<void> {
+  const paintedSnapshotDimensions = resolvePaintedSnapshotDimensions(ctx)
   // Release multi-hundred-KB snapshot/replay buffers once painted so nothing downstream can pin them.
   ctx.connectResult = null
   ctx.prefetchedParkModelSnapshot = null
@@ -55,7 +78,9 @@ export async function fitReattachedPaneToGrid(
     }
     return
   }
-  const gridPush = session.createReattachGridPush(ctx.attemptGeneration, reattachPtyId)
+  const gridPush = session.createReattachGridPush(ctx.attemptGeneration, reattachPtyId, {
+    paintedSnapshotDimensions
+  })
   const continuation = createDeferredReattachContinuation(
     session,
     gridPush,

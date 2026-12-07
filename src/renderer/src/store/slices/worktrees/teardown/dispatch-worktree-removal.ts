@@ -8,6 +8,7 @@ import { callRuntimeRpc } from '../../../../runtime/rpc/calls/runtime-rpc-call'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { toRuntimeWorktreeSelector } from '../../../../runtime/rpc/targets/runtime-worktree-selector'
 import type { RemoveWorktreeOptions } from './worktree-removal-options'
+import { warnIfDetachedCommitsNotSaved } from './unsaved-detached-commits-toast'
 import type { WorktreeSliceGet } from '../listing/worktree-slice-types'
 import {
   isWorktreeRemovalReplyLost,
@@ -64,6 +65,7 @@ export async function dispatchWorktreeRemoval(args: {
   const result = readWorktreeRemovalReply(reply)
   releaseRegisteredRemovedWorkspaceArchive(args.worktreeId, args.hostId)
   showNestedWorktreePreservedBranchesToast(result?.nestedPreservedBranches)
+  warnIfDetachedCommitsNotSaved(result)
   return result
 }
 

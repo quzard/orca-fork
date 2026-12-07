@@ -60,6 +60,20 @@ function aiVaultServiceHeapMb(afterOutOfMemory: boolean): number {
   )
 }
 
+export function aiVaultServiceExecArgv(options: {
+  afterOutOfMemory: boolean
+  isBun?: boolean
+}): string[] {
+  if (options.isBun ?? 'bun' in process.versions) {
+    // Bun/JSC rejects V8 heap flags; use --smol for low-memory GC targets unless retrying after OOM.
+    return options.afterOutOfMemory ? [] : ['--smol']
+  }
+  return [
+    '--max-semi-space-size=4',
+    `--max-old-space-size=${aiVaultServiceHeapMb(options.afterOutOfMemory)}`
+  ]
+}
+
 export function spawnAiVaultServiceProcess(
   options: { afterOutOfMemory: boolean } = { afterOutOfMemory: false }
 ): ChildProcess {
@@ -70,6 +84,7 @@ export function spawnAiVaultServiceProcess(
   const child = fork(entryPath, [], {
     cwd: dirname(process.execPath),
     stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+<<<<<<< HEAD
     execArgv:
       'bun' in process.versions
         ? []
@@ -77,6 +92,9 @@ export function spawnAiVaultServiceProcess(
             '--max-semi-space-size=4',
             `--max-old-space-size=${readAiVaultServiceHeapMiB(aiVaultServiceHeapMb(options.afterOutOfMemory))}`
           ],
+=======
+    execArgv: aiVaultServiceExecArgv(options),
+>>>>>>> 66b4e2d958f9d516be053bc837276efbef7d33b9
     env: buildAiVaultServiceEnv(),
     ...(process.platform === 'win32' ? { windowsHide: true } : {})
   })

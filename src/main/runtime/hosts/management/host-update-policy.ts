@@ -3,6 +3,7 @@ import {
   normalizeTagToVersion
 } from '../../../../shared/updater/release-channel'
 import { updateDelayDaysToMs } from '../../../../shared/updater/update-delay'
+import { isForkBuild } from '../../../../shared/fork-hooks/update-feed'
 import { getManagedPolicyState } from '../../../orca-profiles/managed-policy/managed-policy-state'
 import { validatePinnedInstallPolicy } from '../../../updater/releases/updater-pinned-install-policy'
 import {
@@ -48,6 +49,10 @@ async function fetchReleasePublishedAtMs(
   tag: string,
   fetchFn: HostUpdatePolicyFetch
 ): Promise<number | null> {
+  // fork: 已登记的构建不查上游发布时间；时间未知时延迟策略照上游拒绝更新。
+  if (isForkBuild()) {
+    return null
+  }
   const url = `https://api.github.com/repos/${MAIN_RELEASE_REPO}/releases/tags/${encodeURIComponent(tag)}`
   try {
     const response = await fetchFn(url, {

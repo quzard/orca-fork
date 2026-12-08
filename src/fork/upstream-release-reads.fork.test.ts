@@ -23,6 +23,14 @@ vi.mock('../main/git/command-runner/hosted-cli/gh-rate-limit-breaker', () => ({
 }))
 
 import { AgentStateRulesLiveUpdater } from '../main/runtime/agent-state-rules/agent-state-rules-live-update'
+import {
+  assertHostUpdateAllowed,
+  REMOTE_UPDATE_SERVER_POLICY_BLOCKED_CODE
+} from '../main/runtime/hosts/management/host-update-policy'
+import {
+  resetManagedPolicyStateForTests,
+  setManagedPolicyStateForTests
+} from '../main/orca-profiles/managed-policy/managed-policy-state'
 import { resolveOrcadReleaseTarget } from '../main/orcad/updates/orcad-release-source'
 import { fetchChangelog } from '../main/updater/releases/updater-changelog'
 import { fetchNudge } from '../main/updater/nudges/nudge-campaign'
@@ -56,6 +64,28 @@ async function agentRulesFetches(): Promise<ReturnType<typeof vi.fn>> {
   return fetch
 }
 
+/** A remote server update under a managed delay policy; returns the release-age fetch. */
+async function hostUpdatePolicyFetches(): Promise<ReturnType<typeof vi.fn>> {
+  setManagedPolicyStateForTests({
+    status: 'active',
+    policy: {
+      requireSignIn: false,
+      offlineGraceHours: 72,
+      updates: { updateDelayDays: 7 },
+      source: 'linux-etc'
+    }
+  })
+  const fetch = vi.fn(async () => new Response('{}', { status: 404 }))
+  try {
+    await expect(assertHostUpdateAllowed('1.4.280', '1.4.290', { fetch })).rejects.toThrow(
+      REMOTE_UPDATE_SERVER_POLICY_BLOCKED_CODE
+    )
+  } finally {
+    resetManagedPolicyStateForTests()
+  }
+  return fetch
+}
+
 describe('fork builds never read upstream releases or orca.dev', () => {
   afterEach(() => {
     registerForkBuild(false)
@@ -72,6 +102,10 @@ describe('fork builds never read upstream releases or orca.dev', () => {
     const upstreamRules = await agentRulesFetches()
     expect(String(upstreamRules.mock.calls[0]?.[0])).toMatch(
       /^https:\/\/github\.com\/stablyai\/orca\/releases\/download\/agent-state-rules-engine-/
+    )
+    const upstreamHostPolicy = await hostUpdatePolicyFetches()
+    expect(String(upstreamHostPolicy.mock.calls[0]?.[0])).toBe(
+      'https://api.github.com/repos/stablyai/orca/releases/tags/v1.4.290'
     )
   })
 
@@ -106,6 +140,7 @@ describe('fork builds never read upstream releases or orca.dev', () => {
       ).resolves.toEqual({ available: false, reason: 'not-published' })
       expect(orcadFetcher).not.toHaveBeenCalled()
       expect(await agentRulesFetches()).not.toHaveBeenCalled()
+      expect(await hostUpdatePolicyFetches()).not.toHaveBeenCalled()
       expect(netFetch).not.toHaveBeenCalled()
       expect(netRequest).not.toHaveBeenCalled()
       expect(resolveReleaseApiToken).not.toHaveBeenCalled()

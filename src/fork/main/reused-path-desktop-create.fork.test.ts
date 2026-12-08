@@ -53,9 +53,12 @@ vi.mock('../../main/git/command-runner/git-exec-file', async (importOriginal) =>
 vi.mock('../../main/git/remotes/repo-remote-queries', async () => ({
   getDefaultRemote: (await import('./testing/worktrees-test-module-mocks')).getDefaultRemoteMock
 }))
-vi.mock('../../main/git/refs/resolution/repo-branch-conflict', async () =>
-  (await import('./testing/worktrees-test-module-mocks')).gitBranchConflictModuleMock()
-)
+// Upstream #60208 also routes creation through resolveBranchConflictOrFlatten from this module;
+// keep the real one so it calls the mocked conflict probes.
+vi.mock('../../main/git/refs/resolution/repo-branch-conflict', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  ...(await import('./testing/worktrees-test-module-mocks')).gitBranchConflictModuleMock()
+}))
 vi.mock('../../main/git/refs/resolution/repo-default-base-ref', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   getDefaultBaseRefAsync: (await import('./testing/worktrees-test-module-mocks'))

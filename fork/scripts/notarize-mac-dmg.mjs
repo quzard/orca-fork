@@ -4,18 +4,13 @@
 // sign or notarize the dmg itself. This signs the dmg with ORCA_MAC_SIGN_IDENTITY, notarizes it
 // with the ORCA_NOTARY_KEYCHAIN_PROFILE notarytool profile (polling through network errors), staples it, then rebuilds the dmg's
 // blockmap and its latest-mac.yml entry, which electron-builder computed before the ticket was added.
-import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, join, resolve } from 'node:path'
 
 const require = createRequire(import.meta.url)
 const { developerIdSigning } = require('../../src/fork/packaging.cjs')
-const { notarizeFile, staple } = require('../../src/fork/mac-notary.cjs')
-
-function run(command, args) {
-  return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
-}
+const { codesignWithTimestamp, notarizeFile, staple } = require('../../src/fork/mac-notary.cjs')
 
 /** Replaces sha512 and size of one `files:` entry. Throws unless exactly one entry names the file. */
 export function patchUpdateInfoEntry(yml, name, { sha512, size }) {
@@ -39,6 +34,24 @@ export function patchUpdateInfoEntry(yml, name, { sha512, size }) {
   return lines.join('\n')
 }
 
+/**
+ * electron-builder's own blockmap writer. It is not a public export: this reaches the internal
+ * app-builder-lib/out/targets/blockmap/blockmap module that electron-builder itself resolves, and
+ * developer-id-signing.fork.test.ts fails if an electron-builder upgrade moves or renames it.
+ */
+export function loadBuildBlockMap() {
+  const builderRequire = createRequire(require.resolve('electron-builder'))
+  const { buildBlockMap } = createRequire(builderRequire.resolve('app-builder-lib'))(
+    'app-builder-lib/out/targets/blockmap/blockmap'
+  )
+  if (typeof buildBlockMap !== 'function') {
+    throw new Error(
+      'app-builder-lib no longer exports buildBlockMap from out/targets/blockmap/blockmap'
+    )
+  }
+  return buildBlockMap
+}
+
 async function main([dist, dmgName]) {
   const signing = developerIdSigning()
   if (!signing || !dist || !dmgName) {
@@ -47,15 +60,14 @@ async function main([dist, dmgName]) {
     )
   }
   const dmg = join(dist, dmgName)
-  run('codesign', ['--force', '--sign', signing.identity, '--timestamp', dmg])
+  // Retries while Apple's timestamp server is unavailable. codesignIdentity is the certificate's
+  // SHA-1 when install-mac-release.sh resolved one, so a look-alike name cannot be picked.
+  await codesignWithTimestamp(signing.codesignIdentity, dmg)
   // Polls with notarytool info and retries transient network errors (src/fork/mac-notary.cjs).
   await notarizeFile({ file: dmg, profile: signing.notaryProfile })
-  staple(dmg)
+  await staple(dmg)
   // Stapling appended the ticket, so the blockmap and the update entry describe stale bytes.
-  const builderRequire = createRequire(require.resolve('electron-builder'))
-  const { buildBlockMap } = createRequire(builderRequire.resolve('app-builder-lib'))(
-    'app-builder-lib/out/targets/blockmap/blockmap'
-  )
+  const buildBlockMap = loadBuildBlockMap()
   const info = await buildBlockMap(dmg, 'gzip', `${dmg}.blockmap`)
   const ymlPath = join(dist, 'latest-mac.yml')
   writeFileSync(ymlPath, patchUpdateInfoEntry(readFileSync(ymlPath, 'utf8'), basename(dmg), info))

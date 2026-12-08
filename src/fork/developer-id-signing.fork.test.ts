@@ -3,14 +3,17 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { patchUpdateInfoEntry } from '../../fork/scripts/notarize-mac-dmg.mjs'
+import { loadBuildBlockMap, patchUpdateInfoEntry } from '../../fork/scripts/notarize-mac-dmg.mjs'
 
 const require = createRequire(import.meta.url)
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: packaging.cjs exports this function.
 const { developerIdSigning } = require('./packaging.cjs') as {
-  developerIdSigning: (
-    env?: NodeJS.ProcessEnv
-  ) => { identity: string; notaryProfile: string; teamId: string } | null
+  developerIdSigning: (env?: NodeJS.ProcessEnv) => {
+    identity: string
+    notaryProfile: string
+    teamId: string
+    codesignIdentity: string
+  } | null
 }
 
 // A made-up account. The real names stay in the Mac's sign.env (check-no-signing-identifiers.sh).
@@ -54,7 +57,28 @@ describe('fork Developer ID signing', () => {
         ORCA_MAC_SIGN_IDENTITY: IDENTITY,
         ORCA_NOTARY_KEYCHAIN_PROFILE: 'test-profile'
       })
-    ).toEqual({ identity: IDENTITY, notaryProfile: 'test-profile', teamId: 'ABCDE12345' })
+    ).toEqual({
+      identity: IDENTITY,
+      notaryProfile: 'test-profile',
+      teamId: 'ABCDE12345',
+      codesignIdentity: IDENTITY
+    })
+    // install-mac-release.sh resolves the certificate's SHA-1 so codesign cannot pick a look-alike.
+    const HASH = 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+    expect(
+      developerIdSigning({
+        ORCA_MAC_SIGN_IDENTITY: IDENTITY,
+        ORCA_NOTARY_KEYCHAIN_PROFILE: 'test-profile',
+        ORCA_MAC_SIGN_HASH: HASH
+      })?.codesignIdentity
+    ).toBe(HASH)
+    expect(() =>
+      developerIdSigning({
+        ORCA_MAC_SIGN_IDENTITY: IDENTITY,
+        ORCA_NOTARY_KEYCHAIN_PROFILE: 'test-profile',
+        ORCA_MAC_SIGN_HASH: 'Test Person'
+      })
+    ).toThrow(/ORCA_MAC_SIGN_HASH/)
     expect(() => developerIdSigning({ ORCA_MAC_SIGN_IDENTITY: IDENTITY })).toThrow(
       /ORCA_NOTARY_KEYCHAIN_PROFILE/
     )
@@ -93,6 +117,18 @@ describe('fork Developer ID signing', () => {
       notarize: false,
       afterSign: 'function'
     })
+    // An identity alone (no release signing policy) neither notarizes nor adds the hook.
+    expect(
+      builderConfig({
+        ORCA_MAC_SIGN_IDENTITY: IDENTITY,
+        ORCA_NOTARY_KEYCHAIN_PROFILE: 'test-profile'
+      })
+    ).toEqual({
+      version: '1.4.300-local.1.abc',
+      hardenedRuntime: false,
+      notarize: false,
+      afterSign: 'undefined'
+    })
     const config = readFileSync(resolve('config/electron-builder.config.cjs'), 'utf8')
     expect(config).toContain("const ORCA_MAC_TEAM_ID = forkDeveloperId?.teamId ?? '6CX3WHS9HZ'")
   })
@@ -107,8 +143,20 @@ describe('fork Developer ID signing', () => {
     )
     // electron-builder's own notarize stays off for these packs (mac-notary.cjs afterSign).
     expect(installer).not.toContain('export APPLE_KEYCHAIN_PROFILE=')
-    // electron-builder refuses a CSC_NAME that keeps the certificate-type prefix.
-    expect(installer).toContain('export CSC_NAME="${SIGNING_IDENTITY#Developer ID Application: }"')
+    // Developer ID packs sign by the certificate's SHA-1 (one exact-name match, mac-signing.sh).
+    expect(installer).toContain(
+      'SIGNING_HASH="$(orca_signing_identity_hash "$ORCA_MAC_SIGN_IDENTITY")"'
+    )
+    expect(installer).toContain('export CSC_NAME="$SIGNING_HASH"')
+    expect(installer).toContain('export ORCA_COMPUTER_MACOS_SIGN_IDENTITY="$SIGNING_HASH"')
+    expect(installer).toContain('export ORCA_MAC_SIGN_HASH="$SIGNING_HASH"')
+    // The kept build log names neither the notary profile nor the Developer ID identity.
+    expect(installer).toContain(
+      'xcrun notarytool history --keychain-profile "$ORCA_NOTARY_KEYCHAIN_PROFILE" >/dev/null 2>&1'
+    )
+    expect(installer).not.toMatch(
+      /echo[^\n]*\$\{?ORCA_(?:MAC_SIGN_IDENTITY|NOTARY_KEYCHAIN_PROFILE)/
+    )
     expect(installer).toContain('${ORCA_MAC_SIGNING_ENV:-$HOME/orca-signing/sign.env}')
     expect(installer).toContain('bash fork/scripts/verify/check-no-signing-identifiers.sh')
     expect(installer).toContain('node fork/scripts/notarize-mac-dmg.mjs "$OUTPUT_DIR" "$BUILT_DMG"')
@@ -125,6 +173,16 @@ describe('fork Developer ID signing', () => {
     execFileSync('bash', [resolve('fork/scripts/check-no-signing-identifiers.test.sh')], {
       stdio: 'inherit'
     })
+    execFileSync('bash', [resolve('fork/scripts/mac-signing.test.sh')], { stdio: 'inherit' })
+  })
+
+  it('still finds the electron-builder blockmap writer that notarize-mac-dmg.mjs reaches into', () => {
+    // app-builder-lib/out/targets/blockmap/blockmap is internal; an electron-builder upgrade that
+    // moves it must fail here, not in the first signed pack after a sync.
+    const buildBlockMap = loadBuildBlockMap()
+    expect(typeof buildBlockMap).toBe('function')
+    // (file, compressionFormat, blockmapPath)
+    expect(buildBlockMap.length).toBe(3)
   })
 
   it('rewrites only the stapled dmg entry of latest-mac.yml', () => {

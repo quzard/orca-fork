@@ -300,6 +300,7 @@ watch_codesign_children() {
   local group="$1"
   local limit="$2"
   local marker="$3"
+  local key="$4"
   local pid etime seconds
   while kill -0 "$group" 2>/dev/null; do
     while read -r pid etime; do
@@ -307,7 +308,7 @@ watch_codesign_children() {
       codesign_in_group "$pid" "$group" || continue
       seconds="$(etime_to_seconds "$etime")"
       if [[ "$seconds" -ge "$limit" ]]; then
-        printf '%s\n' "codesign timed out after ${limit}s waiting for the Orca Local Signing key. Run ${INSTALLED_SCRIPT} once in Terminal and click Always Allow." >"$marker"
+        printf '%s\n' "codesign timed out after ${limit}s waiting for ${key}. Run ${INSTALLED_SCRIPT} once in Terminal and click Always Allow." >"$marker"
         stop_build_group "$group"
         return 0
       fi
@@ -319,15 +320,25 @@ watch_codesign_children() {
 run_build_with_codesign_watch() {
   local log="${STATUS_DIR}/mac-build.log"
   local marker="${STATUS_DIR}/codesign-failure.txt"
-  local limit="${ORCA_CODESIGN_TIMEOUT_SECONDS:-600}"
-  local build_pid watch_pid code=0
+  local limit key build_pid watch_pid code=0
+  # The checkout being built decides: Developer ID packs (sign.env) wait 900s per codesign, the
+  # self-signed build 600s; ORCA_CODESIGN_TIMEOUT_SECONDS overrides both (fork/scripts/mac-signing.sh).
+  if [[ -f fork/scripts/mac-signing.sh ]]; then
+    # shellcheck source=fork/scripts/mac-signing.sh
+    source fork/scripts/mac-signing.sh
+    limit="$(orca_codesign_timeout)"
+    key="$(orca_signing_key_label "$(node -p "require('./src/fork/packaging.cjs').localSigningIdentity")")"
+  else
+    limit="${ORCA_CODESIGN_TIMEOUT_SECONDS:-600}"
+    key="the signing key"
+  fi
   rm -f "$marker"
   : >"$log"
   # macOS 没有 setsid。perl setpgrp 让这次构建独占一个进程组。
   perl -e 'setpgrp(0,0) or die $!; exec @ARGV or die $!' /bin/bash fork/scripts/install-mac-release.sh --build-only >"$log" 2>&1 &
   build_pid=$!
   BUILD_PGID="$build_pid"
-  watch_codesign_children "$build_pid" "$limit" "$marker" &
+  watch_codesign_children "$build_pid" "$limit" "$marker" "$key" &
   watch_pid=$!
   wait "$build_pid" || code=$?
   kill "$watch_pid" 2>/dev/null || true
@@ -340,7 +351,7 @@ run_build_with_codesign_watch() {
   fi
   if [[ "$code" -ne 0 ]]; then
     if grep -E -q 'errSecInternalComponent|errSecAuthFailed|errSecInteractionNotAllowed|User interaction is not allowed' "$log"; then
-      ERROR="codesign was denied keychain access for Orca Local Signing. Run ${INSTALLED_SCRIPT} once in Terminal and click Always Allow."
+      ERROR="codesign was denied keychain access to ${key}. Run ${INSTALLED_SCRIPT} once in Terminal and click Always Allow."
     else
       ERROR="build failed"
     fi

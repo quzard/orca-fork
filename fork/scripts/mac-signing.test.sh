@@ -1,0 +1,82 @@
+#!/bin/bash
+# fork/scripts/mac-signing.sh: codesign 看门狗的默认时限、报错里的钥匙说法、按完整名字找唯一证书的 SHA-1。
+# 用假的 security 和临时 sign.env，不碰本机钥匙串，也不读真正的 sign.env。
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+BASE="$(mktemp -d "${TMPDIR:-/tmp}/orca-mac-signing-test.XXXXXX")"
+trap 'rm -rf "$BASE"' EXIT
+FAILS=0
+fail() {
+  echo "FAIL: $*" >&2
+  FAILS=$((FAILS + 1))
+}
+expect_eq() {
+  if [[ "$2" != "$3" ]]; then
+    fail "$1: expected '$3', got '$2'"
+  fi
+}
+
+readonly IDENTITY='Developer ID Application: Test Person (ABCDE12345)'
+readonly HASH_A='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+readonly HASH_B='BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'
+mkdir -p "$BASE/bin"
+cat >"$BASE/bin/security" <<'EOF'
+#!/bin/bash
+cat "$FAKE_IDENTITIES"
+EOF
+chmod +x "$BASE/bin/security"
+export PATH="$BASE/bin:$PATH" FAKE_IDENTITIES="$BASE/identities.txt"
+
+run() {
+  # A subshell per case, so one case's environment cannot leak into the next.
+  (
+    unset ORCA_MAC_SIGN_IDENTITY ORCA_CODESIGN_TIMEOUT_SECONDS
+    export ORCA_MAC_SIGNING_ENV="$BASE/missing.env"
+    "$@"
+  )
+}
+call() {
+  local fn="$1"
+  shift
+  bash -c 'source "$0"; "$@"' "$ROOT/fork/scripts/mac-signing.sh" "$fn" "$@"
+}
+
+# Watchdog default: 600 self-signed, 900 Developer ID (environment or sign.env), explicit value wins.
+expect_eq 'no sign.env' "$(run call orca_codesign_timeout)" 600
+expect_eq 'identity in env' "$(run env ORCA_MAC_SIGN_IDENTITY="$IDENTITY" bash -c 'source "$0"; orca_codesign_timeout' "$ROOT/fork/scripts/mac-signing.sh")" 900
+printf 'ORCA_MAC_SIGN_IDENTITY="%s"\nORCA_NOTARY_KEYCHAIN_PROFILE=test-profile\n' "$IDENTITY" >"$BASE/sign.env"
+expect_eq 'identity in sign.env' "$(run env ORCA_MAC_SIGNING_ENV="$BASE/sign.env" bash -c 'source "$0"; orca_codesign_timeout' "$ROOT/fork/scripts/mac-signing.sh")" 900
+expect_eq 'explicit override, Developer ID' "$(run env ORCA_MAC_SIGNING_ENV="$BASE/sign.env" ORCA_CODESIGN_TIMEOUT_SECONDS=1200 bash -c 'source "$0"; orca_codesign_timeout' "$ROOT/fork/scripts/mac-signing.sh")" 1200
+expect_eq 'explicit override, self-signed' "$(run env ORCA_CODESIGN_TIMEOUT_SECONDS=300 bash -c 'source "$0"; orca_codesign_timeout' "$ROOT/fork/scripts/mac-signing.sh")" 300
+printf 'ORCA_MAC_SIGN_IDENTITY=\n' >"$BASE/empty.env"
+expect_eq 'empty identity in sign.env' "$(run env ORCA_MAC_SIGNING_ENV="$BASE/empty.env" bash -c 'source "$0"; orca_codesign_timeout' "$ROOT/fork/scripts/mac-signing.sh")" 600
+
+# The label names the key without printing the Developer ID name.
+expect_eq 'self-signed label' "$(run call orca_signing_key_label 'Orca Local Signing')" 'the Orca Local Signing key'
+label="$(run env ORCA_MAC_SIGNING_ENV="$BASE/sign.env" bash -c 'source "$0"; orca_signing_key_label "Orca Local Signing"' "$ROOT/fork/scripts/mac-signing.sh")"
+expect_eq 'Developer ID label' "$label" "the Developer ID Application key (ORCA_MAC_SIGN_IDENTITY in $BASE/sign.env)"
+case "$label" in *'Test Person'* | *ABCDE12345* | *test-profile*) fail 'label leaks the identity' ;; esac
+
+# SHA-1 lookup: exactly one valid certificate with exactly that name.
+identities() { printf '%s\n' "$@" >"$FAKE_IDENTITIES"; }
+identities "  1) $HASH_A \"$IDENTITY\"" "  2) $HASH_B \"Developer ID Application: Test Person Jr (ABCDE12345)\"" '     2 valid identities found'
+expect_eq 'exact name, look-alike ignored' "$(call orca_signing_identity_hash "$IDENTITY")" "$HASH_A"
+identities "  1) $HASH_A \"$IDENTITY\"" "  2) $HASH_A \"$IDENTITY\"" '     2 valid identities found'
+expect_eq 'same certificate in two keychains' "$(call orca_signing_identity_hash "$IDENTITY")" "$HASH_A"
+identities "  1) $HASH_A \"$IDENTITY\"" "  2) $HASH_B \"$IDENTITY\"" '     2 valid identities found'
+if out="$(call orca_signing_identity_hash "$IDENTITY" 2>"$BASE/err")"; then
+  fail "two certificates with the same name must fail, got '$out'"
+fi
+grep -q 'found 2' "$BASE/err" || fail 'two certificates: count missing from the error'
+if grep -q 'Test Person' "$BASE/err"; then fail 'error leaks the identity'; fi
+identities '     0 valid identities found'
+if call orca_signing_identity_hash "$IDENTITY" >/dev/null 2>&1; then
+  fail 'no certificate must fail'
+fi
+
+if [[ "$FAILS" -ne 0 ]]; then
+  echo "mac signing tests: $FAILS failure(s)" >&2
+  exit 1
+fi
+echo 'mac signing tests passed'

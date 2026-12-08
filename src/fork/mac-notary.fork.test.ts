@@ -15,11 +15,20 @@ type Notary = {
     timeoutSeconds?: number
     maxTransientFailures?: number
   }) => Promise<{ id: string; status: string }>
+  runCommand: (command: string, args: string[], timeoutMs: number) => RunResult
+  staple: (path: string, options: StepOptions) => Promise<void>
+  codesignWithTimestamp: (identity: string, path: string, options: StepOptions) => Promise<void>
+}
+type StepOptions = {
+  run: (args: string[]) => RunResult
+  sleep: (seconds: number) => Promise<void>
+  log: (line: string) => void
 }
 
 const require = createRequire(import.meta.url)
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: mac-notary.cjs exports these functions.
-const { isTransientNotaryError, notarizeFile } = require('./mac-notary.cjs') as Notary
+const { codesignWithTimestamp, isTransientNotaryError, notarizeFile, runCommand, staple } =
+  require('./mac-notary.cjs') as Notary
 
 // What notarytool printed when the 2026-12-07 trial pack died mid-poll.
 const TLS_ERROR =
@@ -83,20 +92,61 @@ describe('fork notarization polling', () => {
     expect(calls).toHaveLength(6)
   })
 
-  it('retries a submit that failed on the network, but not one that failed otherwise', async () => {
+  it('resubmits after a network error only when notarytool history shows Apple got nothing', async () => {
     const retried = fakeNotary({
       submit: [fail(TLS_ERROR), ok({ id: ID })],
+      history: [ok({ history: [] })],
       info: [ok({ id: ID, status: 'Accepted' })]
     })
     await expect(
       notarizeFile({ file: 'a.dmg', profile: 'p', run: retried.run, ...quiet })
     ).resolves.toMatchObject({ status: 'Accepted' })
+    expect(retried.calls.map((args) => args[1])).toEqual(['submit', 'history', 'submit', 'info'])
+
     const denied = fakeNotary({
       submit: [fail('HTTPError(statusCode: 401, error: Unauthenticated)')]
     })
     await expect(
       notarizeFile({ file: 'a.dmg', profile: 'p', run: denied.run, ...quiet })
     ).rejects.toThrow(/submit failed \(attempt 1\)/)
+  })
+
+  it('adopts the upload Apple received instead of submitting the same file twice', async () => {
+    const OTHER = '11111111-1111-1111-1111-111111111111'
+    const received = fakeNotary({
+      // The upload went through but the response was lost (or notarytool was killed at its limit).
+      submit: [fail('notarytool timed out after 2700s')],
+      history: [
+        ok({
+          history: [
+            // An older pack of the same file name, and another file from this run.
+            { id: OTHER, name: 'a.dmg', createdDate: '2020-01-01T00:00:00Z', status: 'Accepted' },
+            {
+              id: OTHER,
+              name: 'Orca.zip',
+              createdDate: new Date().toISOString(),
+              status: 'In Progress'
+            },
+            { id: ID, name: 'a.dmg', createdDate: new Date().toISOString(), status: 'In Progress' }
+          ]
+        })
+      ],
+      info: [ok({ id: ID, status: 'Accepted' })]
+    })
+    await expect(
+      notarizeFile({ file: '/dist/a.dmg', profile: 'p', run: received.run, ...quiet })
+    ).resolves.toEqual({ id: ID, status: 'Accepted' })
+    expect(received.calls.filter((args) => args[1] === 'submit')).toHaveLength(1)
+
+    // History unreadable: whether Apple got it is unknown, so it stops instead of resubmitting.
+    const unknown = fakeNotary({
+      submit: [fail(TLS_ERROR)],
+      history: [fail('HTTPError(statusCode: 401, error: Unauthenticated)')]
+    })
+    await expect(
+      notarizeFile({ file: 'a.dmg', profile: 'p', run: unknown.run, ...quiet })
+    ).rejects.toThrow(/history could not show whether Apple received it; not resubmitting/)
+    expect(unknown.calls.filter((args) => args[1] === 'submit')).toHaveLength(1)
   })
 
   it('fails with the submission id on Invalid, on a final info error, and on too many network errors', async () => {
@@ -161,5 +211,47 @@ describe('fork notarization polling', () => {
       })
     ).rejects.toThrow(`notarization ${ID} still In Progress after 90s`)
     expect(slow.calls.filter((args) => args[1] === 'info')).toHaveLength(4)
+  })
+
+  it('kills a hung child at its own time limit and reports it as a network-style timeout', () => {
+    const started = Date.now()
+    const result = runCommand('sleep', ['30'], 300)
+    expect(Date.now() - started).toBeLessThan(10_000)
+    expect(result.status).toBe(-1)
+    expect(result.stderr).toBe('sleep timed out after 0s')
+    expect(isTransientNotaryError(result.stderr)).toBe(true)
+  })
+
+  it('retries stapling until the ticket is available, and codesign while the timestamp server is down', async () => {
+    const stapleCalls: string[][] = []
+    const stapleResults = [fail('Could not validate ticket'), ok({}), ok({})]
+    await staple('a.dmg', {
+      run: (args) => {
+        stapleCalls.push(args)
+        return stapleResults.shift() ?? fail('extra call')
+      },
+      ...quiet
+    })
+    expect(stapleCalls.map((args) => args[1])).toEqual(['staple', 'staple', 'validate'])
+
+    const signCalls: string[][] = []
+    const signResults = [fail('a.dmg: The timestamp service is not available.'), ok({})]
+    await codesignWithTimestamp('HASH', 'a.dmg', {
+      run: (args) => {
+        signCalls.push(args)
+        return signResults.shift() ?? fail('extra call')
+      },
+      ...quiet
+    })
+    expect(signCalls).toEqual([
+      ['codesign', '--force', '--sign', 'HASH', '--timestamp', 'a.dmg'],
+      ['codesign', '--force', '--sign', 'HASH', '--timestamp', 'a.dmg']
+    ])
+    await expect(
+      codesignWithTimestamp('HASH', 'a.dmg', {
+        run: () => fail('a.dmg: errSecInternalComponent'),
+        ...quiet
+      })
+    ).rejects.toThrow(/codesign a.dmg failed \(attempt 1\): a.dmg: errSecInternalComponent/)
   })
 })

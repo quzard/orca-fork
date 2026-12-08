@@ -45,7 +45,12 @@ function developerIdSigning(env = process.env) {
       'ORCA_MAC_SIGN_IDENTITY needs ORCA_NOTARY_KEYCHAIN_PROFILE (a notarytool keychain profile)'
     )
   }
-  return { identity, notaryProfile, teamId }
+  // install-mac-release.sh exports the SHA-1 of the one certificate with exactly that name.
+  const hash = env.ORCA_MAC_SIGN_HASH?.trim()
+  if (hash && !/^[0-9A-F]{40}$/.test(hash)) {
+    throw new Error('ORCA_MAC_SIGN_HASH must be a certificate SHA-1 (40 upper-case hex digits)')
+  }
+  return { identity, notaryProfile, teamId, codesignIdentity: hash || identity }
 }
 
 /** Comma-separated ORCA_ORCAD_TEMPLATE_TARGETS narrows upstream's packaged-template checks. */

@@ -66,6 +66,8 @@ if [[ "$(node -p 'process.versions.node.split(".")[0]')" != '24' ]]; then
   exit 1
 fi
 xcode-select -p >/dev/null
+# shellcheck source=fork/scripts/mac-signing.sh
+source fork/scripts/mac-signing.sh
 # Developer ID signing and notarization are opt-in through a machine-local file that is never
 # committed: ORCA_MAC_SIGN_IDENTITY and ORCA_NOTARY_KEYCHAIN_PROFILE (see FORK-CHANGES.md F002).
 readonly SIGNING_ENV="${ORCA_MAC_SIGNING_ENV:-$HOME/orca-signing/sign.env}"
@@ -83,18 +85,29 @@ if [[ -n "${ORCA_MAC_SIGN_IDENTITY:-}" ]]; then
   readonly SIGNING_IDENTITY="$ORCA_MAC_SIGN_IDENTITY"
   # The account's names must not reach a commit or a file this checkout would push.
   bash fork/scripts/verify/check-no-signing-identifiers.sh
-  if ! xcrun notarytool history --keychain-profile "$ORCA_NOTARY_KEYCHAIN_PROFILE" >/dev/null; then
+  # notarytool's own error text names the profile; this log is kept, so print only the cause.
+  if ! xcrun notarytool history --keychain-profile "$ORCA_NOTARY_KEYCHAIN_PROFILE" >/dev/null 2>&1; then
     echo '公证凭据不可用：检查 ORCA_NOTARY_KEYCHAIN_PROFILE 指向的 notarytool 钥匙串 profile。' >&2
     exit 1
   fi
+  # codesign and electron-builder match a name as a substring. Sign with the SHA-1 of the one valid
+  # certificate whose name is exactly the identity; stop if there are none or several.
+  if ! SIGNING_HASH="$(orca_signing_identity_hash "$ORCA_MAC_SIGN_IDENTITY")"; then
+    echo '未找到唯一有效的 Developer ID 证书：检查 sign.env 里的 ORCA_MAC_SIGN_IDENTITY 和登录钥匙串。' >&2
+    exit 1
+  fi
+  readonly SIGNING_HASH
+  export ORCA_MAC_SIGN_HASH="$SIGNING_HASH"
 else
   # Fixed self-signed certificate.
   readonly SIGNING_IDENTITY="$(node -p "require('./src/fork/packaging.cjs').localSigningIdentity")"
 fi
 readonly DEVELOPER_ID
 # Stop if the identity is missing so the build cannot fall back to an ad-hoc signature.
-if ! security find-identity -v -p codesigning | awk -v identity="$SIGNING_IDENTITY" \
-  'index($0, "\"" identity "\"") { found = 1 } END { exit !found }'; then
+# The Developer ID branch above already resolved exactly one certificate.
+if [[ "$DEVELOPER_ID" != true ]] &&
+  ! security find-identity -v -p codesigning | awk -v identity="$SIGNING_IDENTITY" \
+    'index($0, "\"" identity "\"") { found = 1 } END { exit !found }'; then
   echo "未找到有效的代码签名身份：${SIGNING_IDENTITY}；请在登录钥匙串中创建并信任该证书。" >&2
   exit 1
 fi
@@ -154,10 +167,15 @@ else
   export ORCA_MAC_RELEASE=0
 fi
 export CSC_IDENTITY_AUTO_DISCOVERY=false
-# electron-builder rejects a CSC_NAME with the certificate-type prefix and picks the type itself.
-# codesign in the afterPack helpers matches the rest of the name as a substring.
-export CSC_NAME="${SIGNING_IDENTITY#Developer ID Application: }"
-export ORCA_COMPUTER_MACOS_SIGN_IDENTITY="$SIGNING_IDENTITY"
+if [[ "$DEVELOPER_ID" == true ]]; then
+  # The certificate's SHA-1: electron-builder picks the Developer ID Application line that contains
+  # it, and the afterPack helpers pass it to codesign -s, so neither can match another certificate.
+  export CSC_NAME="$SIGNING_HASH"
+  export ORCA_COMPUTER_MACOS_SIGN_IDENTITY="$SIGNING_HASH"
+else
+  export CSC_NAME="$SIGNING_IDENTITY"
+  export ORCA_COMPUTER_MACOS_SIGN_IDENTITY="$SIGNING_IDENTITY"
+fi
 
 # release-mac-build.yml "Build app" when no prebuilt JavaScript artifact is downloaded.
 pnpm run build:release

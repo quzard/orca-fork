@@ -568,7 +568,7 @@ module.exports = {
     ])
   },
   // fork: notarize and staple the Developer ID app before the zip and dmg (src/fork/mac-notary.cjs).
-  ...(forkDeveloperId
+  ...(isMacRelease && forkDeveloperId
     ? { afterSign: require('../src/fork/mac-notary.cjs').afterSignNotarize(forkDeveloperId) }
     : {}),
   afterPack: async (context) => {

@@ -206,6 +206,7 @@ git ls-remote origin 'refs/heads/sync/*' | awk '{print $2}' | sort | tr '\n' ' '
     expect(script).toContain('limit="$(orca_codesign_timeout)"')
     expect(script).toContain('source fork/scripts/mac-signing.sh')
     expect(script).not.toContain('Orca Local Signing')
+    expect(script).toContain('$0 !~ /codesign-retry/')
     expect(script).toContain('Always Allow')
     expect(script).toContain('fork/scripts/publish-mac-release.sh')
     expect(script).toContain('latest-mac.yml')

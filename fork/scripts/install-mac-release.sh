@@ -98,6 +98,9 @@ if [[ -n "${ORCA_MAC_SIGN_IDENTITY:-}" ]]; then
   fi
   readonly SIGNING_HASH
   export ORCA_MAC_SIGN_HASH="$SIGNING_HASH"
+  # Every --timestamp signature asks Apple's timestamp server; codesign-retry/codesign repeats a
+  # codesign that it refused (electron-builder's own retry gives up after about 15 seconds).
+  export PATH="$REPO_ROOT/fork/scripts/codesign-retry:$PATH"
 else
   # Fixed self-signed certificate.
   readonly SIGNING_IDENTITY="$(node -p "require('./src/fork/packaging.cjs').localSigningIdentity")"

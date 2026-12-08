@@ -150,6 +150,7 @@ describe('fork Developer ID signing', () => {
     expect(installer).toContain('export CSC_NAME="$SIGNING_HASH"')
     expect(installer).toContain('export ORCA_COMPUTER_MACOS_SIGN_IDENTITY="$SIGNING_HASH"')
     expect(installer).toContain('export ORCA_MAC_SIGN_HASH="$SIGNING_HASH"')
+    expect(installer).toContain('export PATH="$REPO_ROOT/fork/scripts/codesign-retry:$PATH"')
     // The kept build log names neither the notary profile nor the Developer ID identity.
     expect(installer).toContain(
       'xcrun notarytool history --keychain-profile "$ORCA_NOTARY_KEYCHAIN_PROFILE" >/dev/null 2>&1'

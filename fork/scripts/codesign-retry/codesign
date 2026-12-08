@@ -1,0 +1,27 @@
+#!/bin/bash
+# fork: Developer ID packs put this directory first on PATH (install-mac-release.sh), so every
+# codesign that electron-builder, @electron/osx-sign and the afterPack helpers start by name runs
+# here. --timestamp asks Apple's timestamp server, which sometimes refuses for a minute or more;
+# electron-builder's own retry gives up after about 15 seconds. This repeats the same codesign
+# (signing again with --force is idempotent) while the error is "The timestamp service is not
+# available.", waiting 30s, 60s, 120s. Any other result is passed through unchanged.
+# mac-auto-update.sh's watchdog times each real codesign, not this wrapper (codesign-retry in its path).
+set -uo pipefail
+real="${ORCA_REAL_CODESIGN:-/usr/bin/codesign}"
+attempts="${ORCA_CODESIGN_TIMESTAMP_ATTEMPTS:-4}"
+wait_seconds="${ORCA_CODESIGN_TIMESTAMP_WAIT_SECONDS:-30}"
+err="$(mktemp "${TMPDIR:-/tmp}/orca-codesign.XXXXXX")"
+trap 'rm -f "$err"' EXIT
+attempt=1
+while true; do
+  "$real" "$@" 2>"$err"
+  code=$?
+  cat "$err" >&2
+  if [[ "$code" -eq 0 ]] || ! grep -q 'The timestamp service is not available' "$err" || [[ "$attempt" -ge "$attempts" ]]; then
+    exit "$code"
+  fi
+  echo "codesign-retry: timestamp service unavailable (attempt ${attempt}/${attempts}); retrying in ${wait_seconds}s" >&2
+  sleep "$wait_seconds"
+  attempt=$((attempt + 1))
+  wait_seconds=$((wait_seconds * 2))
+done

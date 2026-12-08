@@ -312,7 +312,8 @@ watch_codesign_children() {
         stop_build_group "$group"
         return 0
       fi
-    done < <(ps -axo pid=,etime=,command= | awk '/codesign/ && $0 !~ /awk/ { print $1, $2 }')
+    # codesign-retry/codesign (Developer ID packs) waits between attempts; time each real codesign.
+    done < <(ps -axo pid=,etime=,command= | awk '/codesign/ && $0 !~ /awk/ && $0 !~ /codesign-retry/ { print $1, $2 }')
     sleep 5
   done
 }

@@ -75,6 +75,39 @@ if call orca_signing_identity_hash "$IDENTITY" >/dev/null 2>&1; then
   fail 'no certificate must fail'
 fi
 
+# codesign-retry/codesign: repeats only "timestamp service is not available", then passes through.
+cat >"$BASE/bin/fake-codesign" <<'EOF'
+#!/bin/bash
+n="$(cat "$FAKE_COUNT" 2>/dev/null || echo 0)"
+n=$((n + 1))
+echo "$n" >"$FAKE_COUNT"
+if [[ "$n" -le "$FAKE_TIMESTAMP_FAILURES" ]]; then
+  echo "$*: The timestamp service is not available." >&2
+  exit 1
+fi
+if [[ -n "${FAKE_OTHER_ERROR:-}" ]]; then
+  echo "$FAKE_OTHER_ERROR" >&2
+  exit 1
+fi
+echo "signed $*"
+EOF
+chmod +x "$BASE/bin/fake-codesign"
+shim() {
+  rm -f "$BASE/count"
+  env ORCA_REAL_CODESIGN="$BASE/bin/fake-codesign" ORCA_CODESIGN_TIMESTAMP_WAIT_SECONDS=0 \
+    FAKE_COUNT="$BASE/count" "$@" bash "$ROOT/fork/scripts/codesign-retry/codesign" --force --timestamp app 2>"$BASE/shim.err"
+}
+out="$(shim FAKE_TIMESTAMP_FAILURES=2)" || fail 'timestamp outage: codesign-retry should succeed on attempt 3'
+expect_eq 'timestamp outage output' "$out" 'signed --force --timestamp app'
+expect_eq 'timestamp outage attempts' "$(cat "$BASE/count")" 3
+if shim FAKE_TIMESTAMP_FAILURES=9 >/dev/null; then fail 'a lasting outage must fail'; fi
+expect_eq 'lasting outage attempts' "$(cat "$BASE/count")" 4
+if shim FAKE_TIMESTAMP_FAILURES=0 FAKE_OTHER_ERROR=errSecInternalComponent >/dev/null; then
+  fail 'other codesign errors must fail'
+fi
+expect_eq 'other errors are not retried' "$(cat "$BASE/count")" 1
+grep -q errSecInternalComponent "$BASE/shim.err" || fail 'codesign stderr must pass through'
+
 if [[ "$FAILS" -ne 0 ]]; then
   echo "mac signing tests: $FAILS failure(s)" >&2
   exit 1

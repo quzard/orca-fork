@@ -25,8 +25,20 @@ export function macosFileSecretDirectory(home = homedir()): string {
 export function routeGuardedSafeStorage(store: SecretStore): void {
   Object.assign(guardedSafeStorage, {
     isEncryptionAvailable: () => store.isEncryptionAvailable(),
+    isAsyncEncryptionAvailable: async () => store.isEncryptionAvailable(),
     encryptString: (plainText: string) => store.encryptString(plainText),
-    decryptString: (cipher: Buffer) => store.decryptString(cipher)
+    encryptStringAsync: async (plainText: string) =>
+      store.encryptStringAsync
+        ? await store.encryptStringAsync(plainText)
+        : store.encryptString(plainText),
+    decryptString: (cipher: Buffer) => store.decryptString(cipher),
+    // The file store never asks for a re-seal: its key does not rotate.
+    decryptStringAsync: async (cipher: Buffer) => ({
+      result: store.decryptStringAsync
+        ? await store.decryptStringAsync(cipher)
+        : store.decryptString(cipher),
+      shouldReEncrypt: false
+    })
   } satisfies typeof guardedSafeStorage)
 }
 

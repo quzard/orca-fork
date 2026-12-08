@@ -18,7 +18,7 @@ import {
   resolveHostDirectorySortBy,
   setHostDirectoryDefaultHostId
 } from './section-keys'
-import { createProjectGroupHostLookup } from './project-group-host-ids'
+import { createProjectGroupHostLookup } from '../../shared/sidebar-list/hosts/project-group-host-ids'
 import { renderHostDirectoryRows } from './host-directory-render'
 import { orderWorkspaces } from './workspace-order'
 
@@ -150,19 +150,11 @@ export function buildHostDirectoryRowPlan(input: SidebarPlanArgs): SidebarRowPla
       orderMembers: (members) => orderWorkspaces(members, sortBy, Date.now())
     })
 
+  // Host-directory sections are its own; the lookup keeps the plan shape the host sections read.
   const getProjectGroupHostIds = createProjectGroupHostLookup(
     [...repoMap.values()],
     projectGroups,
     defaultHostId
   )
-  // The lookup keeps the plan shape the fork's host sections read; it is not part of the upstream type.
-  return Object.assign(
-    {
-      occurrencePlan,
-      render,
-      // Upstream's Group by Host counts; the host-and-directory view never groups by the built-in Host.
-      hostWorkspaceCounts: () => new Map<ExecutionHostId, number>()
-    },
-    { getProjectGroupHostIds }
-  )
+  return { occurrencePlan, render, getProjectGroupHostIds }
 }

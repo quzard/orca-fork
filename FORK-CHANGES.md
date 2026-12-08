@@ -243,7 +243,7 @@ launchd 里签名可能停在 Orca Local Signing 的钥匙串确认上。`--boot
 
 仅打包后的 macOS、且不是隔离配置时，桌面 `SecretStore` 换成 `MacosFileSecretStore`。32 字节随机密钥，AES-256-GCM，密钥在 `~/.orca/secrets/macos-key-v1`，目录 0700、文件 0600。并发首次启动用排他硬链接，只保留先发布的密钥。密钥缺失或损坏会报错，不回退明文。插件和账号会话走同一个文件密钥库。开发、Windows、Linux、SSH orcad 仍走各自原来的存储。
 
-上游只改 `main-process-preflight.ts` 一行：`setSecretStore(registeredDesktopSecretStore() ?? new ElectronSecretStore())`（钩子 `desktop-secret-store.ts`）。`register-electron.ts` 登记的工厂（`src/fork/main/desktop-secret-store.ts`）在打包后的 macOS、非隔离配置时返回文件密钥库，同时把上游 `guardedSafeStorage` 对象的三个方法路由到它（插件密钥、账号会话直接调用这个对象）；路由对象写成 `satisfies typeof guardedSafeStorage`，上游以后加方法时类型检查失败。其他情况返回 null，仍是上游的钥匙串存储。`safe-storage-availability.ts` 和 `electron-secret-store.ts` 与上游一致。
+上游只改 `main-process-preflight.ts` 一行：`setSecretStore(registeredDesktopSecretStore() ?? new ElectronSecretStore())`（钩子 `desktop-secret-store.ts`）。`register-electron.ts` 登记的工厂（`src/fork/main/desktop-secret-store.ts`）在打包后的 macOS、非隔离配置时返回文件密钥库，同时把上游 `guardedSafeStorage` 对象的六个方法（三个同步方法和上游 #59882 加的三个异步方法）路由到它（插件密钥、账号会话直接调用同步方法，桌面密钥通道调用异步方法；异步解密固定返回 `shouldReEncrypt: false`）；路由对象写成 `satisfies typeof guardedSafeStorage`，上游以后加方法时类型检查失败。其他情况返回 null，仍是上游的钥匙串存储。`safe-storage-availability.ts` 和 `electron-secret-store.ts` 与上游一致。
 
 ## F040 自用发布
 

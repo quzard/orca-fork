@@ -67,14 +67,23 @@ describe('packaged macOS file secret store', () => {
   })
 
   // Last: routing replaces the methods on upstream's shared guardedSafeStorage object for the run.
-  it('sends guardedSafeStorage callers to the file store, past a keychain withhold', () => {
+  it('sends guardedSafeStorage callers to the file store, past a keychain withhold', async () => {
     withholdSafeStorage('no default keychain')
     expect(guardedSafeStorage.isEncryptionAvailable()).toBe(false)
+    await expect(guardedSafeStorage.isAsyncEncryptionAvailable()).resolves.toBe(false)
     routeGuardedSafeStorage(fileStore)
     expect(guardedSafeStorage.isEncryptionAvailable()).toBe(true)
     const sealed = guardedSafeStorage.encryptString('token')
     expect(sealed.toString()).toBe('file:token')
     expect(guardedSafeStorage.decryptString(sealed)).toBe('token')
+    // The desktop secrets host seals and unseals through the async methods.
+    await expect(guardedSafeStorage.isAsyncEncryptionAvailable()).resolves.toBe(true)
+    const sealedAsync = await guardedSafeStorage.encryptStringAsync('token')
+    expect(sealedAsync.toString()).toBe('file:token')
+    await expect(guardedSafeStorage.decryptStringAsync(sealedAsync)).resolves.toEqual({
+      result: 'token',
+      shouldReEncrypt: false
+    })
     expect(electron.safeStorage.encryptString).not.toHaveBeenCalled()
     expect(electron.safeStorage.decryptString).not.toHaveBeenCalled()
   })

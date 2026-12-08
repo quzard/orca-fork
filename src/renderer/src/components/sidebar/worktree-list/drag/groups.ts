@@ -8,11 +8,6 @@ import type { HostSectionRow } from '../../../../../../shared/sidebar-list/hosts
 import type { WorktreeDragGroup } from './worktree-manual-order'
 import { isFolderLaneSectionKey } from '../../../../../../shared/sidebar-list/folders/folder-workspace-occurrences'
 
-/** Under host sections a row drags only within its own host's part of its section. */
-export function hostScopedDragKey(sectionKey: string, hostHeaderKey: string | null): string {
-  return hostHeaderKey ? `${sectionKey}::${hostHeaderKey}` : sectionKey
-}
-
 /** Group members are host identities: same-id copies on two machines are separate cards to reorder.
  * Rows nested under a folder workspace group by their folder's lane, as getWorktreeDragIndexes keys
  * them; every other row groups under the header above it. */
@@ -21,8 +16,6 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
   let currentKey: string | null = null
   let currentIds: string[] | null = null
   let folderLaneIds: Map<string, string[]> | undefined
-  let headerlessIds: Map<string, string[]> | undefined
-  let hostHeaderKey: string | null = null
   let naturalWorktreeKeys: Set<string> | undefined
 
   for (let i = 0; i < rows.length; i += 1) {
@@ -32,11 +25,8 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
       currentIds = null
       continue
     }
-    if (row.type === 'host-header') {
-      hostHeaderKey = row.key
-      continue
-    }
     if (
+      row.type === 'host-header' ||
       row.type === 'imported-worktrees-card' ||
       row.type === 'new-external-worktrees-inbox' ||
       row.type === 'pending-creation' ||
@@ -62,6 +52,7 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
       ids.push(worktreeKey)
       continue
     }
+<<<<<<< HEAD
     // Group by Host draws no lane headers, so each row drags within its own section.
     if (currentKey === null) {
       const key = hostScopedDragKey(row.sectionKey, hostHeaderKey)
@@ -92,9 +83,11 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
       ids.push(worktreeKey)
       continue
     }
+=======
+>>>>>>> 4a09606a617549f5ab6709092e28f1ebfb875a42
     if (!currentIds) {
       currentIds = []
-      groups.push({ key: currentKey, worktreeIds: currentIds })
+      groups.push({ key: currentKey ?? ALL_GROUP_KEY, worktreeIds: currentIds })
     }
     currentIds.push(worktreeKey)
   }
@@ -112,13 +105,8 @@ export function getWorktreeDragIndexes(rows: readonly HostSectionRow[]): {
   let lastSectionKey: string | undefined
   let lastSectionCount = 0
   let naturalWorktreeKeys: Set<string> | undefined
-  let hostHeaderKey: string | null = null
   for (let i = 0; i < rows.length; i += 1) {
     const row = rows[i]
-    if (row.type === 'host-header') {
-      hostHeaderKey = row.key
-      continue
-    }
     if (row.type === 'header') {
       if (lastSectionKey !== undefined && lastSectionKey !== row.key) {
         ;(groupIndexes ??= new Map()).set(lastSectionKey, lastSectionCount)
@@ -137,7 +125,7 @@ export function getWorktreeDragIndexes(rows: readonly HostSectionRow[]): {
         continue
       }
     }
-    const sectionKey = hostScopedDragKey(row.sectionKey, hostHeaderKey)
+    const sectionKey = row.sectionKey
     if (sectionKey !== lastSectionKey) {
       if (lastSectionKey !== undefined) {
         ;(groupIndexes ??= new Map()).set(lastSectionKey, lastSectionCount)

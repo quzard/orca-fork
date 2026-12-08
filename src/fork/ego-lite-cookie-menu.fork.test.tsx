@@ -1,36 +1,32 @@
 // @vitest-environment happy-dom
 
-import { readFileSync } from 'node:fs'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createContext, useContext, type ReactNode } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { BrowserSessionProfile } from '../shared/browser/workspaces/browser-workspace-types'
 
-const { importCookiesFromBrowser } = vi.hoisted(() => ({
-  importCookiesFromBrowser: vi.fn(async () => ({
+// 上游 #59881 把设置行和页面里的「从某浏览器导入」菜单换成统一的导入弹窗。这里测弹窗里的 Ego Lite。
+const { sessionImportDataFromBrowser } = vi.hoisted(() => ({
+  sessionImportDataFromBrowser: vi.fn(async () => ({
     ok: true as const,
-    summary: {
-      totalCookies: 1,
-      importedCookies: 1,
-      skippedCookies: 0,
-      domains: ['example.com']
+    categories: {
+      cookies: {
+        status: 'success' as const,
+        summary: { totalCookies: 1, importedCookies: 1, skippedCookies: 0, domains: ['a.com'] }
+      }
     }
   }))
 }))
 
-vi.mock('@/components/ui/dropdown-menu', () => dropdownMenuStubs())
-vi.mock('@/store', () => ({
-  useAppStore: appStoreStub()
-}))
+vi.mock('@/components/ui/select', () => selectStubs())
+vi.mock('@/components/ui/dialog', () => dialogStubs())
+vi.mock('@/store/index', () => ({ useAppStore: appStoreStub() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('@/lib/browser/cookies/browser-cookie-import-toast', () => ({
   emitBrowserCookieImportToast: vi.fn()
 }))
-// 上游 #15044 起这一行要确认弹窗；这里只测导入菜单，不需要真的 provider。
-vi.mock('@/components/dismiss/confirmation/confirmation-dialog-context', () => ({
-  useConfirmationDialog: () => vi.fn(async () => true)
-}))
 
+import { BrowserDataImportDialog } from '../renderer/src/components/browser-pane/import/BrowserDataImportDialog'
 import { BrowserProfileRow } from '../renderer/src/components/settings/browser/profiles/BrowserProfileRow'
 import { registerEgoLiteCookieBrowser } from './ego-lite-cookie-browser'
 
@@ -42,141 +38,149 @@ const profile: BrowserSessionProfile = {
   source: { browserFamily: 'ego-lite', profileName: 'Personal', importedAt: 1 }
 }
 
-describe('Import Cookie menu — Ego Lite', () => {
+const chrome = {
+  family: 'chrome',
+  label: 'Google Chrome',
+  profiles: [{ name: 'Default', directory: 'Default' }],
+  selectedProfile: 'Default'
+}
+
+const egoLite = {
+  family: 'ego-lite',
+  label: 'Ego Lite',
+  profiles: [
+    { name: 'Personal', directory: 'Default' },
+    { name: 'Work', directory: 'Profile 1' }
+  ],
+  selectedProfile: 'Default'
+}
+
+function renderDialog(detectedBrowsers: (typeof chrome)[]): void {
+  render(
+    <BrowserDataImportDialog
+      open
+      onOpenChange={vi.fn()}
+      profileId="default"
+      detectedBrowsers={detectedBrowsers}
+      detectedBrowsersLoaded
+      onFetchDetectedBrowsers={vi.fn()}
+    />
+  )
+}
+
+describe('browser import dialog — Ego Lite', () => {
   // The renderer registration names the family in the settings row.
   beforeAll(() => {
     registerEgoLiteCookieBrowser()
+    Object.defineProperty(window, 'api', {
+      configurable: true,
+      value: { browser: { sessionImportDataFromBrowser } }
+    })
   })
 
   afterEach(() => {
     cleanup()
-    importCookiesFromBrowser.mockClear()
+    sessionImportDataFromBrowser.mockClear()
   })
 
-  it('shows Ego Lite next to Chrome and keeps file import', () => {
+  it('names the imported Ego Lite profile in the settings row', () => {
     render(
       <BrowserProfileRow
         profile={profile}
-        detectedBrowsers={[
-          {
-            family: 'chrome',
-            label: 'Google Chrome',
-            profiles: [{ name: 'Default', directory: 'Default' }],
-            selectedProfile: 'Default'
-          },
-          {
-            family: 'ego-lite',
-            label: 'Ego Lite',
-            profiles: [{ name: 'Personal', directory: 'Default' }],
-            selectedProfile: 'Default'
-          }
-        ]}
+        detectedBrowsers={[]}
         importState={null}
         isActive
         onSelect={vi.fn()}
       />
     )
-
-    expect(screen.getByRole('button', { name: 'From Google Chrome' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'From Ego Lite' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'From file…' })).toBeTruthy()
     expect(screen.getByText('Ego Lite (Personal)')).toBeTruthy()
-    expect(screen.getByText("Google logins aren't imported")).toBeTruthy()
+  })
+
+  it('lists every discovered Ego Lite profile next to Chrome', () => {
+    renderDialog([chrome, egoLite])
+    expect(screen.getByRole('option', { name: /Google Chrome\s*Default/ })).toBeTruthy()
+    expect(screen.getByRole('option', { name: /Ego Lite\s*Personal/ })).toBeTruthy()
+    expect(screen.getByRole('option', { name: /Ego Lite\s*Work/ })).toBeTruthy()
   })
 
   it('hides Ego Lite when it was not discovered, same as a missing browser', () => {
-    render(
-      <BrowserProfileRow
-        profile={{ ...profile, source: null }}
-        detectedBrowsers={[
-          {
-            family: 'chrome',
-            label: 'Google Chrome',
-            profiles: [{ name: 'Default', directory: 'Default' }],
-            selectedProfile: 'Default'
-          }
-        ]}
-        importState={null}
-        isActive
-        onSelect={vi.fn()}
-      />
-    )
-
-    expect(screen.getByRole('button', { name: 'From Google Chrome' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'From Ego Lite' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'From file…' })).toBeTruthy()
+    renderDialog([chrome])
+    expect(screen.getByRole('option', { name: /Google Chrome/ })).toBeTruthy()
+    expect(screen.queryByRole('option', { name: /Ego Lite/ })).toBeNull()
   })
 
-  it('imports the chosen Ego Lite profile through the Chromium menu action', () => {
-    render(
-      <BrowserProfileRow
-        profile={profile}
-        detectedBrowsers={[
-          {
-            family: 'ego-lite',
-            label: 'Ego Lite',
-            profiles: [
-              { name: 'Personal', directory: 'Default' },
-              { name: 'Work', directory: 'Profile 1' }
-            ],
-            selectedProfile: 'Default'
-          }
-        ]}
-        importState={null}
-        isActive
-        onSelect={vi.fn()}
-      />
+  it('imports cookies from the chosen Ego Lite profile through the unified import', async () => {
+    renderDialog([chrome, egoLite])
+    fireEvent.click(screen.getByRole('option', { name: /Ego Lite\s*Work/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }))
+
+    await waitFor(() => expect(sessionImportDataFromBrowser).toHaveBeenCalledTimes(1))
+    expect(sessionImportDataFromBrowser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        profileId: 'default',
+        browserFamily: 'ego-lite',
+        browserProfile: 'Profile 1',
+        categories: expect.objectContaining({ cookies: true })
+      })
     )
-
-    fireEvent.click(screen.getByRole('button', { name: 'Work' }))
-
-    expect(importCookiesFromBrowser).toHaveBeenCalledWith('default', 'ego-lite', 'Profile 1')
-  })
-
-  it('uses the same From-browser strings as Chrome in English and Chinese', () => {
-    const en = JSON.parse(readFileSync('src/renderer/src/i18n/locales/en.json', 'utf8'))
-    const zh = JSON.parse(readFileSync('src/renderer/src/i18n/locales/zh.json', 'utf8'))
-    expect(en.auto.components.settings.BrowserProfileRow.c5a273a809).toBe('From {{value0}}')
-    expect(zh.auto.components.settings.BrowserProfileRow.c5a273a809).toBe('从 {{value0}}')
-    // Upstream moved the page's import submenu from the toolbar menu to the import hint button.
-    const hint = (locale: typeof en) => locale.auto.components.browser.pane.BrowserImportHintButton
-    expect(hint(en)['0c6d254eca']).toBe('From {{value0}}')
-    expect(hint(zh)['0c6d254eca']).toBe('从 {{value0}}')
   })
 })
 
-function dropdownMenuStubs(): Record<string, unknown> {
+const noValueChange = (): void => undefined
+const SelectContext = createContext<(value: string) => void>(noValueChange)
+
+function selectStubs(): Record<string, unknown> {
   const passthrough = ({ children }: { children?: ReactNode }): ReactNode => children
-  const item = ({
-    children,
-    onSelect
-  }: {
-    children?: ReactNode
-    onSelect?: () => void
-  }): ReactNode => (
-    <button type="button" onClick={() => onSelect?.()}>
-      {children}
-    </button>
-  )
   return {
-    DropdownMenu: passthrough,
-    DropdownMenuContent: passthrough,
-    DropdownMenuItem: item,
-    DropdownMenuLabel: ({ children }: { children?: ReactNode }): ReactNode => <div>{children}</div>,
-    DropdownMenuPortal: passthrough,
-    DropdownMenuSeparator: () => <hr />,
-    DropdownMenuSub: passthrough,
-    DropdownMenuSubContent: passthrough,
-    DropdownMenuSubTrigger: item,
-    DropdownMenuTrigger: passthrough
+    Select: ({
+      children,
+      onValueChange
+    }: {
+      children?: ReactNode
+      onValueChange?: (value: string) => void
+    }): ReactNode => (
+      <SelectContext.Provider value={onValueChange ?? noValueChange}>
+        {children}
+      </SelectContext.Provider>
+    ),
+    SelectTrigger: () => null,
+    SelectValue: passthrough,
+    SelectContent: passthrough,
+    SelectItem: function SelectItem({
+      children,
+      value
+    }: {
+      children?: ReactNode
+      value: string
+    }): ReactNode {
+      const onValueChange = useContext(SelectContext)
+      return (
+        <button type="button" role="option" onClick={() => onValueChange(value)}>
+          {children}
+        </button>
+      )
+    }
+  }
+}
+
+function dialogStubs(): Record<string, unknown> {
+  const passthrough = ({ children }: { children?: ReactNode }): ReactNode => <div>{children}</div>
+  return {
+    Dialog: passthrough,
+    DialogContent: passthrough,
+    DialogDescription: passthrough,
+    DialogFooter: passthrough,
+    DialogHeader: passthrough,
+    DialogTitle: passthrough
   }
 }
 
 function appStoreStub(): unknown {
   const state = {
-    detectedBrowsersHost: null,
+    detectedBrowsers: [],
+    detectedBrowsersLoaded: true,
     fetchDetectedBrowsers: vi.fn(),
-    importCookiesFromBrowser,
+    importCookiesFromBrowser: vi.fn(),
     importCookiesToProfile: vi.fn()
   }
   const useAppStore = (selector?: (value: typeof state) => unknown): unknown =>

@@ -43,13 +43,27 @@ function mockFs(overrides: {
     },
     existsSync: overrides.existsSync
   }))
-  // Upstream reads Chromium's Local State through fs/promises since its DPAPI helper moved.
+  // Upstream reads Chromium's Local State through fs/promises since its DPAPI helper moved, and
+  // probes profile files with access/stat since its detection went async.
+  const missing = (path: string): Error =>
+    Object.assign(new Error(`ENOENT: ${path}`), { code: 'ENOENT' })
   vi.doMock('node:fs/promises', () => ({
     readFile: async (path: string) => {
       if (!overrides.readFileSync) {
         throw new Error(`Unexpected read: ${path}`)
       }
       return overrides.readFileSync(path)
+    },
+    access: async (path: string) => {
+      if (!overrides.existsSync(path)) {
+        throw missing(path)
+      }
+    },
+    stat: async (path: string) => {
+      if (!overrides.existsSync(path)) {
+        throw missing(path)
+      }
+      return { isFile: () => true, isDirectory: () => true }
     }
   }))
 }
@@ -78,6 +92,7 @@ describe('Ego Lite cookie import registration', () => {
       'Microsoft Edge',
       'Arc',
       'Brave',
+      'Chromium',
       'Comet',
       'Helium',
       'Vivaldi',
@@ -89,6 +104,7 @@ describe('Ego Lite cookie import registration', () => {
       'Google Chrome',
       'Microsoft Edge',
       'Brave',
+      'Chromium',
       'Comet',
       'Vivaldi',
       'Ego Lite',
@@ -198,6 +214,34 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
       keychainAccount: 'Chrome'
     })
     expect(slashPath(chrome?.cookiesPath ?? '')).toContain('Google/Chrome/Default/Network/Cookies')
+  })
+
+  it('resolves Ego Lite by family for the unified browser data import', async () => {
+    mockFs({
+      existsSync: (p: string) => {
+        const normalizedPath = slashPath(p)
+        return (
+          normalizedPath.includes(`${EGO_LITE_MAC_PROFILE_ROOT}/Default/Network/Cookies`) ||
+          normalizedPath.includes(`${EGO_LITE_MAC_PROFILE_ROOT}/Local State`)
+        )
+      },
+      readFileSync: (p: string) => {
+        if (slashPath(p).includes('/Local State')) {
+          return JSON.stringify({ profile: { info_cache: { Default: { name: 'Personal' } } } })
+        }
+        throw new Error(`Unexpected read: ${p}`)
+      }
+    })
+
+    const { detectInstalledBrowserByFamily } = await registeredDetection()
+    const ego = await detectInstalledBrowserByFamily(EGO_LITE_BROWSER_FAMILY)
+    expect(ego).toMatchObject({
+      label: 'Ego Lite',
+      keychainService: EGO_LITE_KEYCHAIN_SERVICE,
+      keychainAccount: EGO_LITE_KEYCHAIN_ACCOUNT,
+      selectedProfile: 'Default'
+    })
+    expect(slashPath(ego?.cookiesPath ?? '')).toBe(`${MAC_ROOT}/Default/Network/Cookies`)
   })
 
   it('reads the legacy Cookies file when Network/Cookies is absent', async () => {

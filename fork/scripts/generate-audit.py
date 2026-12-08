@@ -161,7 +161,7 @@ REASONS = {
     'src/renderer/src/components/tab-group/retained-pane/RetainedPaneHost.tsx': 'F050：登记后写 data-retained-pane-group，样式表才能按分栏组藏起旁边的 xterm；未登记时没有这个属性',
     'config/scripts/orcad-distribution/template/verify-packaged-orcad-template.cjs': 'F036：默认目标先读 ORCA_ORCAD_TEMPLATE_TARGETS，未设置时仍是全部目标',
     'config/scripts/orcad-distribution/template/packaged-orcad-template.cjs': 'F002：mac.signIgnore 追加 fork 的静态资源排除',
-    'config/electron-builder.config.cjs': 'F002：本机 sign.env 设了 Developer ID 身份时，发布签名下仍保留 -local. 版本号，终端宿主的团队 ID 从身份名里取；未设置时与上游一致',
+    'config/electron-builder.config.cjs': 'F002：本机 sign.env 设了 Developer ID 身份时，发布签名下仍保留 -local. 版本号，终端宿主的团队 ID 从身份名里取，公证改在 afterSign 里做（mac-notary.cjs，轮询遇网络错误会重试）；未设置时与上游一致',
     'config/scripts/desktop-distribution/macos/build-mac-local.mjs': 'F002：命令行多出的参数作为 --mac 的 electron-builder 目标（dmg:arm64 zip:arm64）；打包前核对基线版本',
     'native/computer-use-macos/Sources/OrcaComputerUseMacOS/main.swift': 'F006：DraggableAppTile 不再 private（fork 子类）、一行 install、带参数时保持窗口显示',
     'package.json': 'fork 基线版本跟随上游稳定版',

@@ -567,6 +567,10 @@ module.exports = {
       )
     ])
   },
+  // fork: notarize and staple the Developer ID app before the zip and dmg (src/fork/mac-notary.cjs).
+  ...(forkDeveloperId
+    ? { afterSign: require('../src/fork/mac-notary.cjs').afterSignNotarize(forkDeveloperId) }
+    : {}),
   afterPack: async (context) => {
     if (context.electronPlatformName === 'win32') {
       packageWindowsWerHelper(context.appOutDir, context.packager.appInfo.productFilename)
@@ -933,7 +937,8 @@ module.exports = {
     // Local macOS builds need no release credentials; hardening/notarization stay on explicit release paths.
     hardenedRuntime: isMacRelease,
     // Dev notarization preserves TCC identifier/team identity across cdhash changes; unticketed hourly updates otherwise lose folder grants with EPERM and no prompt.
-    notarize: isMacRelease,
+    // fork: Developer ID packs notarize in afterSign instead, which survives notarytool poll errors.
+    notarize: isMacRelease && !forkDeveloperId,
     extraResources: [
       ...commonExtraResources,
       ...createPlatformRustHelperResources('darwin'),

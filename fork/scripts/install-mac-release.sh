@@ -145,10 +145,10 @@ unset CSC_LINK CSC_KEY_PASSWORD APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_
 unset APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER APPLE_KEYCHAIN_PROFILE
 if [[ "$DEVELOPER_ID" == true ]]; then
   # Upstream's release signing policy: hardened runtime, entitlements, timestamps, every nested
-  # helper signed, notarization. electron-builder notarizes and staples the app before the zip.
-  # The fork config keeps the -local. version (src/fork/packaging.cjs developerIdSigning).
+  # helper signed. The fork config keeps the -local. update version and, instead of
+  # electron-builder's notarize, notarizes and staples the app in afterSign before the zip with the
+  # ORCA_NOTARY_KEYCHAIN_PROFILE profile (src/fork/mac-notary.cjs retries transient poll errors).
   export ORCA_MAC_RELEASE=1
-  export APPLE_KEYCHAIN_PROFILE="$ORCA_NOTARY_KEYCHAIN_PROFILE"
 else
   # Notarization stays off.
   export ORCA_MAC_RELEASE=0

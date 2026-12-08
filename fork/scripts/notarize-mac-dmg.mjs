@@ -2,7 +2,7 @@
 // Usage: node fork/scripts/notarize-mac-dmg.mjs <dist-dir> <dmg-name>
 // electron-builder notarizes and staples the app before it builds the zip and dmg, but it does not
 // sign or notarize the dmg itself. This signs the dmg with ORCA_MAC_SIGN_IDENTITY, notarizes it
-// with the ORCA_NOTARY_KEYCHAIN_PROFILE notarytool profile, staples it, then rebuilds the dmg's
+// with the ORCA_NOTARY_KEYCHAIN_PROFILE notarytool profile (polling through network errors), staples it, then rebuilds the dmg's
 // blockmap and its latest-mac.yml entry, which electron-builder computed before the ticket was added.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -11,6 +11,7 @@ import { basename, join, resolve } from 'node:path'
 
 const require = createRequire(import.meta.url)
 const { developerIdSigning } = require('../../src/fork/packaging.cjs')
+const { notarizeFile, staple } = require('../../src/fork/mac-notary.cjs')
 
 function run(command, args) {
   return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
@@ -47,36 +48,9 @@ async function main([dist, dmgName]) {
   }
   const dmg = join(dist, dmgName)
   run('codesign', ['--force', '--sign', signing.identity, '--timestamp', dmg])
-  const submission = JSON.parse(
-    run('xcrun', [
-      'notarytool',
-      'submit',
-      dmg,
-      '--keychain-profile',
-      signing.notaryProfile,
-      '--wait',
-      '--output-format',
-      'json'
-    ])
-  )
-  console.log(`[mac-notary] dmg submission ${submission.id}: ${submission.status}`)
-  if (submission.status !== 'Accepted') {
-    if (submission.id) {
-      // The log names each rejected file; it holds no credentials.
-      console.error(
-        run('xcrun', [
-          'notarytool',
-          'log',
-          submission.id,
-          '--keychain-profile',
-          signing.notaryProfile
-        ])
-      )
-    }
-    throw new Error(`dmg notarization ${submission.id ?? '(no id)'} ended ${submission.status}`)
-  }
-  run('xcrun', ['stapler', 'staple', dmg])
-  run('xcrun', ['stapler', 'validate', dmg])
+  // Polls with notarytool info and retries transient network errors (src/fork/mac-notary.cjs).
+  await notarizeFile({ file: dmg, profile: signing.notaryProfile })
+  staple(dmg)
   // Stapling appended the ticket, so the blockmap and the update entry describe stale bytes.
   const builderRequire = createRequire(require.resolve('electron-builder'))
   const { buildBlockMap } = createRequire(builderRequire.resolve('app-builder-lib'))(

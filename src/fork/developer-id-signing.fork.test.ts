@@ -20,13 +20,15 @@ function builderConfig(env: Record<string, string>): {
   version?: string
   hardenedRuntime: boolean
   notarize: boolean
+  afterSign: string
 } {
   const script = `
     const config = require('./config/electron-builder.config.cjs')
     process.stdout.write(JSON.stringify({
       version: config.extraMetadata?.version,
       hardenedRuntime: config.mac.hardenedRuntime,
-      notarize: config.mac.notarize
+      notarize: config.mac.notarize,
+      afterSign: typeof config.afterSign
     }))`
   const clean = { ...process.env }
   for (const key of [
@@ -68,13 +70,15 @@ describe('fork Developer ID signing', () => {
     expect(builderConfig({})).toMatchObject({
       version: '1.4.300-local.1.abc',
       hardenedRuntime: false,
-      notarize: false
+      notarize: false,
+      afterSign: 'undefined'
     })
     // Upstream release CI: no fork identity, so the package.json version ships.
     // JSON drops an undefined version, so the key is absent.
     expect(builderConfig({ ORCA_MAC_RELEASE: '1' })).toEqual({
       hardenedRuntime: true,
-      notarize: true
+      notarize: true,
+      afterSign: 'undefined'
     })
     expect(
       builderConfig({
@@ -82,7 +86,13 @@ describe('fork Developer ID signing', () => {
         ORCA_MAC_SIGN_IDENTITY: IDENTITY,
         ORCA_NOTARY_KEYCHAIN_PROFILE: 'test-profile'
       })
-    ).toMatchObject({ version: '1.4.300-local.1.abc', hardenedRuntime: true, notarize: true })
+    ).toEqual({
+      version: '1.4.300-local.1.abc',
+      hardenedRuntime: true,
+      // electron-builder's notarize fails the pack on one poll error; afterSign polls through them.
+      notarize: false,
+      afterSign: 'function'
+    })
     const config = readFileSync(resolve('config/electron-builder.config.cjs'), 'utf8')
     expect(config).toContain("const ORCA_MAC_TEAM_ID = forkDeveloperId?.teamId ?? '6CX3WHS9HZ'")
   })
@@ -95,7 +105,8 @@ describe('fork Developer ID signing', () => {
     expect(installer.indexOf('export ORCA_MAC_RELEASE=1')).toBeLessThan(
       installer.indexOf('export ORCA_MAC_RELEASE=0')
     )
-    expect(installer).toContain('export APPLE_KEYCHAIN_PROFILE="$ORCA_NOTARY_KEYCHAIN_PROFILE"')
+    // electron-builder's own notarize stays off for these packs (mac-notary.cjs afterSign).
+    expect(installer).not.toContain('export APPLE_KEYCHAIN_PROFILE=')
     // electron-builder refuses a CSC_NAME that keeps the certificate-type prefix.
     expect(installer).toContain('export CSC_NAME="${SIGNING_IDENTITY#Developer ID Application: }"')
     expect(installer).toContain('${ORCA_MAC_SIGNING_ENV:-$HOME/orca-signing/sign.env}')

@@ -108,6 +108,60 @@ fi
 expect_eq 'other errors are not retried' "$(cat "$BASE/count")" 1
 grep -q errSecInternalComponent "$BASE/shim.err" || fail 'codesign stderr must pass through'
 
+# A codesign killed by a signal is never repeated, even when it had already printed the timestamp error.
+cat >"$BASE/bin/fake-killed-codesign" <<'EOF'
+#!/bin/bash
+n="$(cat "$FAKE_COUNT" 2>/dev/null || echo 0)"
+echo $((n + 1)) >"$FAKE_COUNT"
+echo "The timestamp service is not available." >&2
+kill -KILL $$
+EOF
+chmod +x "$BASE/bin/fake-killed-codesign"
+rm -f "$BASE/count"
+if env ORCA_REAL_CODESIGN="$BASE/bin/fake-killed-codesign" ORCA_CODESIGN_TIMESTAMP_WAIT_SECONDS=0 FAKE_COUNT="$BASE/count" \
+  bash "$ROOT/fork/scripts/codesign-retry/codesign" app 2>/dev/null; then
+  fail 'a killed codesign must fail'
+fi
+expect_eq 'a killed codesign is not retried' "$(cat "$BASE/count")" 1
+
+# No orphans: the real codesign must die with the wrapper however the wrapper is stopped.
+cat >"$BASE/bin/fake-hanging-codesign" <<'EOF'
+#!/bin/bash
+echo $$ >"$FAKE_PIDFILE"
+exec sleep 120
+EOF
+chmod +x "$BASE/bin/fake-hanging-codesign"
+start_hanging() {
+  rm -f "$BASE/pid"
+  env ORCA_REAL_CODESIGN="$BASE/bin/fake-hanging-codesign" FAKE_PIDFILE="$BASE/pid" "$@" &
+  WRAPPER_PID=$!
+  for _ in $(seq 1 50); do [[ -s "$BASE/pid" ]] && break; sleep 0.1; done
+  [[ -s "$BASE/pid" ]] || fail 'the hanging codesign never started'
+  CHILD_PID="$(cat "$BASE/pid")"
+}
+wait_gone() {
+  local pid="$1" _
+  for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || return 0; sleep 0.1; done
+  return 1
+}
+reap() { wait "$1" 2>/dev/null || true; }
+
+start_hanging bash "$ROOT/fork/scripts/codesign-retry/codesign" app
+kill -KILL "$WRAPPER_PID"
+reap "$WRAPPER_PID"
+wait_gone "$CHILD_PID" || { fail 'SIGKILL of the wrapper left the real codesign running'; kill -KILL "$CHILD_PID" 2>/dev/null || true; }
+
+start_hanging bash "$ROOT/fork/scripts/codesign-retry/codesign" app
+kill -TERM "$WRAPPER_PID"
+reap "$WRAPPER_PID"
+wait_gone "$CHILD_PID" || { fail 'SIGTERM of the wrapper left the real codesign running'; kill -KILL "$CHILD_PID" 2>/dev/null || true; }
+
+# mac-auto-update.sh stops the whole build process group (stop_build_group).
+start_hanging perl -e 'setpgrp(0,0) or die $!; exec @ARGV or die $!' bash "$ROOT/fork/scripts/codesign-retry/codesign" app
+kill -KILL -- -"$WRAPPER_PID"
+reap "$WRAPPER_PID"
+wait_gone "$CHILD_PID" || { fail 'killing the process group left the real codesign running'; kill -KILL "$CHILD_PID" 2>/dev/null || true; }
+
 if [[ "$FAILS" -ne 0 ]]; then
   echo "mac signing tests: $FAILS failure(s)" >&2
   exit 1

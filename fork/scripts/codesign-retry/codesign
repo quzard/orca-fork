@@ -4,24 +4,56 @@
 # here. --timestamp asks Apple's timestamp server, which sometimes refuses for a minute or more;
 # electron-builder's own retry gives up after about 15 seconds. This repeats the same codesign
 # (signing again with --force is idempotent) while the error is "The timestamp service is not
-# available.", waiting 30s, 60s, 120s. Any other result is passed through unchanged.
+# available.", waiting 30s, 60s, 120s. Any other result is passed through unchanged, and a codesign
+# that was killed by a signal (the watchdog's kill included) is never repeated.
+# This is the only retry layer for codesign calls that go through PATH; src/fork/mac-notary.cjs
+# signs the dmg with the real codesign directly and keeps its own bounded retry.
+# The real codesign is a child of this script, so if this script is killed it must take the child
+# along: TERM/INT/HUP are forwarded, and a small watcher kills the child when this process
+# disappears without a chance to forward (SIGKILL).
 # mac-auto-update.sh's watchdog times each real codesign, not this wrapper (codesign-retry in its path).
 set -uo pipefail
 real="${ORCA_REAL_CODESIGN:-/usr/bin/codesign}"
 attempts="${ORCA_CODESIGN_TIMESTAMP_ATTEMPTS:-4}"
 wait_seconds="${ORCA_CODESIGN_TIMESTAMP_WAIT_SECONDS:-30}"
 err="$(mktemp "${TMPDIR:-/tmp}/orca-codesign.XXXXXX")"
-trap 'rm -f "$err"' EXIT
+child=0
+watcher=0
+
+stop_child() {
+  if [[ "$watcher" -ne 0 ]]; then kill "$watcher" 2>/dev/null; fi
+  if [[ "$child" -ne 0 ]]; then kill "$child" 2>/dev/null; fi
+  watcher=0
+  child=0
+}
+trap 'stop_child; rm -f "$err"' EXIT
+trap 'stop_child; exit 143' TERM INT HUP
+
+# Runs a command as a child that dies with this script even on SIGKILL.
+run_child() {
+  "$@" <&0 &
+  child=$!
+  local parent=$$ target=$child
+  ( while kill -0 "$parent" 2>/dev/null; do sleep 1; done; kill "$target" 2>/dev/null ) >/dev/null 2>&1 </dev/null &
+  watcher=$!
+  local code=0
+  wait "$child" || code=$?
+  if [[ "$watcher" -ne 0 ]]; then kill "$watcher" 2>/dev/null; fi
+  watcher=0
+  child=0
+  return "$code"
+}
+
 attempt=1
 while true; do
-  "$real" "$@" 2>"$err"
+  run_child "$real" "$@" 2>"$err"
   code=$?
   cat "$err" >&2
-  if [[ "$code" -eq 0 ]] || ! grep -q 'The timestamp service is not available' "$err" || [[ "$attempt" -ge "$attempts" ]]; then
+  if [[ "$code" -eq 0 || "$code" -gt 128 ]] || ! grep -q 'The timestamp service is not available' "$err" || [[ "$attempt" -ge "$attempts" ]]; then
     exit "$code"
   fi
   echo "codesign-retry: timestamp service unavailable (attempt ${attempt}/${attempts}); retrying in ${wait_seconds}s" >&2
-  sleep "$wait_seconds"
+  run_child sleep "$wait_seconds"
   attempt=$((attempt + 1))
   wait_seconds=$((wait_seconds * 2))
 done

@@ -1,9 +1,13 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-type RunResult = { status: number; stdout: string; stderr: string }
+type RunResult = { status: number; stdout: string; stderr: string; timedOut?: boolean }
 type Notary = {
   isTransientNotaryError: (text: string) => boolean
+  isTransientTimestampError: (text: string) => boolean
   notarizeFile: (options: {
     file: string
     profile: string
@@ -17,7 +21,16 @@ type Notary = {
   }) => Promise<{ id: string; status: string }>
   runCommand: (command: string, args: string[], timeoutMs: number) => RunResult
   staple: (path: string, options: StepOptions) => Promise<void>
-  codesignWithTimestamp: (identity: string, path: string, options: StepOptions) => Promise<void>
+  codesignWithTimestamp: (
+    identity: string,
+    path: string,
+    options: Partial<StepOptions> & {
+      now?: () => number
+      attempts?: number
+      waitSeconds?: number
+      maxSeconds?: number
+    }
+  ) => Promise<void>
 }
 type StepOptions = {
   run: (args: string[]) => RunResult
@@ -27,8 +40,14 @@ type StepOptions = {
 
 const require = createRequire(import.meta.url)
 // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: mac-notary.cjs exports these functions.
-const { codesignWithTimestamp, isTransientNotaryError, notarizeFile, runCommand, staple } =
-  require('./mac-notary.cjs') as Notary
+const {
+  codesignWithTimestamp,
+  isTransientNotaryError,
+  isTransientTimestampError,
+  notarizeFile,
+  runCommand,
+  staple
+} = require('./mac-notary.cjs') as Notary
 
 // What notarytool printed when the 2026-12-07 trial pack died mid-poll.
 const TLS_ERROR =
@@ -253,5 +272,114 @@ describe('fork notarization polling', () => {
         ...quiet
       })
     ).rejects.toThrow(/codesign a.dmg failed \(attempt 1\): a.dmg: errSecInternalComponent/)
+  })
+
+  it('does not treat a bare timeout as a timestamp outage', () => {
+    expect(isTransientTimestampError('The timestamp service is not available.')).toBe(true)
+    expect(isTransientTimestampError('timestamp server unavailable')).toBe(true)
+    expect(isTransientTimestampError('codesign timed out after 900s')).toBe(false)
+    expect(isTransientTimestampError('operation timed out')).toBe(false)
+  })
+
+  it('never retries a codesign that was killed at its time limit', async () => {
+    let calls = 0
+    await expect(
+      codesignWithTimestamp('HASH', 'a.dmg', {
+        run: () => {
+          calls += 1
+          return { status: -1, timedOut: true, stdout: '', stderr: 'codesign timed out after 900s' }
+        },
+        ...quiet
+      })
+    ).rejects.toThrow(/codesign a.dmg failed \(attempt 1\): codesign timed out after 900s/)
+    // Even when the killed call had already printed the timestamp error.
+    await expect(
+      codesignWithTimestamp('HASH', 'a.dmg', {
+        run: () => {
+          calls += 1
+          return {
+            status: -1,
+            timedOut: true,
+            stdout: '',
+            stderr: 'The timestamp service is not available.'
+          }
+        },
+        ...quiet
+      })
+    ).rejects.toThrow(/attempt 1/)
+    expect(calls).toBe(2)
+  })
+
+  it('stops retrying the timestamp server after its attempt and time bounds', async () => {
+    const outage = () => fail('a.dmg: The timestamp service is not available.')
+    let calls = 0
+    await expect(
+      codesignWithTimestamp('HASH', 'a.dmg', {
+        run: () => {
+          calls += 1
+          return outage()
+        },
+        attempts: 3,
+        ...quiet
+      })
+    ).rejects.toThrow(/attempt 3/)
+    expect(calls).toBe(3)
+
+    let clock = 0
+    calls = 0
+    await expect(
+      codesignWithTimestamp('HASH', 'a.dmg', {
+        run: () => {
+          calls += 1
+          clock += 20 * 60 * 1000
+          return outage()
+        },
+        now: () => clock,
+        attempts: 10,
+        waitSeconds: 30,
+        maxSeconds: 40 * 60,
+        ...quiet
+      })
+    ).rejects.toThrow(/attempt 2/)
+    expect(calls).toBe(2)
+  })
+
+  it('signs through the real codesign, not the retrying wrapper on PATH', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'orca-codesign-layers-'))
+    try {
+      const log = join(dir, 'calls')
+      const script = (name: string, body: string): string => {
+        const file = join(dir, name)
+        writeFileSync(file, `#!/bin/bash\necho ${name} >>"${log}"\n${body}\n`, { mode: 0o755 })
+        return file
+      }
+      // The wrapper stand-in is what a PATH lookup of "codesign" would hit.
+      mkdirSync(join(dir, 'path'))
+      writeFileSync(
+        join(dir, 'path', 'codesign'),
+        `#!/bin/bash\necho wrapper >>"${log}"\nexit 0\n`,
+        { mode: 0o755 }
+      )
+      const real = script('real', 'echo "The timestamp service is not available." >&2; exit 1')
+      const env = { ...process.env }
+      process.env.PATH = `${join(dir, 'path')}:${process.env.PATH}`
+      process.env.ORCA_REAL_CODESIGN = real
+      try {
+        await expect(
+          codesignWithTimestamp('HASH', 'a.dmg', { attempts: 3, waitSeconds: 0, ...quiet })
+        ).rejects.toThrow(/attempt 3/)
+      } finally {
+        process.env.PATH = env.PATH
+        if (env.ORCA_REAL_CODESIGN === undefined) {
+          delete process.env.ORCA_REAL_CODESIGN
+        } else {
+          process.env.ORCA_REAL_CODESIGN = env.ORCA_REAL_CODESIGN
+        }
+      }
+      // Three attempts by this module, none through the wrapper: one retry layer.
+      expect(readFileSync(log, 'utf8').trim().split('\n')).toEqual(['real', 'real', 'real'])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

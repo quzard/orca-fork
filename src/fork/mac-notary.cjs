@@ -14,9 +14,11 @@ const { basename, join } = require('node:path')
 // "timed out" also covers a call this module killed at its own time limit.
 const TRANSIENT_NOTARY_ERROR =
   /NSURLErrorDomain|kCFErrorDomainCFNetwork|HTTPError\(statusCode: nil|statusCode: (?:408|429|5\d\d)\b|timed out|network connection was lost|appears to be offline|ECONNRESET|ETIMEDOUT/i
-// codesign --timestamp needs Apple's timestamp server; these are its outage messages.
+// codesign --timestamp needs Apple's timestamp server; these are its outage messages. A bare
+// "timed out" is not one: it is also what runCommand reports after killing a hung codesign, and a
+// call killed at its limit must fail, not start over.
 const TRANSIENT_TIMESTAMP_ERROR =
-  /timestamp service is not available|timestamp.*(?:timed out|unavailable)|timed out/i
+  /timestamp service is not available|timestamp.*(?:timed out|unavailable)/i
 
 function isTransientNotaryError(text) {
   return TRANSIENT_NOTARY_ERROR.test(text ?? '')
@@ -51,6 +53,7 @@ function runCommand(command, args, timeoutMs) {
   ) {
     return {
       status: -1,
+      timedOut: true,
       stdout: result.stdout ?? '',
       stderr: `${command} timed out after ${Math.round(timeoutMs / 1000)}s`
     }
@@ -62,10 +65,20 @@ function runCommand(command, args, timeoutMs) {
   }
 }
 
+/**
+ * The real codesign, never the PATH lookup: Developer ID packs put fork/scripts/codesign-retry
+ * first on PATH, and that wrapper retries timestamp outages too. Calling it from here would stack
+ * this module's retry on top of the wrapper's (4 x 4 attempts); this module is the one retry
+ * layer for the dmg signature. ORCA_REAL_CODESIGN is the wrapper's override as well.
+ */
+function realCodesign() {
+  return process.env.ORCA_REAL_CODESIGN || '/usr/bin/codesign'
+}
+
 /** Default runner: args[0] picks the per-call limit (notarytool subcommand, stapler, codesign). */
 function xcrun(args) {
   if (args[0] === 'codesign') {
-    return runCommand('codesign', args.slice(1), CALL_TIMEOUT_MS.codesign)
+    return runCommand(realCodesign(), args.slice(1), CALL_TIMEOUT_MS.codesign)
   }
   const kind = args[0] === 'notarytool' ? args[1] : args[0]
   return runCommand('xcrun', args, CALL_TIMEOUT_MS[kind] ?? 5 * MINUTE)
@@ -273,19 +286,37 @@ async function staple(
   }
 }
 
-/** codesign --timestamp, retried while Apple's timestamp server is unavailable. */
+/**
+ * codesign --timestamp, retried while Apple's timestamp server is unavailable: at most `attempts`
+ * tries and `maxSeconds` in all. A call killed at its time limit is never retried.
+ */
 async function codesignWithTimestamp(
   identity,
   path,
-  { run = xcrun, sleep = sleepSeconds, log = console.log, attempts = 4, waitSeconds = 30 } = {}
+  {
+    run = xcrun,
+    sleep = sleepSeconds,
+    log = console.log,
+    now = () => Date.now(),
+    attempts = 4,
+    waitSeconds = 30,
+    maxSeconds = 40 * 60
+  } = {}
 ) {
+  const start = now()
   for (let attempt = 1; ; attempt++) {
     const signed = run(['codesign', '--force', '--sign', identity, '--timestamp', path])
     if (signed.status === 0) {
       return
     }
     const detail = firstLine(signed.stderr || signed.stdout)
-    if (!isTransientTimestampError(signed.stderr + signed.stdout) || attempt >= attempts) {
+    const outOfTime = (now() - start) / 1000 + waitSeconds > maxSeconds
+    if (
+      signed.timedOut ||
+      !isTransientTimestampError(signed.stderr + signed.stdout) ||
+      attempt >= attempts ||
+      outOfTime
+    ) {
       throw new Error(`codesign ${path} failed (attempt ${attempt}): ${detail}`)
     }
     log(`[mac-notary] codesign attempt ${attempt} could not get a timestamp, retrying: ${detail}`)

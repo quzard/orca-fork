@@ -19,7 +19,6 @@ import { WorktreeStatusMenuItems } from '../../workspace-status/presentation/Wor
 import { WorktreeWslHostStartMenuItem } from '../../workspace-card/host/WorktreeWslHostStartMenuItem'
 import { WorktreeContextMenuOverlays } from './WorktreeContextMenuOverlays'
 import { WorktreeNotificationMuteMenuItem } from './WorktreeNotificationMuteMenuItem'
-import { WslMovedWorkspaceUseHereMenuItem } from '@/components/wsl-move/WslMovedUseHereMenuItem'
 import { WslMoveFolderWorkspaceMenuItem } from '@/components/wsl-move/WslMoveProjectMenuItem'
 import { WorktreeContextMenuDeleteItems } from './WorktreeContextMenuDeleteItems'
 import {
@@ -209,8 +208,11 @@ export function WorktreeContextMenuPopup({
               {folderWorkspaceId ? (
                 <WslMoveFolderWorkspaceMenuItem folderWorkspaceId={folderWorkspaceId} />
               ) : null}
+<<<<<<< HEAD
               <WslMovedWorkspaceUseHereMenuItem worktree={worktree} />
               {renderSidebarContextMenu(worktree)}
+=======
+>>>>>>> 7b81f68ab89eb3a057544ab25b1002b0ba42e014
             </>
           )}
           {isMultiContext && hasAnyContextLineage ? (

@@ -31,7 +31,8 @@ function normalizeWorkspaceBotOwner(value: unknown): WorkspaceBotOwner | undefin
   ) {
     return undefined
   }
-  return { installationId, botId, how }
+  const released = 'released' in value && value.released === true ? { released: true as const } : {}
+  return { installationId, botId, how, ...released }
 }
 export function normalizeFolderWorkspaceName(
   name: string | null | undefined,

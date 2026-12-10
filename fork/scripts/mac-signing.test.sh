@@ -131,8 +131,11 @@ echo $$ >"$FAKE_PIDFILE"
 exec sleep 120
 EOF
 chmod +x "$BASE/bin/fake-hanging-codesign"
+# Started through python so the child keeps the default SIGINT handling: bash makes an
+# asynchronous ( &) command ignore SIGINT when job control is off.
 start_hanging() {
   rm -f "$BASE/pid"
+  set -- python3 -c 'import os, signal, sys; signal.signal(signal.SIGINT, signal.SIG_DFL); os.execvp(sys.argv[1], sys.argv[1:])' "$@"
   env ORCA_REAL_CODESIGN="$BASE/bin/fake-hanging-codesign" FAKE_PIDFILE="$BASE/pid" "$@" &
   WRAPPER_PID=$!
   for _ in $(seq 1 50); do [[ -s "$BASE/pid" ]] && break; sleep 0.1; done
@@ -151,10 +154,25 @@ kill -KILL "$WRAPPER_PID"
 reap "$WRAPPER_PID"
 wait_gone "$CHILD_PID" || { fail 'SIGKILL of the wrapper left the real codesign running'; kill -KILL "$CHILD_PID" 2>/dev/null || true; }
 
-start_hanging bash "$ROOT/fork/scripts/codesign-retry/codesign" app
-kill -TERM "$WRAPPER_PID"
-reap "$WRAPPER_PID"
-wait_gone "$CHILD_PID" || { fail 'SIGTERM of the wrapper left the real codesign running'; kill -KILL "$CHILD_PID" 2>/dev/null || true; }
+# Signals exit the conventional 128 + signal number, and take the real codesign along.
+for pair in TERM:143 INT:130 HUP:129; do
+  sig="${pair%%:*}"
+  start_hanging bash "$ROOT/fork/scripts/codesign-retry/codesign" app
+  kill -"$sig" "$WRAPPER_PID"
+  code=0
+  wait "$WRAPPER_PID" || code=$?
+  expect_eq "SIG$sig exit code" "$code" "${pair#*:}"
+  wait_gone "$CHILD_PID" || { fail "SIG$sig of the wrapper left the real codesign running"; kill -KILL "$CHILD_PID" 2>/dev/null || true; }
+done
+
+# The time budget: no retry starts when its wait would pass ORCA_CODESIGN_TIMESTAMP_MAX_SECONDS.
+rm -f "$BASE/count"
+if env ORCA_REAL_CODESIGN="$BASE/bin/fake-codesign" ORCA_CODESIGN_TIMESTAMP_WAIT_SECONDS=5 \
+  ORCA_CODESIGN_TIMESTAMP_MAX_SECONDS=4 FAKE_COUNT="$BASE/count" FAKE_TIMESTAMP_FAILURES=9 \
+  bash "$ROOT/fork/scripts/codesign-retry/codesign" app >/dev/null 2>&1; then
+  fail 'an outage past the time budget must fail'
+fi
+expect_eq 'no retry past the time budget' "$(cat "$BASE/count")" 1
 
 # mac-auto-update.sh stops the whole build process group (stop_build_group).
 start_hanging perl -e 'setpgrp(0,0) or die $!; exec @ARGV or die $!' bash "$ROOT/fork/scripts/codesign-retry/codesign" app

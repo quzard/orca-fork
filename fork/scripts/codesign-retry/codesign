@@ -16,6 +16,10 @@ set -uo pipefail
 real="${ORCA_REAL_CODESIGN:-/usr/bin/codesign}"
 attempts="${ORCA_CODESIGN_TIMESTAMP_ATTEMPTS:-4}"
 wait_seconds="${ORCA_CODESIGN_TIMESTAMP_WAIT_SECONDS:-30}"
+# No retry starts once its wait would pass this many seconds since the first attempt. Each real
+# codesign is still capped by the 900s watchdog (mac-auto-update.sh), so the worst case is this
+# budget plus one call; timestamp refusals come back in seconds, so in practice it is the waits.
+max_seconds="${ORCA_CODESIGN_TIMESTAMP_MAX_SECONDS:-600}"
 err="$(mktemp "${TMPDIR:-/tmp}/orca-codesign.XXXXXX")"
 child=0
 watcher=0
@@ -27,7 +31,10 @@ stop_child() {
   child=0
 }
 trap 'stop_child; rm -f "$err"' EXIT
-trap 'stop_child; exit 143' TERM INT HUP
+# 128 + signal: HUP 129, INT 130, TERM 143.
+trap 'stop_child; exit 129' HUP
+trap 'stop_child; exit 130' INT
+trap 'stop_child; exit 143' TERM
 
 # Runs a command as a child that dies with this script even on SIGKILL.
 run_child() {
@@ -49,7 +56,8 @@ while true; do
   run_child "$real" "$@" 2>"$err"
   code=$?
   cat "$err" >&2
-  if [[ "$code" -eq 0 || "$code" -gt 128 ]] || ! grep -q 'The timestamp service is not available' "$err" || [[ "$attempt" -ge "$attempts" ]]; then
+  if [[ "$code" -eq 0 || "$code" -gt 128 ]] || ! grep -q 'The timestamp service is not available' "$err" || [[ "$attempt" -ge "$attempts" ]] ||
+    [[ $((SECONDS + wait_seconds)) -gt "$max_seconds" ]]; then
     exit "$code"
   fi
   echo "codesign-retry: timestamp service unavailable (attempt ${attempt}/${attempts}); retrying in ${wait_seconds}s" >&2

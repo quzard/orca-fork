@@ -75,10 +75,17 @@ function realCodesign() {
   return process.env.ORCA_REAL_CODESIGN || '/usr/bin/codesign'
 }
 
-/** Default runner: args[0] picks the per-call limit (notarytool subcommand, stapler, codesign). */
-function xcrun(args) {
+/**
+ * Default runner: args[0] picks the per-call limit (notarytool subcommand, stapler, codesign).
+ * options.timeoutMs lowers that limit for one call (the dmg codesign retry budget).
+ */
+function xcrun(args, { timeoutMs } = {}) {
   if (args[0] === 'codesign') {
-    return runCommand(realCodesign(), args.slice(1), CALL_TIMEOUT_MS.codesign)
+    return runCommand(
+      realCodesign(),
+      args.slice(1),
+      Math.min(timeoutMs ?? Infinity, CALL_TIMEOUT_MS.codesign)
+    )
   }
   const kind = args[0] === 'notarytool' ? args[1] : args[0]
   return runCommand('xcrun', args, CALL_TIMEOUT_MS[kind] ?? 5 * MINUTE)
@@ -288,7 +295,14 @@ async function staple(
 
 /**
  * codesign --timestamp, retried while Apple's timestamp server is unavailable: at most `attempts`
- * tries and `maxSeconds` in all. A call killed at its time limit is never retried.
+ * tries, and the whole sequence (calls and waits) ends within `maxSeconds` of its start. Each call
+ * gets only the time left in that budget (never more than the 15-minute per-call limit), so a slow
+ * call cannot push the total past it: 20 minutes by default. A call killed at its time limit is
+ * never retried.
+ *
+ * The codesign watchdog (mac-auto-update.sh) times each real codesign on its own and kills the build
+ * when one passes 900s, so no single call here outlives it. The notary deadline (6 hours) starts
+ * after this signature and is far longer.
  */
 async function codesignWithTimestamp(
   identity,
@@ -300,17 +314,19 @@ async function codesignWithTimestamp(
     now = () => Date.now(),
     attempts = 4,
     waitSeconds = 30,
-    maxSeconds = 40 * 60
+    maxSeconds = 20 * 60
   } = {}
 ) {
-  const start = now()
-  for (let attempt = 1; ; attempt++) {
-    const signed = run(['codesign', '--force', '--sign', identity, '--timestamp', path])
+  const deadline = now() + maxSeconds * 1000
+  for (let attempt = 1; now() < deadline; attempt++) {
+    const signed = run(['codesign', '--force', '--sign', identity, '--timestamp', path], {
+      timeoutMs: Math.max(1, deadline - now())
+    })
     if (signed.status === 0) {
       return
     }
     const detail = firstLine(signed.stderr || signed.stdout)
-    const outOfTime = (now() - start) / 1000 + waitSeconds > maxSeconds
+    const outOfTime = now() + waitSeconds * 1000 >= deadline
     if (
       signed.timedOut ||
       !isTransientTimestampError(signed.stderr + signed.stdout) ||
@@ -322,6 +338,7 @@ async function codesignWithTimestamp(
     log(`[mac-notary] codesign attempt ${attempt} could not get a timestamp, retrying: ${detail}`)
     await sleep(waitSeconds)
   }
+  throw new Error(`codesign ${path} failed: no time left in the ${maxSeconds}s retry budget`)
 }
 
 /**

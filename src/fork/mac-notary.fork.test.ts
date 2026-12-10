@@ -33,7 +33,7 @@ type Notary = {
   ) => Promise<void>
 }
 type StepOptions = {
-  run: (args: string[]) => RunResult
+  run: (args: string[], options?: { timeoutMs?: number }) => RunResult
   sleep: (seconds: number) => Promise<void>
   log: (line: string) => void
 }
@@ -342,6 +342,31 @@ describe('fork notarization polling', () => {
       })
     ).rejects.toThrow(/attempt 2/)
     expect(calls).toBe(2)
+  })
+
+  it('gives each codesign only the time left in its budget', async () => {
+    let clock = 0
+    const limits: number[] = []
+    await expect(
+      codesignWithTimestamp('HASH', 'a.dmg', {
+        run: (_args, options) => {
+          limits.push(options?.timeoutMs ?? -1)
+          clock += 7 * 60 * 1000
+          return fail('a.dmg: The timestamp service is not available.')
+        },
+        now: () => clock,
+        sleep: async (seconds) => {
+          clock += seconds * 1000
+        },
+        log: () => {},
+        attempts: 10,
+        waitSeconds: 60,
+        maxSeconds: 20 * 60
+      })
+    ).rejects.toThrow(/attempt 3/)
+    // 20 minutes in all: 20, 12 then 4 minutes left for the three calls, and no fourth.
+    expect(limits).toEqual([20 * 60 * 1000, 12 * 60 * 1000, 4 * 60 * 1000])
+    expect(clock).toBeLessThanOrEqual(23 * 60 * 1000)
   })
 
   it('signs through the real codesign, not the retrying wrapper on PATH', async () => {

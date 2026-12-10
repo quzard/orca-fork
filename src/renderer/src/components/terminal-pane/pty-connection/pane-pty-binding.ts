@@ -94,6 +94,7 @@ export function createPanePtyBinding(session: ConnectPanePtySession): PanePtyBin
       session.agentCompletionCoordinator.startProcessTracking()
       // Why: the hidden-delivery gate must follow every pane visibility flip.
       session.syncHiddenRendererPtyDelivery()
+      session.predictiveEcho?.onVisibilityChange(session.deps.isVisibleRef.current)
       if (!session.deps.isVisibleRef.current) {
         session.pendingVisibleRemoteViewportClaim = false
       }
@@ -143,6 +144,7 @@ export function createPanePtyBinding(session: ConnectPanePtySession): PanePtyBin
       }, SHIFT_ENTER_RECONFIRM_IDLE_MS)
     },
     markShortcutTerminalInputSent() {
+      session.predictiveEcho?.onBoundaryInput()
       session.markInteractiveRedrawInput()
     },
     reconcileIfSessionMissing: session.reconcileIfSessionMissing,
@@ -283,6 +285,7 @@ export function createPanePtyBinding(session: ConnectPanePtySession): PanePtyBin
       session.visibleForegroundSampleSettled = false
       session.paneForegroundAgentTracker.dispose()
       session.agentCompletionCoordinator.dispose()
+      session.predictiveEcho?.dispose()
     }
   }
 }

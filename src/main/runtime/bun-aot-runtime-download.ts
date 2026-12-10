@@ -3,6 +3,7 @@ import { createWriteStream } from 'node:fs'
 import { chmod, mkdir, rename, rm } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import process from 'node:process'
+import { FORK_UPSTREAM_RELEASE_BLOCKED, isForkBuild } from '../../shared/fork-hooks/update-feed'
 import {
   getReleaseRepoForChannel,
   getVersionChannel,
@@ -19,6 +20,10 @@ export function bunAotRuntimeDownloadUrl(
   if (override) {
     return override
   }
+  // fork: registered builds never build an upstream release URL; the download below refuses an empty one.
+  if (isForkBuild()) {
+    return ''
+  }
   const channel = getVersionChannel(appVersion)
   const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
   const normalizedVersion = normalizeTagToVersion(appVersion)
@@ -34,6 +39,9 @@ export async function downloadAndVerifyBunAotBinary(options: {
   onVerifying: (downloadedBytes: number, totalBytes: number | null) => void
 }): Promise<{ downloadedBytes: number; totalBytes: number }> {
   const { url, installPath, signal, onProgress, onVerifying } = options
+  if (url === '') {
+    throw new Error(FORK_UPSTREAM_RELEASE_BLOCKED)
+  }
   const tmpPath = `${installPath}.download.tmp`
 
   await mkdir(dirname(installPath), { recursive: true })

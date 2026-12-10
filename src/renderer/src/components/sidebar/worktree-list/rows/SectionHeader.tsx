@@ -408,6 +408,7 @@ export function renderWorktreeSectionHeaderRow(
                   repo={row.repo}
                   label={label}
                   pinHost={isSingleHostProjectHeader(row)}
+                  hostLocalized={row.hostId !== undefined}
                   onCreateForRepo={ctx.projectActions.onCreateForRepo}
                 />
               ) : null}

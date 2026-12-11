@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-type RunResult = { status: number; stdout: string; stderr: string; timedOut?: boolean }
+type RunResult = {
+  status: number | null
+  stdout: string
+  stderr: string
+  timedOut?: boolean
+  signal?: string
+}
 type Notary = {
   isTransientNotaryError: (text: string) => boolean
   isTransientTimestampError: (text: string) => boolean
@@ -237,8 +243,24 @@ describe('fork notarization polling', () => {
     const result = runCommand('sleep', ['30'], 300)
     expect(Date.now() - started).toBeLessThan(10_000)
     expect(result.status).toBe(-1)
+    expect(result.timedOut).toBe(true)
     expect(result.stderr).toBe('sleep timed out after 0s')
     expect(isTransientNotaryError(result.stderr)).toBe(true)
+  })
+
+  it('flags only a call it killed itself as timed out, and reports any other signal', () => {
+    const done = runCommand('true', [], 5000)
+    expect(done.status).toBe(0)
+    expect(done.timedOut).toBeUndefined()
+    expect(done.signal).toBeUndefined()
+    const failed = runCommand('false', [], 5000)
+    expect(failed.status).toBe(1)
+    expect(failed.timedOut).toBeUndefined()
+    expect(failed.signal).toBeUndefined()
+    const terminated = runCommand('bash', ['-c', 'kill -TERM $$'], 5000)
+    expect(terminated.status).toBeNull()
+    expect(terminated.signal).toBe('SIGTERM')
+    expect(terminated.timedOut).toBeUndefined()
   })
 
   it('retries stapling until the ticket is available, and codesign while the timestamp server is down', async () => {
@@ -308,6 +330,144 @@ describe('fork notarization polling', () => {
       })
     ).rejects.toThrow(/attempt 1/)
     expect(calls).toBe(2)
+  })
+
+  it('never retries a codesign that any signal ended', async () => {
+    let calls = 0
+    for (const signal of ['SIGTERM', 'SIGABRT', 'SIGSEGV', 'SIGKILL']) {
+      await expect(
+        codesignWithTimestamp('HASH', 'a.dmg', {
+          run: () => {
+            calls += 1
+            return {
+              status: null,
+              signal,
+              stdout: '',
+              stderr: 'a.dmg: The timestamp service is not available.'
+            }
+          },
+          ...quiet
+        })
+      ).rejects.toThrow(
+        `codesign a.dmg failed (attempt 1): a.dmg: The timestamp service is not available. (killed by ${signal})`
+      )
+    }
+    expect(calls).toBe(4)
+  })
+
+  it('does not retry a real codesign that a signal ended, but retries one that exited', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'orca-codesign-signal-'))
+    const saved = process.env.ORCA_REAL_CODESIGN
+    try {
+      const count = join(dir, 'count')
+      const fake = (name: string, tail: string): string => {
+        const file = join(dir, name)
+        writeFileSync(
+          file,
+          `#!/bin/bash\necho x >>"${count}"\necho "The timestamp service is not available." >&2\n${tail}\n`,
+          { mode: 0o755 }
+        )
+        return file
+      }
+      const calls = (): number => {
+        try {
+          return readFileSync(count, 'utf8').trim().split('\n').length
+        } catch {
+          return 0
+        }
+      }
+      const attemptsMade = async (tail: string): Promise<number> => {
+        rmSync(count, { force: true })
+        process.env.ORCA_REAL_CODESIGN = fake('codesign', tail)
+        await expect(
+          codesignWithTimestamp('HASH', 'a.dmg', { attempts: 3, waitSeconds: 0, ...quiet })
+        ).rejects.toThrow(/failed \(attempt \d\)/)
+        return calls()
+      }
+      // The same outage message, four ways to end: only an exit code is retried.
+      expect(await attemptsMade('exit 1')).toBe(3)
+      expect(await attemptsMade('kill -TERM $$')).toBe(1)
+      expect(await attemptsMade('kill -HUP $$')).toBe(1)
+      expect(await attemptsMade('kill -ABRT $$')).toBe(1)
+    } finally {
+      if (saved === undefined) {
+        delete process.env.ORCA_REAL_CODESIGN
+      } else {
+        process.env.ORCA_REAL_CODESIGN = saved
+      }
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('kills a real codesign at the time left in the budget and never starts it again', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'orca-codesign-budget-'))
+    const saved = process.env.ORCA_REAL_CODESIGN
+    try {
+      const count = join(dir, 'count')
+      const fake = join(dir, 'codesign')
+      // Prints the outage text on stdout (runCommand keeps it for a killed call), then hangs.
+      writeFileSync(
+        fake,
+        `#!/bin/bash\necho x >>"${count}"\necho "The timestamp service is not available."\nexec sleep 60\n`,
+        { mode: 0o755 }
+      )
+      process.env.ORCA_REAL_CODESIGN = fake
+      const started = Date.now()
+      // The 15-minute per-call limit would let this call hang; the 1-second budget must end it.
+      await expect(
+        codesignWithTimestamp('HASH', 'a.dmg', {
+          attempts: 4,
+          waitSeconds: 0,
+          maxSeconds: 1,
+          ...quiet
+        })
+      ).rejects.toThrow(/codesign a.dmg failed \(attempt 1\): .* timed out after 1s/)
+      expect(Date.now() - started).toBeLessThan(15_000)
+      expect(readFileSync(count, 'utf8').trim().split('\n')).toHaveLength(1)
+    } finally {
+      if (saved === undefined) {
+        delete process.env.ORCA_REAL_CODESIGN
+      } else {
+        process.env.ORCA_REAL_CODESIGN = saved
+      }
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('retries only while the next wait ends before the budget does', async () => {
+    const outage = (): RunResult => fail('a.dmg: The timestamp service is not available.')
+    const run = (spent: number) => {
+      let clock = 0
+      let calls = 0
+      const result = codesignWithTimestamp('HASH', 'a.dmg', {
+        run: () => {
+          calls += 1
+          clock += spent
+          return outage()
+        },
+        now: () => clock,
+        sleep: async (seconds) => {
+          clock += seconds * 1000
+        },
+        log: () => {},
+        attempts: 2,
+        waitSeconds: 10,
+        maxSeconds: 100
+      })
+      return { result, calls: () => calls }
+    }
+    // The first call ends 10s before the deadline: its wait would end exactly at it, so no retry.
+    const exact = run(90_000)
+    await expect(exact.result).rejects.toThrow(/attempt 1/)
+    expect(exact.calls()).toBe(1)
+    // One millisecond earlier the wait still ends inside the budget: retried.
+    const inside = run(89_999)
+    await expect(inside.result).rejects.toThrow(/attempt 2/)
+    expect(inside.calls()).toBe(2)
+    // A first call that uses the whole budget ends the sequence the same way.
+    const spent = run(100_000)
+    await expect(spent.result).rejects.toThrow(/attempt 1/)
+    expect(spent.calls()).toBe(1)
   })
 
   it('stops retrying the timestamp server after its attempt and time bounds', async () => {

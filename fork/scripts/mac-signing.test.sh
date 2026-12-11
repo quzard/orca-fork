@@ -108,21 +108,25 @@ fi
 expect_eq 'other errors are not retried' "$(cat "$BASE/count")" 1
 grep -q errSecInternalComponent "$BASE/shim.err" || fail 'codesign stderr must pass through'
 
-# A codesign killed by a signal is never repeated, even when it had already printed the timestamp error.
+# A codesign killed by a signal is never repeated, even when it had already printed the timestamp
+# error. The wrapper exits 128 + the signal number, so a plain exit code above 128 is not retried either.
 cat >"$BASE/bin/fake-killed-codesign" <<'EOF'
 #!/bin/bash
 n="$(cat "$FAKE_COUNT" 2>/dev/null || echo 0)"
 echo $((n + 1)) >"$FAKE_COUNT"
 echo "The timestamp service is not available." >&2
-kill -KILL $$
+kill -"$FAKE_SIGNAL" $$
 EOF
 chmod +x "$BASE/bin/fake-killed-codesign"
-rm -f "$BASE/count"
-if env ORCA_REAL_CODESIGN="$BASE/bin/fake-killed-codesign" ORCA_CODESIGN_TIMESTAMP_WAIT_SECONDS=0 FAKE_COUNT="$BASE/count" \
-  bash "$ROOT/fork/scripts/codesign-retry/codesign" app 2>/dev/null; then
-  fail 'a killed codesign must fail'
-fi
-expect_eq 'a killed codesign is not retried' "$(cat "$BASE/count")" 1
+for pair in KILL:137 TERM:143 HUP:129; do
+  sig="${pair%%:*}"
+  rm -f "$BASE/count"
+  code=0
+  env ORCA_REAL_CODESIGN="$BASE/bin/fake-killed-codesign" ORCA_CODESIGN_TIMESTAMP_WAIT_SECONDS=0 \
+    FAKE_COUNT="$BASE/count" FAKE_SIGNAL="$sig" bash "$ROOT/fork/scripts/codesign-retry/codesign" app 2>/dev/null || code=$?
+  expect_eq "a codesign killed by SIG$sig is not retried" "$(cat "$BASE/count")" 1
+  expect_eq "a codesign killed by SIG$sig exits 128 + signal" "$code" "${pair#*:}"
+done
 
 # No orphans: the real codesign must die with the wrapper however the wrapper is stopped.
 cat >"$BASE/bin/fake-hanging-codesign" <<'EOF'

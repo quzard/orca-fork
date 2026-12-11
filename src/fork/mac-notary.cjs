@@ -39,7 +39,10 @@ const CALL_TIMEOUT_MS = {
   codesign: 15 * MINUTE
 }
 
-/** Runs a command with a hard time limit (SIGKILL); a killed call reports "timed out". */
+/**
+ * Runs a command with a hard time limit (SIGKILL); a killed call reports "timed out" and sets
+ * timedOut. A child that a signal ended some other way reports that signal in 'signal'.
+ */
 function runCommand(command, args, timeoutMs) {
   const result = spawnSync(command, args, {
     encoding: 'utf8',
@@ -60,6 +63,8 @@ function runCommand(command, args, timeoutMs) {
   }
   return {
     status: result.error ? -1 : result.status,
+    // Any other signal (SIGTERM, SIGABRT, a crash): status is null and nothing was waited out.
+    ...(result.signal ? { signal: result.signal } : {}),
     stdout: result.stdout ?? '',
     stderr: result.stderr ?? String(result.error ?? '')
   }
@@ -298,7 +303,8 @@ async function staple(
  * tries, and the whole sequence (calls and waits) ends within `maxSeconds` of its start. Each call
  * gets only the time left in that budget (never more than the 15-minute per-call limit), so a slow
  * call cannot push the total past it: 20 minutes by default. A call killed at its time limit is
- * never retried.
+ * never retried, and neither is one that any signal ended (the watchdog's kill, SIGTERM, a crash):
+ * a signal is no timestamp refusal, whatever the call printed before it died.
  *
  * The codesign watchdog (mac-auto-update.sh) times each real codesign on its own and kills the build
  * when one passes 900s, so no single call here outlives it. The notary deadline (6 hours) starts
@@ -325,10 +331,13 @@ async function codesignWithTimestamp(
     if (signed.status === 0) {
       return
     }
-    const detail = firstLine(signed.stderr || signed.stdout)
+    const detail =
+      firstLine(signed.stderr || signed.stdout) +
+      (signed.signal ? ` (killed by ${signed.signal})` : '')
     const outOfTime = now() + waitSeconds * 1000 >= deadline
     if (
       signed.timedOut ||
+      signed.signal ||
       !isTransientTimestampError(signed.stderr + signed.stdout) ||
       attempt >= attempts ||
       outOfTime

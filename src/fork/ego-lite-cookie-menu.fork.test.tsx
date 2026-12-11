@@ -179,6 +179,9 @@ function appStoreStub(): unknown {
   const state = {
     detectedBrowsers: [],
     detectedBrowsersLoaded: true,
+    activeOrcaProfileId: null,
+    orcaProfileAuthStatus: null,
+    orcaProfiles: [],
     fetchDetectedBrowsers: vi.fn(),
     importCookiesFromBrowser: vi.fn(),
     importCookiesToProfile: vi.fn()

@@ -14,7 +14,10 @@ import {
   registerEgoLiteCookieBrowser
 } from './ego-lite-cookie-browser'
 
-const { runProcessMock } = vi.hoisted(() => ({ runProcessMock: vi.fn() }))
+const { runProcessMock, dpapiUnprotectMock } = vi.hoisted(() => ({
+  runProcessMock: vi.fn(),
+  dpapiUnprotectMock: vi.fn()
+}))
 
 vi.mock('electron', () => ({
   BrowserWindow: { fromWebContents: vi.fn() },
@@ -23,6 +26,11 @@ vi.mock('electron', () => ({
 }))
 
 vi.mock('@orca/process-host', () => ({ runProcess: runProcessMock }))
+
+// Upstream unwraps DPAPI through the native windows-security addon, not a PowerShell process.
+vi.mock('../main/windows-dpapi/current-user-unprotect', () => ({
+  unprotectWindowsDpapiCurrentUser: dpapiUnprotectMock
+}))
 
 function slashPath(pathValue: string): string {
   return pathValue.replaceAll('\\', '/')
@@ -440,7 +448,7 @@ describe('Ego Lite Windows cookie key', () => {
 
   beforeEach(() => {
     vi.resetModules()
-    runProcessMock.mockReset()
+    dpapiUnprotectMock.mockReset()
     Object.defineProperty(process, 'platform', { value: 'win32' })
     process.env.LOCALAPPDATA = localAppData
   })
@@ -487,10 +495,9 @@ describe('Ego Lite Windows cookie key', () => {
       }
     })
 
-    runProcessMock.mockImplementation((invocation: { input?: string }) => {
-      const key = invocation.input === egoPayload.toString('base64') ? egoKey : chromeKey
-      return { code: 0, timedOut: false, stdout: `${key.toString('base64')}\n`, stderr: '' }
-    })
+    dpapiUnprotectMock.mockImplementation(async (blobBase64: string) =>
+      blobBase64 === egoPayload.toString('base64') ? egoKey : chromeKey
+    )
 
     const { registerEgoLiteCookieDetection: register } =
       await import('./main/ego-lite-cookie-detection')
@@ -520,7 +527,9 @@ describe('Ego Lite Windows cookie key', () => {
       key: chromeKey,
       mode: 'aes-256-gcm'
     })
-    expect(runProcessMock).toHaveBeenCalledTimes(2)
+    expect(dpapiUnprotectMock).toHaveBeenCalledTimes(2)
+    expect(dpapiUnprotectMock).toHaveBeenNthCalledWith(1, egoPayload.toString('base64'))
+    expect(dpapiUnprotectMock).toHaveBeenNthCalledWith(2, chromePayload.toString('base64'))
   })
 
   it('returns null for Ego Lite when the browser was not registered', async () => {
@@ -533,7 +542,7 @@ describe('Ego Lite Windows cookie key', () => {
         family: EGO_LITE_BROWSER_FAMILY
       })
     ).toBeNull()
-    expect(runProcessMock).not.toHaveBeenCalled()
+    expect(dpapiUnprotectMock).not.toHaveBeenCalled()
   })
 })
 

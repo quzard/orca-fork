@@ -161,7 +161,11 @@ export const worktreeSymlinksModuleMock = (): {
 
 export const hooksModuleMock = () => ({
   getEffectiveHooks: getEffectiveHooksMock,
+  getEffectiveHooksAsync: async (...args: unknown[]) =>
+    (getEffectiveHooksMock as (...a: unknown[]) => unknown)(...args),
   loadHooks: loadHooksMock,
+  loadHooksAsync: async (...args: unknown[]) =>
+    (loadHooksMock as (...a: unknown[]) => unknown)(...args),
   parseOrcaYaml: parseOrcaYamlMock,
   runHook: runHookMock,
   hasHooksFile: hasHooksFileMock

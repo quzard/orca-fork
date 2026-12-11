@@ -5,13 +5,13 @@ import type { WorktreeLineage } from '../../shared/worktree/lineage-types'
 import type { Worktree } from '../../shared/worktree/types'
 import { cloneDefaultWorkspaceStatuses } from '../../shared/workspace/status/workspace-statuses'
 import { NO_ACTIVITY_STAMPS } from '../../renderer/src/store/slices/worktrees/session/workspace-activity-stamps'
-import { mockStore } from '../../renderer/src/components/sidebar/worktree-list/listing/worktree-list-lineage-card-test-harness'
+import { mockStore } from './lineage-card-test-harness'
 import {
   makeFolderWorkspacePathStatusMockState,
   makeFolderWorkspacePathStatusState,
   makeRepo,
   makeWorktree
-} from '../../renderer/src/components/sidebar/worktree-list/listing/worktree-list-lineage-card-test-fixtures'
+} from './lineage-card-test-fixtures'
 
 function makeLineage(worktree: Worktree, parent: Worktree): WorktreeLineage {
   return {

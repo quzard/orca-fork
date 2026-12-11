@@ -19,7 +19,7 @@ import {
   loadWorktreeList,
   mockStore,
   renderWorktreeListMarkup
-} from '../../renderer/src/components/sidebar/worktree-list/listing/worktree-list-lineage-card-test-harness'
+} from './lineage-card-test-harness'
 import { setLineageFixtureState } from './lineage-fixture-state'
 import { buildHostDirectoryRowPlan } from './host-directory-rows'
 import { installHostDirectoryRowPlan } from './install-row-plan'
@@ -67,6 +67,11 @@ vi.mock(
   '../../renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenu',
   () => createWorktreeContextMenuModuleMock()
 )
+// Upstream's mapped-drive store calls useSyncExternalStore without a server snapshot, which
+// react-dom/server rejects; no row here sits on an offline WSL bridge.
+vi.mock('@/components/wsl-move/use-wsl-bridge-offline-distro', () => ({
+  useWslBridgeOfflineDistro: () => null
+}))
 vi.mock('@/components/ui/tooltip', () => createTooltipModuleMock())
 vi.mock('@/components/ui/dropdown-menu', () => createDropdownMenuModuleMock())
 

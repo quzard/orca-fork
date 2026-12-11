@@ -107,10 +107,15 @@ docs/**
 !docs/agents-md-refs/
 !docs/agents-md-refs/**
 !docs/mobile-terminal-shortcut-bar.md
+<<<<<<< HEAD
 !docs/fork/
 !docs/fork/**
 /fork/scripts/verify/internal-ref-patterns.local
 /fork/scripts/verify/signing-identifier-patterns.local
+=======
+!docs/connectors/
+!docs/connectors/**
+>>>>>>> d82de8d2ac58ce8d3442931db2a7e30a4a8d5c02
 
 .stably/*
 !.stably/docs/

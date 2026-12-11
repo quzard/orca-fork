@@ -21,6 +21,7 @@ import * as linuxPackageRecovery from './linux-package/linux-package-update-reco
 import { preExtractDownloadedAppImageUpdate } from '../cli/appimage/appimage-copy-pre-extraction'
 import { bindForkBackgroundUpdates } from '../../fork/main/updater-background-wiring'
 import type { ForkUpdateAdapter } from '../../fork/main/updater-background-wiring'
+import { prestageBunAotRuntimeForUpdate } from '../runtime/bun-aot-runtime-lifecycle'
 
 const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 const AUTO_UPDATE_RETRY_INTERVAL_MS = 60 * 60 * 1000
@@ -300,6 +301,7 @@ function registerUpstreamAutoUpdaterHandlers({
     void preExtractDownloadedAppImageUpdate(info.downloadedFile, (filePath) =>
       linuxPackageRecovery.isInUpdaterPendingCache(filePath)
     )
+    void prestageBunAotRuntimeForUpdate(info.version)
     const linuxPackageStatus = resolveLinuxPackageDownloadedStatus(info)
     if (linuxPackageStatus) {
       sendStatus(linuxPackageStatus)

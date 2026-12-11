@@ -111,6 +111,8 @@ docs/**
 !docs/fork/**
 /fork/scripts/verify/internal-ref-patterns.local
 /fork/scripts/verify/signing-identifier-patterns.local
+!docs/connectors/
+!docs/connectors/**
 
 .stably/*
 !.stably/docs/

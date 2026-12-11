@@ -151,6 +151,10 @@ export class BunAotRuntimeManager {
     }
     const installPath = bunAotRuntimeInstallPath(this.userDataPath, this.appVersion)
     const exists = await fileExists(installPath)
+    // fork: a failed install keeps its error until the next install, cancel or remove; polling must not erase it.
+    if (!exists && this.current.state === 'error') {
+      return this.current
+    }
     return this.publish({
       state: exists ? 'ready' : 'not-installed',
       binaryPath: exists ? installPath : null,

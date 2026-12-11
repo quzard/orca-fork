@@ -5,6 +5,7 @@
       "otherHosts": "Other configured hosts"
     },
     "settings": {
+      "bunAotRuntimeBlocked": "This fork build does not download the Bun AOT runtime from upstream, so it cannot be enabled here.",
       "confirmRemove": "Confirm",
       "removeProjects": "Remove {{value0}}",
       "selectAllProjects": "Select all projects",

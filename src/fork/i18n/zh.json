@@ -5,6 +5,7 @@
       "otherHosts": "其他已配置主机"
     },
     "settings": {
+      "bunAotRuntimeBlocked": "此 fork 构建不会从上游下载 Bun AOT 运行时，所以无法在这里启用。",
       "confirmRemove": "确认",
       "removeProjects": "移除 {{value0}}",
       "selectAllProjects": "选择所有项目",

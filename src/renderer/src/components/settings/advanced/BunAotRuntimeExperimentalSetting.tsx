@@ -13,6 +13,7 @@ import {
 } from '../../ui/dialog'
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
+import { bunAotRuntimeErrorText } from '../../../../../fork/settings/bun-aot-runtime-error'
 import { useAppStore } from '../../../store/index'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
@@ -291,7 +292,7 @@ export function BunAotRuntimeExperimentalSetting({
 
               {status.state === 'error' && status.error ? (
                 <div className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                  {status.error}
+                  {bunAotRuntimeErrorText(status.error)}
                 </div>
               ) : null}
             </div>

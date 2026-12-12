@@ -12,6 +12,11 @@ vi.mock('electron', () => ({
   net: { fetch: netFetch, request: netRequest }
 }))
 
+// Upstream reads go through the main HTTP client; route it to the same spy.
+vi.mock('../main/network/http-client', () => ({
+  getMainHttpClient: () => ({ fetch: netFetch })
+}))
+
 vi.mock('../main/updater/releases/updater-release-api-token', () => ({
   resolveReleaseApiToken,
   rejectReleaseApiToken: () => undefined
@@ -23,6 +28,7 @@ vi.mock('../main/git/command-runner/hosted-cli/gh-rate-limit-breaker', () => ({
 }))
 
 import { AgentStateRulesLiveUpdater } from '../main/runtime/agent-state-rules/agent-state-rules-live-update'
+import { fetchOrcadReleasePublishedAtMs } from '../main/orcad/updates/orcad-release-age-policy'
 import { resolveOrcadReleaseTarget } from '../main/orcad/updates/orcad-release-source'
 import { fetchChangelog } from '../main/updater/releases/updater-changelog'
 import { fetchNudge } from '../main/updater/nudges/nudge-campaign'
@@ -105,6 +111,9 @@ describe('fork builds never read upstream releases or orca.dev', () => {
         resolveOrcadReleaseTarget({ arch: 'x64', fetcher: orcadFetcher })
       ).resolves.toEqual({ available: false, reason: 'not-published' })
       expect(orcadFetcher).not.toHaveBeenCalled()
+      const policyFetch = vi.fn()
+      await expect(fetchOrcadReleasePublishedAtMs('v1.4.229', policyFetch)).resolves.toBeNull()
+      expect(policyFetch).not.toHaveBeenCalled()
       expect(await agentRulesFetches()).not.toHaveBeenCalled()
       expect(netFetch).not.toHaveBeenCalled()
       expect(netRequest).not.toHaveBeenCalled()

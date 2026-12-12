@@ -1,4 +1,5 @@
 import { isPerfPrereleaseAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
+import { isForkBuild } from '../../../shared/fork-hooks/update-feed'
 import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel'
 import {
   compareVersions,
@@ -34,6 +35,10 @@ async function fetchGithubJson(
   fetchFn: OrcadUpdatePolicyFetch,
   signal?: AbortSignal
 ): Promise<unknown> {
+  // fork: fork builds never read the upstream release list.
+  if (isForkBuild()) {
+    return null
+  }
   try {
     const base = resolveOrcadReleaseBaseUrl().fixtureOrigin ?? 'https://api.github.com'
     const timeout = AbortSignal.timeout(RELEASE_AGE_FETCH_TIMEOUT_MS)

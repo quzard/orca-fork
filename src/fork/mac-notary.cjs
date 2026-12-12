@@ -342,9 +342,7 @@ async function codesignWithTimestamp(
       attempt >= attempts ||
       outOfTime
     ) {
-      throw new Error(
-        `codesign ${path} failed (attempt ${attempt})` + (detail ? `: ${detail}` : '')
-      )
+      throw new Error(`codesign ${path} failed (attempt ${attempt})${detail ? `: ${detail}` : ''}`)
     }
     log(`[mac-notary] codesign attempt ${attempt} could not get a timestamp, retrying: ${detail}`)
     await sleep(waitSeconds)

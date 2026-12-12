@@ -12,6 +12,7 @@ import {
   orcadTemplateCommonFilenames,
   orcadTemplateTargetFilenames
 } from '../shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
+import { isOrcadNativeBinaryArtifact } from '../shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts'
 import {
   COMPAT_SERVER_TARGETS,
   ORCAD_TEMPLATE_TARGETS,
@@ -24,7 +25,37 @@ async function write(path, contents) {
   return createHash('sha256').update(contents).digest('hex')
 }
 
+// The packaged-template check reads the headers of every native binary, so a native file is the
+// smallest executable header for its platform and arch.
+function nativeBinaryStub(target) {
+  const [platform, arch] = target.split('-')
+  if (platform === 'darwin') {
+    const header = Buffer.alloc(32)
+    header.writeUInt32LE(0xfeedfacf, 0)
+    header.writeUInt32LE(arch === 'arm64' ? 0x0100000c : 0x01000007, 4)
+    header.writeUInt32LE(2, 12)
+    return header
+  }
+  if (platform === 'win32') {
+    const header = Buffer.alloc(0x80)
+    header.write('MZ', 0, 'latin1')
+    header.writeUInt32LE(0x40, 0x3c)
+    header.write('PE\0\0', 0x40, 'latin1')
+    header.writeUInt16LE(arch === 'arm64' ? 0xaa64 : 0x8664, 0x44)
+    header.writeUInt16LE(0x0002, 0x56)
+    return header
+  }
+  const header = Buffer.alloc(64)
+  header.set([0x7f, 0x45, 0x4c, 0x46, 2, 1], 0)
+  header.writeUInt16LE(2, 16)
+  header.writeUInt16LE(arch === 'arm64' ? 183 : 62, 18)
+  return header
+}
+
 function targetFileContents(target, filename) {
+  if (isOrcadNativeBinaryArtifact(filename)) {
+    return nativeBinaryStub(target)
+  }
   if (filename === ORCAD_SERVER_TARGET_FILENAME) {
     return `${target}\n`
   }

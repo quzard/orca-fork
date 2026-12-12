@@ -355,6 +355,73 @@ describe('fork notarization polling', () => {
     expect(calls).toBe(4)
   })
 
+  it('reports an outside SIGKILL as killed by that signal, not as a timeout', async () => {
+    const killed = runCommand('bash', ['-c', 'kill -KILL $$'], 5000)
+    expect(killed.status).toBeNull()
+    expect(killed.signal).toBe('SIGKILL')
+    expect(killed.timedOut).toBeUndefined()
+    expect(killed.stderr).toBe('')
+
+    const dir = mkdtempSync(join(tmpdir(), 'orca-codesign-kill-'))
+    const saved = process.env.ORCA_REAL_CODESIGN
+    try {
+      const fake = join(dir, 'codesign')
+      process.env.ORCA_REAL_CODESIGN = fake
+      // Killed from outside before printing anything: the message names the signal, no double space.
+      writeFileSync(fake, '#!/bin/bash\nkill -KILL $$\n', { mode: 0o755 })
+      await expect(codesignWithTimestamp('HASH', 'a.dmg', { ...quiet })).rejects.toThrow(
+        /^codesign a\.dmg failed \(attempt 1\): \(killed by SIGKILL\)$/
+      )
+      // Killed from outside after printing the outage text: still not retried, and not a timeout.
+      writeFileSync(
+        fake,
+        '#!/bin/bash\necho "The timestamp service is not available." >&2\nkill -KILL $$\n',
+        { mode: 0o755 }
+      )
+      await expect(
+        codesignWithTimestamp('HASH', 'a.dmg', { attempts: 3, waitSeconds: 0, ...quiet })
+      ).rejects.toThrow(
+        /^codesign a\.dmg failed \(attempt 1\): The timestamp service is not available\. \(killed by SIGKILL\)$/
+      )
+    } finally {
+      if (saved === undefined) {
+        delete process.env.ORCA_REAL_CODESIGN
+      } else {
+        process.env.ORCA_REAL_CODESIGN = saved
+      }
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('leaves no double or trailing space when a failed codesign printed nothing', async () => {
+    await expect(
+      codesignWithTimestamp('HASH', 'a.dmg', {
+        run: () => ({ status: null, signal: 'SIGTERM', stdout: '', stderr: '' }),
+        ...quiet
+      })
+    ).rejects.toThrow(/^codesign a\.dmg failed \(attempt 1\): \(killed by SIGTERM\)$/)
+    await expect(
+      codesignWithTimestamp('HASH', 'a.dmg', {
+        run: () => ({ status: 1, stdout: '', stderr: '  \n' }),
+        ...quiet
+      })
+    ).rejects.toThrow(/^codesign a\.dmg failed \(attempt 1\)$/)
+  })
+
+  it('reports its own time limit as a timeout, with the seconds it allowed', async () => {
+    const result = runCommand('sleep', ['30'], 300)
+    expect(result.timedOut).toBe(true)
+    expect(result.signal).toBeUndefined()
+    await expect(
+      codesignWithTimestamp('HASH', 'a.dmg', {
+        run: () => runCommand('sleep', ['30'], 1200),
+        attempts: 3,
+        waitSeconds: 0,
+        ...quiet
+      })
+    ).rejects.toThrow(/^codesign a\.dmg failed \(attempt 1\): sleep timed out after 1s$/)
+  })
+
   it('does not retry a real codesign that a signal ended, but retries one that exited', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'orca-codesign-signal-'))
     const saved = process.env.ORCA_REAL_CODESIGN
@@ -388,7 +455,8 @@ describe('fork notarization polling', () => {
       expect(await attemptsMade('exit 1')).toBe(3)
       expect(await attemptsMade('kill -TERM $$')).toBe(1)
       expect(await attemptsMade('kill -HUP $$')).toBe(1)
-      expect(await attemptsMade('kill -ABRT $$')).toBe(1)
+      // SIGUSR1 ends the process without the crash report SIGABRT would write on macOS.
+      expect(await attemptsMade('kill -USR1 $$')).toBe(1)
     } finally {
       if (saved === undefined) {
         delete process.env.ORCA_REAL_CODESIGN

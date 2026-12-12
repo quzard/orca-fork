@@ -40,8 +40,9 @@ const CALL_TIMEOUT_MS = {
 }
 
 /**
- * Runs a command with a hard time limit (SIGKILL); a killed call reports "timed out" and sets
- * timedOut. A child that a signal ended some other way reports that signal in 'signal'.
+ * Runs a command with a hard time limit (SIGKILL); a call killed at that limit reports
+ * "timed out" and sets timedOut. A child that a signal ended some other way, an outside SIGKILL
+ * included, reports that signal in 'signal'.
  */
 function runCommand(command, args, timeoutMs) {
   const result = spawnSync(command, args, {
@@ -50,10 +51,8 @@ function runCommand(command, args, timeoutMs) {
     timeout: timeoutMs,
     killSignal: 'SIGKILL'
   })
-  if (
-    result.error?.code === 'ETIMEDOUT' ||
-    (result.signal === 'SIGKILL' && result.status === null)
-  ) {
+  // Only spawnSync's own timeout sets ETIMEDOUT; a SIGKILL from anywhere else is not a timeout.
+  if (result.error?.code === 'ETIMEDOUT') {
     return {
       status: -1,
       timedOut: true,
@@ -63,7 +62,7 @@ function runCommand(command, args, timeoutMs) {
   }
   return {
     status: result.error ? -1 : result.status,
-    // Any other signal (SIGTERM, SIGABRT, a crash): status is null and nothing was waited out.
+    // Any other signal (SIGTERM, SIGKILL, a crash): status is null and nothing was waited out.
     ...(result.signal ? { signal: result.signal } : {}),
     stdout: result.stdout ?? '',
     stderr: result.stderr ?? String(result.error ?? '')
@@ -331,9 +330,10 @@ async function codesignWithTimestamp(
     if (signed.status === 0) {
       return
     }
-    const detail =
-      firstLine(signed.stderr || signed.stdout) +
-      (signed.signal ? ` (killed by ${signed.signal})` : '')
+    const output = firstLine(signed.stderr || signed.stdout)
+    const detail = [output, signed.signal ? `(killed by ${signed.signal})` : '']
+      .filter(Boolean)
+      .join(' ')
     const outOfTime = now() + waitSeconds * 1000 >= deadline
     if (
       signed.timedOut ||
@@ -342,7 +342,9 @@ async function codesignWithTimestamp(
       attempt >= attempts ||
       outOfTime
     ) {
-      throw new Error(`codesign ${path} failed (attempt ${attempt}): ${detail}`)
+      throw new Error(
+        `codesign ${path} failed (attempt ${attempt})` + (detail ? `: ${detail}` : '')
+      )
     }
     log(`[mac-notary] codesign attempt ${attempt} could not get a timestamp, retrying: ${detail}`)
     await sleep(waitSeconds)

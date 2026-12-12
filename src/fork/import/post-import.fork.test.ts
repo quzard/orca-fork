@@ -81,18 +81,18 @@ describe('imported worktree path', () => {
     resetImportedWorktreePathForTests()
   })
 
-  it('keeps the scan path until a resolver is registered', () => {
-    expect(stampImportedWorktreePath({ path: '/srv/wt/project/.git', status: 'imported' })).toEqual(
-      {
-        path: '/srv/wt/project/.git',
-        status: 'imported'
-      }
-    )
+  it('keeps the scan path until a resolver is registered', async () => {
+    expect(
+      await stampImportedWorktreePath({ path: '/srv/wt/project/.git', status: 'imported' })
+    ).toEqual({
+      path: '/srv/wt/project/.git',
+      status: 'imported'
+    })
   })
 
-  it('stores the resolved toplevel and drops it when it is the repo checkout', () => {
-    registerImportedWorktreePath((repoPath) => repoPath.replace(/\/\.git$/, ''))
-    const stamped = stampImportedWorktreePath({
+  it('stores the resolved toplevel and drops it when it is the repo checkout', async () => {
+    registerImportedWorktreePath(async (repoPath) => repoPath.replace(/\/\.git$/, ''))
+    const stamped = await stampImportedWorktreePath({
       path: '/srv/wt/project/.git',
       projectId: 'project',
       status: 'imported'

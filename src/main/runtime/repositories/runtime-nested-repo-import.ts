@@ -235,7 +235,7 @@ export class RuntimeNestedRepoImport {
     const rootGroup = groupResolver.getRootGroup()
     return {
       ...(rootGroup && importedCount + alreadyKnownCount > 0 ? { group: rootGroup } : {}),
-      projects: results.map((project) => stampImportedWorktreePath(project)),
+      projects: await Promise.all(results.map((project) => stampImportedWorktreePath(project))),
       importedCount,
       alreadyKnownCount,
       failedCount

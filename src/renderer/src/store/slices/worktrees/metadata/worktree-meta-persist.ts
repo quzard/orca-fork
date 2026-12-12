@@ -22,15 +22,16 @@ import { encodePushTargetClearForRuntimeRpc } from './hosted-review-link-update-
 import { encodeSidebarFieldClears } from '../../../../../../shared/fork-hooks/sidebar-field-clear'
 import { assertSidebarFieldsApplied } from '../../../../../../fork/sidebar/sidebar-fields-applied'
 
-type PendingDisplayNameWrite = {
+type PendingWorktreeMetaWrite = {
   worktreeId: string
   executionHostId?: ExecutionHostId
 }
 
-const pendingDisplayNameWrites = new Set<PendingDisplayNameWrite>()
+const pendingDisplayNameWrites = new Set<PendingWorktreeMetaWrite>()
+const pendingManualOrderWrites = new Set<PendingWorktreeMetaWrite>()
 
-function pendingDisplayNameWriteMatches(
-  write: PendingDisplayNameWrite,
+function pendingWorktreeMetaWriteMatches(
+  write: PendingWorktreeMetaWrite,
   worktreeId: string,
   executionHostId?: ExecutionHostId
 ): boolean {
@@ -42,6 +43,31 @@ function pendingDisplayNameWriteMatches(
   )
 }
 
+function hasPendingWorktreeMetaWrite(
+  writes: ReadonlySet<PendingWorktreeMetaWrite>,
+  worktreeId: string,
+  executionHostId?: ExecutionHostId
+): boolean {
+  for (const write of writes) {
+    if (pendingWorktreeMetaWriteMatches(write, worktreeId, executionHostId)) {
+      return true
+    }
+  }
+  return false
+}
+
+function trackPendingWorktreeMetaWrite(
+  writes: Set<PendingWorktreeMetaWrite>,
+  operation: Promise<void>,
+  write: PendingWorktreeMetaWrite
+): void {
+  writes.add(write)
+  void operation.then(
+    () => writes.delete(write),
+    () => writes.delete(write)
+  )
+}
+
 export function hasPendingDisplayNamePersistence(): boolean {
   return pendingDisplayNameWrites.size > 0
 }
@@ -50,12 +76,18 @@ export function isDisplayNamePersistencePending(
   worktreeId: string,
   executionHostId?: ExecutionHostId
 ): boolean {
-  for (const write of pendingDisplayNameWrites) {
-    if (pendingDisplayNameWriteMatches(write, worktreeId, executionHostId)) {
-      return true
-    }
-  }
-  return false
+  return hasPendingWorktreeMetaWrite(pendingDisplayNameWrites, worktreeId, executionHostId)
+}
+
+export function hasPendingManualOrderPersistence(): boolean {
+  return pendingManualOrderWrites.size > 0
+}
+
+export function isManualOrderPersistencePending(
+  worktreeId: string,
+  executionHostId?: ExecutionHostId
+): boolean {
+  return hasPendingWorktreeMetaWrite(pendingManualOrderWrites, worktreeId, executionHostId)
 }
 
 export function persistWorktreeMeta(
@@ -72,18 +104,18 @@ export function persistWorktreeMeta(
     executionHostId,
     identityKey
   )
-  if (!('displayName' in updates)) {
-    return operation
+  if ('displayName' in updates) {
+    trackPendingWorktreeMetaWrite(pendingDisplayNameWrites, operation, {
+      worktreeId,
+      executionHostId
+    })
   }
-  const write: PendingDisplayNameWrite = {
-    worktreeId,
-    executionHostId
+  if ('manualOrder' in updates) {
+    trackPendingWorktreeMetaWrite(pendingManualOrderWrites, operation, {
+      worktreeId,
+      executionHostId
+    })
   }
-  pendingDisplayNameWrites.add(write)
-  void operation.then(
-    () => pendingDisplayNameWrites.delete(write),
-    () => pendingDisplayNameWrites.delete(write)
-  )
   return operation
 }
 

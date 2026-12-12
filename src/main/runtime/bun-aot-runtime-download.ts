@@ -10,6 +10,7 @@ import {
   MAIN_RELEASE_REPO,
   normalizeTagToVersion
 } from '../../shared/updater/release-channel'
+import { mainSessionFetch } from '../network/main-session-fetch'
 
 export type BunAotDownloadErrorCode =
   | 'aborted'
@@ -123,7 +124,7 @@ export async function downloadAndVerifyBunAotBinary(options: {
   try {
     let response: Response
     try {
-      response = await fetch(url, { signal, redirect: 'follow' })
+      response = await mainSessionFetch(url, { signal, redirect: 'follow' })
     } catch (error: unknown) {
       throwIfAborted(signal)
       throw new BunAotDownloadError(
@@ -231,7 +232,7 @@ async function fetchRequiredSha256(url: string, signal: AbortSignal): Promise<st
   throwIfAborted(signal)
   let res: Response
   try {
-    res = await fetch(url, { signal, redirect: 'follow' })
+    res = await mainSessionFetch(url, { signal, redirect: 'follow' })
   } catch (error: unknown) {
     throwIfAborted(signal)
     throw new BunAotDownloadError(

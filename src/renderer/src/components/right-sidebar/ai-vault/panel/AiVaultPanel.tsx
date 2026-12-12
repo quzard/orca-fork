@@ -1,6 +1,6 @@
 /* oxlint-disable max-lines -- fork: hook call only */
 import { useMemo, useRef } from 'react'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { useAppStore } from '@/store/index'
 import { useAllWorktrees } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
@@ -93,8 +93,7 @@ export default function AiVaultPanel({
       worktreesByRepo: selectWorktreesByRepo(state)
     }))
   )
-  const settings = useAppStore((s) => s.settings)
-  const agentCmdOverrides = settings?.agentCmdOverrides
+  const agentCmdOverrides = resumeTargetState.settings?.agentCmdOverrides
   const paneActions = useAiVaultOriginalPaneActions()
   const searchInputRef = useRef<HTMLInputElement>(null)
   const listKeyboardRef = useRef<AiVaultSessionListKeyboard>(null)
@@ -184,11 +183,16 @@ export default function AiVaultPanel({
     submitted: querySubmitted
   })
   const { searching, searchHits } = search
+<<<<<<< HEAD
   const { listMode, stale, sessions, resolverSessions } = useAiVaultPanelSearchSessions(
     search,
     history
   )
   const hostMenu = useForkVaultHostMenu(hostScopeOptions, history, executionHostScope, workspace)
+=======
+  const { listMode, stale, sessions, titleFallback, resolverSessions } =
+    useAiVaultPanelSearchSessions(search, history)
+>>>>>>> 15c002baf79c04daa462b12528b8b4e8e698e546
   const requestedScanKey = aiVaultLocalScanKey({
     scopePaths,
     scopeOnly: scope !== 'all',
@@ -254,6 +258,7 @@ export default function AiVaultPanel({
     hideEmptySessions,
     alwaysHideEmptySessions,
     searchHits,
+    titleFallback,
     // A group room's member rows list once, in the group's home.
     roomRows: useAiVaultGroupRoomRows()
   })

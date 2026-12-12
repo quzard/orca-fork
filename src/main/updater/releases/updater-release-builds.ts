@@ -1,5 +1,8 @@
+<<<<<<< HEAD
 import { net } from 'electron'
 import { FORK_UPSTREAM_RELEASE_BLOCKED, isForkBuild } from '../../../shared/fork-hooks/update-feed'
+=======
+>>>>>>> 15c002baf79c04daa462b12528b8b4e8e698e546
 import {
   findInstallerAssetName,
   getReleaseRepoForChannel,
@@ -11,6 +14,7 @@ import {
   type ReleaseChannel
 } from '../../../shared/updater/release-channel'
 import { parseRetryAfterHeaderMs } from '../../../shared/network/retry-after-header'
+import { getMainHttpClient } from '../../network/http-client'
 import {
   getGhRateLimitBlockedUntilMs,
   recordGhPrimaryRateLimit
@@ -43,7 +47,7 @@ function fetchReleases(
   if (token) {
     headers.Authorization = `Bearer ${token}`
   }
-  return net.fetch(getReleasesApiUrl(repo, page), {
+  return getMainHttpClient().fetch(getReleasesApiUrl(repo, page), {
     headers,
     signal: budget
       ? AbortSignal.any([AbortSignal.timeout(FETCH_TIMEOUT_MS), budget])
@@ -151,7 +155,7 @@ function parseReleaseEntry(
   if (
     requiredAsset
       ? !assetNames.includes(requiredAsset)
-      : !hasInstallableArtifactForPlatform(platform, assetNames, arch)
+      : !hasInstallableArtifactForPlatform(platform, assetNames, arch, channel)
   ) {
     return null
   }

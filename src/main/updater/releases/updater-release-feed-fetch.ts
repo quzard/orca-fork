@@ -1,5 +1,9 @@
+<<<<<<< HEAD
 import { net } from 'electron'
 import { isForkBuild } from '../../../shared/fork-hooks/update-feed'
+=======
+import { getMainHttpClient } from '../../network/http-client'
+>>>>>>> 15c002baf79c04daa462b12528b8b4e8e698e546
 import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
 import { compareVersions, isValidVersion } from './updater-fallback'
 import { raceWithAbort, type DatedReleaseTag } from './updater-release-delay'
@@ -63,7 +67,7 @@ async function fetchReleaseFeedOnce(deadline: AbortSignal): Promise<DatedRelease
   }
   try {
     // Headers wait on the total deadline only; the stall timer starts with the body.
-    const res = await net.fetch(ATOM_FEED_URL, {
+    const res = await getMainHttpClient().fetch(ATOM_FEED_URL, {
       signal: AbortSignal.any([stalled.signal, deadline])
     })
     if (!res.ok || !res.body) {

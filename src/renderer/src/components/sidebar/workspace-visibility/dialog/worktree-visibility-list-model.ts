@@ -13,6 +13,10 @@ import {
 } from '../../../../../../shared/worktree/visibility/visibility-sources'
 import { resolveConfiguredWorktreeBasePaths } from '../../../../../../shared/worktree/paths/configured-worktree-base-path'
 import {
+  includesComposedSearchText,
+  toComposedSearchQuery
+} from '../../../../../../shared/quick-open/quick-open-path-search'
+import {
   getRuntimePathBasename,
   relativePathInsideRoot
 } from '../../../../../../shared/file-access/cross-platform-path'
@@ -184,14 +188,20 @@ export function buildWorktreeVisibilityListItems({
   query: string
   frozenOrder: readonly string[] | null
 }): WorktreeVisibilityListItem[] {
-  const needle = query.trim().toLowerCase()
+  const searchQuery = toComposedSearchQuery(query.trim())
   const bySource = new Map<string, DetectedWorktree[]>()
   for (const worktree of hidden) {
     if (
+<<<<<<< HEAD
       needle &&
       !worktree.displayName.toLowerCase().includes(needle) &&
       !worktree.path.toLowerCase().includes(needle) &&
       !hiddenWorktreeMatchesExtra(worktree, needle)
+=======
+      searchQuery.lower &&
+      !includesComposedSearchText(worktree.displayName.toLowerCase(), searchQuery) &&
+      !includesComposedSearchText(worktree.path.toLowerCase(), searchQuery)
+>>>>>>> 15c002baf79c04daa462b12528b8b4e8e698e546
     ) {
       continue
     }
@@ -207,7 +217,7 @@ export function buildWorktreeVisibilityListItems({
   for (const source of orderSources(model.sources, frozenOrder)) {
     const group = bySource.get(source.key) ?? []
     // While searching, a source without matches is noise.
-    if (needle && group.length === 0) {
+    if (searchQuery.lower && group.length === 0) {
       continue
     }
     items.push({ kind: 'source', key: `source:${source.key}`, source })

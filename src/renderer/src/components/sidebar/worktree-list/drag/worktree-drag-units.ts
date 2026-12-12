@@ -135,9 +135,11 @@ export function getWorktreeDragUnitGroups(
     } else {
       const fallbackKey = hostScopedDragGroupKey(row.sectionKey || ALL_GROUP_KEY, hostHeaderKey)
       // fork: a header-less section is its own group, as in getWorktreeDragGroups.
-      const ownSection =
-        !!row.sectionKey && row.sectionKey !== ALL_GROUP_KEY && fallbackKey !== current?.key
-      if (!current || ownSection || (!current.fromHeader && current.key !== fallbackKey)) {
+      if (
+        !current ||
+        (!!row.sectionKey && row.sectionKey !== ALL_GROUP_KEY && fallbackKey !== current.key) ||
+        (!current.fromHeader && current.key !== fallbackKey)
+      ) {
         current = {
           key: fallbackKey,
           units: [],

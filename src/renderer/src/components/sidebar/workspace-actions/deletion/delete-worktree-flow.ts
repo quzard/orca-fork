@@ -2,7 +2,6 @@ import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-reco
 import { useAppStore } from '@/store/index'
 import { getIndexedAllWorktrees } from '@/store/slices/worktrees/listing/worktree-catalog-index'
 import { getWorktreeOnHostFromState } from '@/store/workspaces/selection/worktree-on-host-selector'
-import { toWorktreeRemovalTarget } from '../../../../../../shared/worktree/removal/removal'
 import { findRepoForHost } from '@/store/repos/repo-host-identity'
 import {
   showNoDeletableWorkspacesToast,
@@ -22,7 +21,6 @@ import {
   type WorktreeDeleteOptions
 } from './worktree-delete-request'
 import { runWorktreeDeletesInParallel } from './worktree-delete-execution'
-import { runWorktreeDeleteWithToast } from './run-worktree-delete-with-toast'
 import { collectRemovalUnsavedFiles } from '@/components/editor/save/flush/removal-unsaved-editor-files'
 import { skipConfirmHardDeletes } from '../../../../../../shared/fork-hooks/workspace-folder-delete'
 
@@ -100,10 +98,11 @@ export function runWorktreeDelete(worktreeId: string, options: WorktreeDeleteOpt
     (state.settings?.skipDeleteWorktreeConfirm ?? false) &&
     collectRemovalUnsavedFiles(useAppStore.getState, [target]).length === 0
   if (skipConfirm && !hasLineageChildren) {
-    if (skipConfirmHardDeletes([target]).length === 0) {
+    const hardDeletes = skipConfirmHardDeletes([target])
+    if (hardDeletes.length === 0) {
       return
     }
-    void runWorktreeDeleteWithToast(toWorktreeRemovalTarget(target), target.displayName)
+    void runWorktreeDeletesInParallel(hardDeletes)
     return
   }
   state.openModal('delete-worktree', {

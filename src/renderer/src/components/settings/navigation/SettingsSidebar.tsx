@@ -36,6 +36,7 @@ import {
 import type { SettingsProjectTreeNode } from './settings-project-tree'
 import type { SettingsProjectHostSelection } from './settings-project-list'
 import { renderSettingsProjectBulkHeader } from '../../../../../shared/fork-hooks/sidebar-chrome'
+import { appStoreActions } from '@/store/actions'
 
 type NavSection = {
   id: string
@@ -100,7 +101,7 @@ export function SettingsSidebar({
 }: SettingsSidebarProps): React.JSX.Element {
   const t = useTranslate()
   const searchQuery = useAppStore((state) => state.settingsSearchInputQuery)
-  const setSearchQuery = useAppStore((state) => state.setSettingsSearchQuery)
+  const setSearchQuery = appStoreActions.setSettingsSearchQuery
   const navScrollRef = useRef<HTMLDivElement>(null)
   const listboxId = useId()
   // Ranking follows the deferred query so a large catalog never blocks typing.

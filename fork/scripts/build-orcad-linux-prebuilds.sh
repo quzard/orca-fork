@@ -150,6 +150,13 @@ if [ "$FLOOR_TOOLS" = 1 ]; then
   if [ "$missing_tool" = true ]; then
     dnf --disablerepo='epel*' install -y git procps-ng unzip which xz
   fi
+  # The glibc 2.28 slots ship native/orca-terminal-host, so they need cargo. Same as the
+  # "Install Rust toolchain for glibc 2.28 terminal host" step in node-server-tests.yml.
+  if ! command -v cargo >/dev/null 2>&1; then
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+    export PATH="$HOME/.cargo/bin:$PATH"
+  fi
+  rustup target add "$(uname -m)-unknown-linux-musl" || true
 fi
 export PATH="$(dirname "$COMPAT_NODE"):$PATH"
 node config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs --slot="$ORCAD_SLOT"

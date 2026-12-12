@@ -183,6 +183,37 @@ describe('fork packaging', () => {
     execFileSync('bash', ['-n', resolve('fork/scripts/build-orcad-linux-prebuilds.sh')])
   })
 
+  it('provisions cargo in the glibc 2.28 containers for the terminal host', async () => {
+    const script = readFileSync(resolve('fork/scripts/build-orcad-linux-prebuilds.sh'), 'utf8')
+    const workflow = readFileSync(resolve('.github/workflows/node-server-tests.yml'), 'utf8')
+    const rustup =
+      "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable"
+    expect(workflow).toContain('Install Rust toolchain for glibc 2.28 terminal host')
+    expect(workflow).toContain(rustup)
+    // Only inside the FLOOR_TOOLS=1 block (the glibc 2.28 slots), only when cargo is missing.
+    const floorBlock = script.slice(
+      script.indexOf('if [ "$FLOOR_TOOLS" = 1 ]; then'),
+      script.indexOf('export PATH="$(dirname "$COMPAT_NODE"):$PATH"')
+    )
+    expect(floorBlock).toContain(`if ! command -v cargo >/dev/null 2>&1; then\n    ${rustup}`)
+    expect(floorBlock).toContain('export PATH="$HOME/.cargo/bin:$PATH"')
+    expect(floorBlock).toContain('rustup target add "$(uname -m)-unknown-linux-musl" || true')
+    expect(script.split(rustup)).toHaveLength(2)
+    expect(script).toContain('run_slot linux-x64-glibc linux/amd64 "$IMAGE_LINUX_X64_GLIBC" 1 0')
+    expect(script).toContain(
+      'run_slot linux-arm64-glibc linux/arm64 "$IMAGE_LINUX_ARM64_GLIBC" 1 0'
+    )
+    expect(script).toContain(
+      'run_slot linux-x64-glibc217 linux/amd64 "$IMAGE_LINUX_X64_GLIBC217" 0 1'
+    )
+    // The FLOOR_TOOLS=1 slots are exactly the ones that build the terminal host.
+    const { slotNeedsTerminalHost } =
+      await import('../../config/scripts/orcad-distribution/prebuilds/orcad-prebuild-slot-contents.mjs')
+    expect(slotNeedsTerminalHost('linux-x64-glibc')).toBe(true)
+    expect(slotNeedsTerminalHost('linux-arm64-glibc')).toBe(true)
+    expect(slotNeedsTerminalHost('linux-x64-glibc217')).toBe(false)
+  })
+
   it('rewrites a pinned Node path outside the repo into the cache mount', () => {
     const script = resolve('fork/scripts/build-orcad-linux-prebuilds.sh')
     const repoRoot = realpathSync(resolve('.'))

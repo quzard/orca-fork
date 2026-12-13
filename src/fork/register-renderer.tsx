@@ -3,10 +3,6 @@ import { useAppStore } from '@/store'
 import { registerPostImportHook } from '../shared/fork-hooks/post-import'
 import { registerHiddenWorktreeSearch } from '../shared/fork-hooks/sidebar-chrome'
 import {
-  registerTerminalPaneShownHook,
-  registerTerminalReconnectFitHook
-} from '../shared/fork-hooks/terminal-lifecycle'
-import {
   registerDurableWorkspaceArchive,
   registerDurableWorkspaceArchiveRelease,
   registerImportedWorktreeReactivate,
@@ -34,10 +30,6 @@ import { registerWorkspaceGroupDropHandler } from './sidebar/workspace-group-dro
 import { registerWorkspaceMenuGroups } from './sidebar/menu-groups'
 import { registerForkModeLabels } from './sidebar/mode-labels'
 import { registerForkWorkspaceFolderDelete } from './sidebar/workspace-folder-delete'
-import {
-  consumeDeferredSshReconnectTui,
-  pulseSshReconnectTui
-} from './terminal/reconnect-tui-pulse'
 import { registerComposerSeed } from './sidebar/register-composer-seed'
 import { installForkLocaleOverlays } from './i18n/locale-overlay'
 import {
@@ -48,10 +40,6 @@ import { registerNestedCopyDemotion } from './terminal/file-link-nested-demotion
 import { registerHostFileDocPreviews } from './terminal/host-file-doc-preview'
 import { registerLargeHostFileReads } from './terminal/large-host-file-read'
 import { registerHostCsvPreviews } from './terminal/host-file-csv-preview'
-import {
-  registerKeptHostFileViewHooks,
-  registerStaleKeptHostFileReadOnlyRelease
-} from './terminal/kept-host-file-view'
 import { registerForkModules } from './register'
 
 /** Renderer hooks. Kept out of the node program so it can read the app store. */
@@ -78,15 +66,6 @@ export function registerForkRendererModules(): void {
     minimum: 1,
     matches: (worktree, query) => (worktree.branch ?? '').toLocaleLowerCase().includes(query)
   })
-  const resizePty = (ptyId: string, cols: number, rows: number): void => {
-    window.api.pty.resize(ptyId, cols, rows)
-  }
-  registerTerminalReconnectFitHook((info) => {
-    pulseSshReconnectTui(info, resizePty)
-  })
-  registerTerminalPaneShownHook((info) => {
-    consumeDeferredSshReconnectTui(info, resizePty)
-  })
   installCoveredTerminalCanvasStyle()
   registerCoveredTerminalGroupRules()
   registerNestedCopyDemotion()
@@ -94,8 +73,6 @@ export function registerForkRendererModules(): void {
   registerHostFileDocPreviews()
   registerLargeHostFileReads()
   registerHostCsvPreviews()
-  registerKeptHostFileViewHooks()
-  registerStaleKeptHostFileReadOnlyRelease()
   registerPostImportHook((details) =>
     import('./import/apply-post-import').then((module) => module.applyForkPostImport(details))
   )

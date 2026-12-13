@@ -28,7 +28,6 @@ import {
   hostSavesGrantedFiles,
   isSshWorkspaceGrantRefusal
 } from '@/runtime/files/grants/runtime-terminal-artifact-grant'
-import { keepHostFileInClickedWorkspace } from '../../../../../shared/fork-hooks/kept-host-file-view'
 
 export type HostWorkspaceFile = {
   kind: 'host'
@@ -233,15 +232,6 @@ export async function resolveHostWorkspaceFile(
   const worktreePath = workspaceRootOf(resolved.absolutePath, relativePath)
   if (worktreePath === null) {
     throw new HostFileRefusal(`The host answered an unexpected path for ${absolutePath}`)
-  }
-  // fork: F046. HTML another workspace holds previews here. Other files keep the result above.
-  const keeping =
-    isHtmlFilePath(resolved.absolutePath) && !source.existenceOnly && !source.openWithSystemDefault
-      ? keepHostFileInClickedWorkspace(context, resolved)
-      : null
-  const kept = keeping && (await keeping)
-  if (kept) {
-    return kept
   }
   return {
     kind: 'host',

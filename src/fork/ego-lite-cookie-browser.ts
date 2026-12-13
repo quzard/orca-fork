@@ -2,7 +2,6 @@
 // 配置目录和钥匙串来自已核对的安装，不猜 Linux（官方还在路线图上）。
 
 import { BROWSER_FAMILY_LABELS } from '../shared/browser/browser-family-labels'
-import { registerForkCookieImportSources } from '../shared/fork-hooks/chromium-cookie-browsers'
 
 /** 持久化在会话来源里的 family。 */
 export const EGO_LITE_BROWSER_FAMILY = 'ego-lite' as const
@@ -25,9 +24,8 @@ export const EGO_LITE_MAC_PROFILE_ROOT = 'Citro Labs/ego lite'
  */
 export const EGO_LITE_WINDOWS_PROFILE_ROOT = 'Citro Labs/ego lite/User Data'
 
-/** Main process and renderer: the settings row label and the import hint. Detection is in main. */
+/** Main process and renderer: registers the settings row label. Detection is in main. */
 export function registerEgoLiteCookieBrowser(): void {
   // ??= keeps upstream's label if upstream ever ships this family itself.
   BROWSER_FAMILY_LABELS[EGO_LITE_BROWSER_FAMILY] ??= EGO_LITE_LABEL
-  registerForkCookieImportSources([{ label: EGO_LITE_LABEL, mac: true, win: true, linux: false }])
 }

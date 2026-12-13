@@ -151,7 +151,6 @@ FEATURES = [
 # Optional notes for rows whose generic reason says too little. Keys must differ from the base.
 REASONS = {
     'src/main/orcad/host-runtime/orcad-entry.ts': '一行 installForkOrcadHost()（在上游 host adapters 之前）；上游 #42537 拆分后文件变短，不再需要 max-lines 豁免',
-    'src/main/startup/main-process-preflight.ts': 'F038：setSecretStore 先问登记的文件密钥库，没有才 new ElectronSecretStore；未登记时与上游一致',
     'src/main/updater/lifecycle/updater-setup.ts': 'UPD：类继承 fork 的 ForkBackgroundUpdates；不先钉上游地址；退出即装 ||= fork 判断；三条 fork 回调',
     'src/main/updater/updater-events.ts': 'UPD：后台下载适配器挂在上游事件上；checking 时的两次清理由适配器决定是否保留已下载版本',
     'src/main/updater/lifecycle/updater-download-install.ts': 'UPD：后台下载失败时不把请求错误写进状态，改回手动下载卡片',
@@ -174,7 +173,6 @@ REASONS = {
     'src/renderer/src/runtime/files/reads/runtime-remote-file-content.ts': 'F046：授权因文件仍在写入而失效（terminal_file_grant_stale）时交给 readLargeGrantedHostFile；file_too_large / truncated 走上游 #38742 分页，读完后 keepLargeGrantedHostFileReadOnly 把超过 512 KiB 的标签标成只读；对话图片等未开 pageOversizedBinary 的预览仍用 pageLargeGrantedHostPreview',
     'src/renderer/src/components/editor/csv/preview/csv-file-content.ts': 'F046：开头先问 readHostCsv，工作区外的主机 CSV 过了分页阈值用上游的分页预览，否则整份读',
     'src/renderer/src/runtime/files/reads/runtime-file-range-client.ts': 'F046：分页 CSV 预览的 stat 和按段读各在开头一行，工作区外的主机文件按绝对路径读（files.hostFile.*）',
-    'src/renderer/src/components/terminal-pane/host-files/terminal-host-workspace-file.ts': 'F046：只有别的工作区的 HTML 才留在点击时的工作区做文档预览；其余文件走上游',
 }
 
 # Files a rework put back to upstream or deleted. Each must not differ from the base.
@@ -261,6 +259,46 @@ HISTORY = {
         'revert-to-upstream',
         'F046 不再挡住跨工作区标签重挂；旧的只读标记在 fork 里清掉',
     ),
+    'src/renderer/src/components/terminal-pane/host-files/terminal-host-workspace-file.ts': (
+        'revert-to-upstream',
+        'F046 上游 #66220 已将跨工作区 HTML 预览留在点击的工作区',
+    ),
+    'src/shared/fork-hooks/kept-host-file-view.ts': ('delete', 'F046 上游 #66220 已覆盖跨工作区 HTML 预览'),
+    'src/fork/terminal/kept-host-file-view.tsx': ('delete', 'F046 同上'),
+    'src/fork/terminal/kept-host-file-view.fork.test.tsx': ('delete', 'F046 同上'),
+    'src/fork/terminal/kept-host-file-view-loader.fork.test.tsx': ('delete', 'F046 同上'),
+    'src/shared/browser/cookies/browser-cookie-import-sources.ts': (
+        'revert-to-upstream',
+        'F049 上游 #59881 后 getBrowserCookieImportSourceLabels 已无调用方',
+    ),
+    'src/shared/fork-hooks/chromium-cookie-browsers.ts': ('delete', 'F049 上游 #59881 后导入提示名单不再使用'),
+    'src/fork/directory-browse.fork.test.ts': ('delete', 'F007 已移除，不再保留守护测试'),
+    'src/main/startup/main-process-preflight.ts': (
+        'revert-to-upstream',
+        'F038 已切换 Developer ID 签名，恢复上游钥匙串密钥库',
+    ),
+    'src/shared/fork-hooks/desktop-secret-store.ts': ('delete', 'F038 已切换 Developer ID 签名，不再替换文件密钥库'),
+    'src/fork/main/desktop-secret-store.ts': ('delete', 'F038 同上'),
+    'src/fork/main/macos-file-secret-store.ts': ('delete', 'F038 同上'),
+    'src/fork/main/desktop-secret-store.fork.test.ts': ('delete', 'F038 同上'),
+    'src/fork/main/macos-file-secret-store.fork.test.ts': ('delete', 'F038 同上'),
+    'src/renderer/src/components/terminal-pane/pty-connection/connect-pane-pty.ts': (
+        'revert-to-upstream',
+        'F010 已移除 SSH 重连重绘脉冲',
+    ),
+    'src/renderer/src/components/terminal-pane/pty-connection/pane-pty-binding.ts': ('revert-to-upstream', 'F010 同上'),
+    'src/renderer/src/components/terminal-pane/pty-connection/reattach/reattach-grid-fit.ts': (
+        'revert-to-upstream',
+        'F010 同上',
+    ),
+    'src/shared/fork-hooks/terminal-lifecycle.ts': ('delete', 'F010 已移除 SSH 重连重绘脉冲'),
+    'src/fork/terminal/reconnect-tui-pulse.ts': ('delete', 'F010 同上'),
+    'src/fork/terminal/reconnect-tui-pulse.fork.test.ts': ('delete', 'F010 同上'),
+    'src/fork/sidebar/preserve-sidebar-group.ts': (
+        'delete',
+        'F012 旧远端主机已全部升级，不再兼容省略 sidebarGroupId',
+    ),
+    'src/fork/sidebar/preserve-sidebar-group.fork.test.ts': ('delete', 'F012 同上'),
 }
 
 

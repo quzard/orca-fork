@@ -4,19 +4,15 @@ Paths below are generic. Each item is the behavior a registered build must show.
 
 ## F007 Directory symlinks (removed; upstream covers it)
 
-- [ ] SSH browse and managed-server browse list `link-dir` -> `real-dir` as a directory, `dangling` as a file, an empty directory as empty, and fail on a directory that cannot be read. `src/fork/directory-browse.fork.test.ts` runs upstream's code for this.
+- [x] Covered by upstream; guard test `src/fork/directory-browse.fork.test.ts` has been removed.
 
 ## F022 Symlinked Cursor sessions (removed; upstream covers it)
 
 - [ ] Worktree attribution ranks `cwdAliases` by the shortest remainder in upstream's own matcher (#35052, `matchAiVaultSessionCwdCandidates`); `src/shared/ai-vault-session-worktree.ts` is upstream's.
 
-## F010 TUI redraw after SSH reconnect
+## F010 TUI redraw after SSH reconnect (removed)
 
-- [ ] An `ssh:<target>@@<pty>` reattach fit resizes to `cols - 1`, then after 200ms restores the captured cols and rows.
-- [ ] A later fit does not undo the pulse while it is active. An older timer does not restore over a newer pulse.
-- [ ] `remote:` ptys, non-ssh ptys, and grids with `cols <= 2` are unchanged.
-- [ ] A reattach that already restored the park model does not pulse.
-- [ ] A hidden pane stores the pulse and sends it once, with the size at first show.
+Removed; upstream `reattach-grid-fit.ts` handles hidden output restore directly. `src/shared/fork-hooks/terminal-lifecycle.ts` and `src/fork/terminal/reconnect-tui-pulse.*` have been deleted.
 
 ## F021 Open an SSH workspace in Cursor (upstream #33877)
 

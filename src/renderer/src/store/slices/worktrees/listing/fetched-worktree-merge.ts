@@ -34,7 +34,6 @@ import { buildWorktreePurgeState } from '../teardown/worktree-purge-state'
 import { replaceRecordEntries } from '@/store/record-transitions/keyed-record-transitions'
 import { flushPurgedWorkspaceEdits } from '../teardown/removed-workspace-unsaved-files'
 import { hostWorktreeTarget } from '../../../../../../shared/worktree/host-qualified-identity'
-import { preserveRegisteredSidebarGroupIds } from '../../../../../../shared/fork-hooks/sidebar-group-membership'
 import { applyRegisteredDurableWorkspaceArchive } from '../../../../../../shared/fork-hooks/workspace-durable-archive'
 import {
   forgetAuthoritativelyRemovedWorktrees,
@@ -93,7 +92,7 @@ export function mergeFetchedWorktrees(
     const matchesRefreshHost = (worktree: Worktree): boolean =>
       worktreeMatchesHost(worktree, args.hostId, matchOptions)
     const currentWorktrees = s.worktreesByRepo[args.repoId]
-    const preservedOrderAndNames = preserveConcurrentDisplayName(
+    const preservedWorktrees = preserveConcurrentDisplayName(
       preserveConcurrentManualOrder(
         args.refresh.result.worktrees,
         args.requestStartedWorktrees,
@@ -103,12 +102,6 @@ export function mergeFetchedWorktrees(
       args.requestStartedWorktrees,
       currentWorktrees,
       matchesRefreshHost
-    )
-    // fork: a refresh from an older peer may omit sidebarGroupId; keep this host's group.
-    const preservedWorktrees = preserveRegisteredSidebarGroupIds(
-      preservedOrderAndNames,
-      currentWorktrees,
-      (worktree) => worktreeMatchesHost(worktree, args.hostId, matchOptions)
     )
     const refreshResult =
       preservedWorktrees === args.refresh.result.worktrees

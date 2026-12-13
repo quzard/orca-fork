@@ -2,8 +2,6 @@ import { pbkdf2Sync } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHROMIUM_BROWSERS } from '../main/browser/cookies/sources/browser-cookie-source-profiles'
 import { BROWSER_FAMILY_LABELS } from '../shared/browser/browser-family-labels'
-import { getBrowserCookieImportSourceLabels } from '../shared/browser/cookies/browser-cookie-import-sources'
-import { registerForkCookieImportSources } from '../shared/fork-hooks/chromium-cookie-browsers'
 import { appendChromiumCookieBrowser } from './main/ego-lite-cookie-detection'
 import {
   EGO_LITE_BROWSER_FAMILY,
@@ -79,46 +77,10 @@ function mockFs(overrides: {
 const MAC_ROOT = `/Users/test/Library/Application Support/${EGO_LITE_MAC_PROFILE_ROOT}`
 
 describe('Ego Lite cookie import registration', () => {
-  afterEach(() => {
-    registerForkCookieImportSources([])
-  })
-
   it('maps the family key to the menu label Ego Lite once registered', () => {
     expect(BROWSER_FAMILY_LABELS[EGO_LITE_BROWSER_FAMILY]).toBeUndefined()
     registerEgoLiteCookieBrowser()
     expect(BROWSER_FAMILY_LABELS[EGO_LITE_BROWSER_FAMILY]).toBe('Ego Lite')
-  })
-
-  it('adds Ego Lite to the import hint on macOS and Windows only after registration', () => {
-    expect(getBrowserCookieImportSourceLabels('darwin')).not.toContain('Ego Lite')
-    expect(getBrowserCookieImportSourceLabels('win32')).not.toContain('Ego Lite')
-
-    registerEgoLiteCookieBrowser()
-
-    expect(getBrowserCookieImportSourceLabels('darwin')).toEqual([
-      'Google Chrome',
-      'Microsoft Edge',
-      'Arc',
-      'Brave',
-      'Chromium',
-      'Comet',
-      'Helium',
-      'Vivaldi',
-      'Ego Lite',
-      'Firefox',
-      'Safari'
-    ])
-    expect(getBrowserCookieImportSourceLabels('win32')).toEqual([
-      'Google Chrome',
-      'Microsoft Edge',
-      'Brave',
-      'Chromium',
-      'Comet',
-      'Vivaldi',
-      'Ego Lite',
-      'Firefox'
-    ])
-    expect(getBrowserCookieImportSourceLabels('linux')).not.toContain('Ego Lite')
   })
 
   it('does not let a registration replace Chrome', () => {

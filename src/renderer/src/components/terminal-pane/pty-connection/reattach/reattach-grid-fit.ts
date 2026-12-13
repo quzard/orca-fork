@@ -1,6 +1,5 @@
 import type { ManagedPane } from '@/lib/pane-manager/pane-manager-types'
 import { isRemoteRuntimePtyId } from '../../../../../../shared/remote-runtime/remote-runtime-pty-id'
-import { notifyTerminalReconnectFit } from '../../../../../../shared/fork-hooks/terminal-lifecycle'
 import { safeFitAndThen } from '@/lib/pane-manager/terminal-fit/pane-fit'
 import { getFitOverrideForPty } from '@/lib/pane-manager/terminal-fit/mobile-fit-overrides'
 import { resolvePositiveTerminalDimensions } from '../../snapshots/terminal-snapshot-replay-paint'
@@ -96,7 +95,6 @@ export async function fitReattachedPaneToGrid(
   try {
     // Verify applied size in the continuation reached by both immediate and reveal-deferred fits.
     await fit.completion
-    notifyTerminalReconnectFit(session, ctx, reattachPtyId, fit.completion)
   } finally {
     if (session.pendingReattachFit === fit) {
       session.pendingReattachFit = null

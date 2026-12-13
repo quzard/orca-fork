@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import { isRemoteRuntimePtyId } from '../../../../../shared/remote-runtime/remote-runtime-pty-id'
 import { isMainTerminalSideEffectAuthorityForPty } from '../pty-transport/output/terminal-side-effect-facts-handler'
 import { isRendererHiddenPtyDeliveryGateEnabled } from '../pty-transport/delivery/terminal-hidden-delivery-gate'
@@ -75,7 +74,6 @@ import { installPaneViewportClaim } from './geometry/pane-viewport-claim'
 import { installPtyInputRecovery } from './lifecycle/pty-input-recovery'
 import { installAgentPreReadyTypedDraft } from './startup/agent-pre-ready-typed-draft'
 import { installPtyInputForward } from './input/pty-input-forward'
-import { holdDesktopResizeDuringTuiRepaint } from '../../../../../shared/fork-hooks/terminal-lifecycle'
 import { installPtyResizeForward } from './geometry/pty-resize-forward'
 import { installPtyResizeGeometry } from './geometry/pty-resize-geometry'
 import { type PanePtyBinding, createPanePtyBinding } from './pane-pty-binding'
@@ -337,7 +335,6 @@ export function connectPanePty(
   }
   installPtyKittyFileReader(session)
   installPtyInputForward(session)
-  holdDesktopResizeDuringTuiRepaint(session)
   installPtyResizeForward(session)
   installPtyResizeGeometry(session)
   installRunDeferredConnect(session)

@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { isForkBuild } from '../../../shared/fork-hooks/update-feed'

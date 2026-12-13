@@ -10,7 +10,6 @@ import { discardTerminalOutput } from '@/lib/pane-manager/terminal-output/pane-t
 import '@/lib/agent-session/resume/sleeping-agent-pane-ownership'
 import { releaseRendererPtyVisibilityClaim } from '../pty-transport/delivery/pty-renderer-delivery-claims'
 import { isRemoteRuntimePtyId } from '../../../../../shared/remote-runtime/remote-runtime-pty-id'
-import { notifyTerminalPaneShown } from '../../../../../shared/fork-hooks/terminal-lifecycle'
 import type { ConnectPanePtySession } from './connect-pane-pty-session'
 import { wakeHibernatedPaneIfArmed } from './lifecycle/hibernated-pane-wake'
 import { syncRemoteOutputCadence } from './output/remote-output-cadence'
@@ -102,7 +101,6 @@ export function createPanePtyBinding(session: ConnectPanePtySession): PanePtyBin
     // Why: visible-resume size readback repairs dropped hidden resizes without refitting against xterm's transient hidden DOM fallback.
     noteVisibilityResume() {
       session.foregroundGridDriftProbeSettled = false
-      notifyTerminalPaneShown(session)
       session.armVisibleRemoteViewportClaim()
       session.claimPendingVisibleRemoteViewport()
       session.ptySizeReassertion.request({ fit: false })

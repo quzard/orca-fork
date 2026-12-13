@@ -1,4 +1,3 @@
-import { forkCookieImportSourceLabels } from '../../fork-hooks/chromium-cookie-browsers'
 /** Human-readable import sources aligned with CHROMIUM_BROWSERS in
  *  browser-cookie-source-profiles.ts plus Firefox/Safari detection. */
 const CHROMIUM_COOKIE_IMPORT_SOURCES = [
@@ -25,7 +24,6 @@ export function getBrowserCookieImportSourceLabels(
       labels.push(source.label)
     }
   }
-  labels.push(...forkCookieImportSourceLabels(platform, labels))
   labels.push('Firefox')
   if (platform === 'darwin') {
     labels.push('Safari')

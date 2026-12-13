@@ -1129,18 +1129,22 @@ body[data-modal-overlay-open]
   --chat-source-background: var(--background);
   --chat-source-foreground: var(--foreground);
   --chat-source-muted-foreground: var(--muted-foreground);
-  --chat-canvas: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-canvas-mix),
-    var(--chat-source-background)
+  /* Snap to whole 8-bit channels (ties down) so compositor tiles never split a .5 mix across layers. */
+  --chat-canvas: rgb(
+    from
+      color-mix(
+        in srgb,
+        var(--chat-source-foreground) var(--chat-canvas-mix),
+        var(--chat-source-background)
+      )
+      round(nearest, r - 0.01, 1) round(nearest, g - 0.01, 1) round(nearest, b - 0.01, 1)
   );
   /* Full-bleed strips; clear where the chat root alone paints over a theme image (native-chat-appearance.css). */
   --chat-pane: var(--chat-canvas);
   /* Lifted over the pane so a subagent sheet's edge reads on a near-black canvas. */
-  --chat-sheet: color-mix(
-    in srgb,
-    var(--chat-source-foreground) var(--chat-sheet-mix),
-    var(--chat-canvas)
+  --chat-sheet: rgb(
+    from color-mix(in srgb, var(--chat-source-foreground) var(--chat-sheet-mix), var(--chat-canvas))
+      round(nearest, r - 0.01, 1) round(nearest, g - 0.01, 1) round(nearest, b - 0.01, 1)
   );
   --chat-foreground: color-mix(
     in srgb,
@@ -1320,6 +1324,40 @@ body[data-modal-overlay-open]
   &:active {
     outline: 2px solid var(--ring);
     outline-offset: 0;
+  }
+}
+
+/* Keep real focus on an overlay's auto-focused button while hiding its ring until keyboard navigation or focus change. */
+[data-suppress-initial-focus-ring]
+  :is([data-slot='button'], [data-slot='dialog-close'], [data-slot='sheet-close']):focus-visible {
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+[data-suppress-initial-focus-ring]
+  :is(
+    [data-slot='button'],
+    [data-slot='dialog-close'],
+    [data-slot='sheet-close']
+  ):focus-visible:not(:hover, :active) {
+  outline-style: none;
+}
+
+@media (hover: hover) {
+  [data-suppress-initial-focus-ring]
+    [data-slot='dialog-footer']
+    [data-slot='button']:not(:disabled, [aria-disabled='true']):focus-visible:hover:not(:active) {
+    outline: 1px solid var(--ring);
+    outline-offset: 1px;
+    --tw-ring-shadow: 0 0 #0000;
+  }
+}
+
+[data-suppress-initial-focus-ring]
+  [data-slot='button'][data-variant='outline']:focus-visible:not(:hover, :active) {
+  border-color: var(--border);
+
+  .dark & {
+    border-color: var(--input);
   }
 }
 

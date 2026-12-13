@@ -44,7 +44,7 @@ import {
   readProfileStateCopySavedTimes
 } from './persistence/profile-state/startup/profile-state-startup-recovery-dialog'
 import { profileStateDesktopRecoveryArgs } from './startup/profile-startup/profile-state-recovery-preflight'
-import { appImageAwareRelaunch } from './startup/quit/appimage-aware-relaunch'
+import { relaunchWithoutNoNewPrivs } from './startup/quit/relaunch-without-no-new-privs'
 import { profileStateRepairSectionApproval } from '../shared/orca-profiles/profile-state-recovery-command'
 import { prepareEarlyMainUiLanguage, translateMain } from './i18n/main-i18n'
 import { ProfileStateRecoveryRequiredError } from './persistence/profile-state/recovery/profile-state-recovery-required'
@@ -74,6 +74,7 @@ import { installStdioWriteErrorSink } from './startup/process-failure/main-proce
 import { installWorkerThreadDiagnostics } from './worker-threads/worker-thread-diagnostics'
 import { installNativeSha256Digest } from './startup/native-sha256'
 import { installAppImageMountExit } from './startup/quit/appimage-mount-exit'
+import { ELECTRON_EMITTER_MAX_LISTENERS_PER_EVENT } from './window/electron-emitter-listener-budget'
 
 // Before anything spawns, so no daemon, PTY or agent inherits it outside e2e.
 dropE2eSpawnLogOutsideE2e()
@@ -83,6 +84,8 @@ installFatalSignalListenerGuard()
 installStdioWriteErrorSink()
 installWorkerThreadDiagnostics()
 installNativeSha256Digest()
+// Each subsystem registers its own will-quit cleanup, more than Node's default cap of 10.
+app.setMaxListeners(ELECTRON_EMITTER_MAX_LISTENERS_PER_EVENT)
 if (process.platform === 'linux') {
   // Register the exit hook synchronously before preflight can call app.exit(1); /proc discovery runs async.
   void installAppImageMountExit()
@@ -269,7 +272,7 @@ if (preflightReady) {
             })
             if (choice !== undefined) {
               // Recovery needs both profile locks, which only a fresh process can own safely.
-              appImageAwareRelaunch({
+              relaunchWithoutNoNewPrivs({
                 args: profileStateDesktopRecoveryArgs(process.argv, {
                   userDataPath,
                   selector: { kind: choice }
@@ -291,7 +294,7 @@ if (preflightReady) {
                 translate: translateMain
               })
             ) {
-              appImageAwareRelaunch({
+              relaunchWithoutNoNewPrivs({
                 args: profileStateDesktopRecoveryArgs(process.argv, {
                   userDataPath,
                   profileId: error.profileId,

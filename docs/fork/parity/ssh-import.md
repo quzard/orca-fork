@@ -31,10 +31,9 @@ Open in for a server reached over SSH is upstream #33877. The per-port Forward b
 - [ ] On a connected managed SSH workspace, each detected port row has exactly one Forward. It opens the existing forward dialog for that port.
 - [ ] Forward is hidden while the SSH connection is not connected and on a port that is already forwarded; Forwarded › Add still works.
 
-## F041 Plain-directory terminal lifecycle
+## F041 Plain-directory terminal lifecycle (removed; upstream covers it)
 
-- [ ] `folder:<id>` resolves through upstream's `resolveFolderWorkspaceSelector`; the fork has no resolver of its own.
-- [ ] Exact stop (sleeping one pane) refreshes liveness with that folder workspace included, because folder workspaces are not in the resolved-worktree map. `worktree-terminal-stop-targets.ts` appends it with one call (`appendMissingTargetWorktree`).
+- [x] `folder:<id>` resolves through upstream's `resolveFolderWorkspaceSelector`, and minted folder PTYs carry `folder:<id>@@<suffix>`, so upstream's exact-stop (`worktree-terminal-stop-targets.ts`) matches them by id without cwd guesses (#66602); `src/fork/main/folder-stop-target.ts` has been removed.
 
 ## F003 Selected worktrees on bulk import
 

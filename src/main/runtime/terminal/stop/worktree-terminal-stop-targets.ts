@@ -17,7 +17,6 @@ import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/l
 import { mainHoldsTerminal } from '../surface/main-pane-verdict'
 import type { ResolvedWorktree } from '../../workspaces/catalog/runtime-worktree-path-identity'
 import { PTY_CONTROLLER_LIST_TIMEOUT_MS } from '../lifecycle/pty-controller-inventory-budget'
-import { appendMissingTargetWorktree } from '../../../../fork/main/folder-stop-target'
 import { markPaneSleeping } from '../surface/pane-start-statuses'
 
 // Overlapping inventories can invalidate post-stop checks; retry within a fresh list budget before calling confirmed exits unverifiable.
@@ -49,7 +48,6 @@ export abstract class OrcaRuntimeWithStopExactTerminalsForWorktree extends OrcaR
       throw new Error('terminal_exact_stop_requires_single_pty')
     }
     const resolvedWorktrees = [...(await this.getResolvedWorktreeMap()).values()]
-    appendMissingTargetWorktree(resolvedWorktrees, worktree)
     const refreshedPtyLiveness =
       await this.refreshPtyWorktreeRecordsFromController(resolvedWorktrees)
     if (!refreshedPtyLiveness) {

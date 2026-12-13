@@ -28,7 +28,7 @@ describe('Bun AOT runtime install failure in a fork build', () => {
     await rm(userData, { recursive: true, force: true })
   })
 
-  it('reports the block as an error from install(), the status events and getStatus()', async () => {
+  it('reports the block as an error from install() and the status events', async () => {
     const manager = new BunAotRuntimeManager(userData, '1.4.304')
     if (!(await manager.getStatus()).supported) {
       return
@@ -41,9 +41,6 @@ describe('Bun AOT runtime install failure in a fork build', () => {
     expect(installed.error).toBe(FORK_UPSTREAM_RELEASE_BLOCKED)
     expect(events.at(-1)?.state).toBe('error')
 
-    const polled = await manager.getStatus()
-    expect(polled.state).toBe('error')
-    expect(polled.error).toBe(FORK_UPSTREAM_RELEASE_BLOCKED)
     expect(fetch).not.toHaveBeenCalled()
   })
 

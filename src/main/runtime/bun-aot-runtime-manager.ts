@@ -8,7 +8,6 @@ import {
 } from '../../shared/runtime/desktop-bun-aot-runtime'
 import type { BunAotRuntimeStatus } from '../../shared/runtime/bun-aot-runtime-contract'
 import { track } from '../telemetry/client'
-import { forkKeptInstallError } from '../../fork/bun-aot-install-error'
 import {
   bunAotRuntimeDownloadUrl,
   bunAotRuntimeInstallPath,
@@ -134,13 +133,12 @@ export class BunAotRuntimeManager {
     }
     const installPath = bunAotRuntimeInstallPath(this.userDataPath, this.appVersion)
     const exists = await fileExists(installPath)
-    const next: Partial<BunAotRuntimeStatus> = {
+    return this.publish({
       state: exists ? 'ready' : 'not-installed',
       binaryPath: exists ? installPath : null,
       error: null,
       stalledSeconds: 0
-    }
-    return forkKeptInstallError(this.current, exists) ?? this.publish(next)
+    })
   }
 
   async install(): Promise<BunAotRuntimeStatus> {

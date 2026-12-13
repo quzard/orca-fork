@@ -32,10 +32,6 @@ import { registerForkModeLabels } from './sidebar/mode-labels'
 import { registerForkWorkspaceFolderDelete } from './sidebar/workspace-folder-delete'
 import { registerComposerSeed } from './sidebar/register-composer-seed'
 import { installForkLocaleOverlays } from './i18n/locale-overlay'
-import {
-  installCoveredTerminalCanvasStyle,
-  registerCoveredTerminalGroupRules
-} from './terminal/covered-terminal-canvas'
 import { registerNestedCopyDemotion } from './terminal/file-link-nested-demotion'
 import { registerHostFileDocPreviews } from './terminal/host-file-doc-preview'
 import { registerLargeHostFileReads } from './terminal/large-host-file-read'
@@ -66,8 +62,6 @@ export function registerForkRendererModules(): void {
     minimum: 1,
     matches: (worktree, query) => (worktree.branch ?? '').toLocaleLowerCase().includes(query)
   })
-  installCoveredTerminalCanvasStyle()
-  registerCoveredTerminalGroupRules()
   registerNestedCopyDemotion()
   registerComposerSeed()
   registerHostFileDocPreviews()

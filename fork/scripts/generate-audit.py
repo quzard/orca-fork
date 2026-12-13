@@ -157,7 +157,6 @@ REASONS = {
     'src/main/updater/lifecycle/updater-check-failure.ts': 'UPD：检查失败时保留已下载或暂存中的 fork 更新（实现在 ForkBackgroundUpdates）',
     'src/renderer/src/assets/main.css': '一行 @import src/fork/tailwind-sources.css：Tailwind 只扫 src/renderer，不加这行 fork 界面独有的类（如 group-hover/settings-project:opacity-100）不会进样式表',
     'electron.vite.config.ts': '渲染进程的 ORCA_BUILD_COMMIT 取 skill pin（上游渲染进程只用它拼 skills add）',
-    'src/renderer/src/components/tab-group/retained-pane/RetainedPaneHost.tsx': 'F050：登记后写 data-retained-pane-group，样式表才能按分栏组藏起旁边的 xterm；未登记时没有这个属性',
     'config/scripts/orcad-distribution/template/verify-packaged-orcad-template.cjs': 'F036：默认目标先读 ORCA_ORCAD_TEMPLATE_TARGETS，未设置时仍是全部目标',
     'config/scripts/orcad-distribution/template/packaged-orcad-template.cjs': 'F002：mac.signIgnore 追加 fork 的静态资源排除',
     'config/electron-builder.config.cjs': 'F002：本机 sign.env 设了 Developer ID 身份时，发布签名下仍保留 -local. 版本号，终端宿主的团队 ID 从身份名里取，公证改在 afterSign 里做（mac-notary.cjs，轮询遇网络错误会重试）；未设置时与上游一致',
@@ -299,6 +298,23 @@ HISTORY = {
         'F012 旧远端主机已全部升级，不再兼容省略 sidebarGroupId',
     ),
     'src/fork/sidebar/preserve-sidebar-group.fork.test.ts': ('delete', 'F012 同上'),
+    'src/main/runtime/terminal/stop/worktree-terminal-stop-targets.ts': (
+        'revert-to-upstream',
+        'F041 文件夹 PTY 按 folder:<id>@@ 归档，无需 cwd 扫描且避免误伤停机（#66602）',
+    ),
+    'src/fork/main/folder-stop-target.ts': ('delete', 'F041 同上'),
+    'src/main/runtime/bun-aot-runtime-manager.ts': (
+        'revert-to-upstream',
+        'UPD 不再在 getStatus() 保留失败状态，上游下载拦截与提示保持不变（#66604）',
+    ),
+    'src/fork/bun-aot-install-error.ts': ('delete', 'UPD 同上'),
+    'src/renderer/src/components/tab-group/retained-pane/RetainedPaneHost.tsx': (
+        'revert-to-upstream',
+        'F050 撤回聊天盖层画布隐藏规则，待复现后再跟进（#66616）',
+    ),
+    'src/shared/fork-hooks/covered-terminal-group.ts': ('delete', 'F050 同上'),
+    'src/fork/terminal/covered-terminal-canvas.tsx': ('delete', 'F050 同上'),
+    'src/fork/terminal/covered-terminal-canvas.fork.test.tsx': ('delete', 'F050 同上'),
 }
 
 

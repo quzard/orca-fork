@@ -3,10 +3,6 @@ import { SYNC_FIT_PANES_EVENT } from '@/constants/terminal'
 import { tabGroupBodyAnchorName } from './tab-group-body-anchor'
 import { subscribeTabGroupBodyRect, type TabGroupBodyRect } from './tab-group-body-geometry'
 import { useTabGroupOverlayFrame } from './use-tab-group-overlay-frame'
-import {
-  noteRetainedPaneGroup,
-  retainedPaneGroupMarker
-} from '../../../../../shared/fork-hooks/covered-terminal-group'
 
 const HAS_CSS_ANCHOR_POSITIONING =
   typeof CSS !== 'undefined' &&
@@ -152,10 +148,6 @@ export function RetainedPaneHost({
       onFocusOwningGroup(groupId)
     }
   }, [groupId, onFocusOwningGroup])
-  // fork: 同组智能体会话盖层靠这个属性选中旁边的 xterm。未登记时没有属性。
-  useLayoutEffect(() => {
-    noteRetainedPaneGroup(groupId)
-  }, [groupId])
 
   const paneFrame = useTabGroupOverlayFrame(worktreeId, groupId)
 
@@ -169,7 +161,6 @@ export function RetainedPaneHost({
       data-unfocused-split-group={unfocusedSplitGroup ? '' : undefined}
       {...paneFrame}
       {...identity}
-      {...retainedPaneGroupMarker(groupId)}
       inert={!isVisible}
       aria-hidden={!isVisible}
       onPointerDown={focusGroup}

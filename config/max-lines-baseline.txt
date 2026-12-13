@@ -15,3 +15,5 @@ inline src/main/persistence/restoring-sessions/folder-workspace-operations.ts
 inline src/main/runtime/workspaces/metadata/runtime-managed-worktree-metadata.ts
 inline src/main/updater/updater-events.ts
 inline src/shared/sidebar-list/hosts/host-section-rows.ts
+inline src/renderer/src/components/terminal-pane/links/files/terminal-file-open-routing.ts
+inline src/main/updater/lifecycle/updater-setup.ts

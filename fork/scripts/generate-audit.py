@@ -356,6 +356,11 @@ HISTORY = {
     'src/fork/main/ai-vault/heap.fork.test.ts': ('delete', 'AIV 同上'),
     'src/fork/main/ai-vault/service-policy.ts': ('delete', 'AIV 同上'),
     'src/fork/main/ai-vault/scan-policy.fork.test.ts': ('delete', 'AIV 同上'),
+    'src/renderer/src/components/right-sidebar/ai-vault/scope/ai-vault-host-scope.ts': (
+        'revert-to-upstream',
+        'AIV 已恢复上游默认主机范围，移出 max-lines 基线',
+    ),
+    'src/fork/ai-vault/host-scope-default.fork.test.tsx': ('delete', 'AIV 同上'),
 }
 
 

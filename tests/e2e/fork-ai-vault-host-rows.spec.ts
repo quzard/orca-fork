@@ -89,7 +89,9 @@ test('the history panel names the managed host row by its saved SSH name', async
       state.setRightSidebarTab('vault')
       state.setRightSidebarWidth(420)
     })
-    // Every workspace's sessions, so both hosts have history in the list.
+    // Every workspace's sessions across all hosts, so both hosts have history in the list.
+    await page.getByRole('button', { name: /^Session History host:/ }).click()
+    await page.getByRole('menuitemradio', { name: 'All hosts', exact: true }).click()
     await page.getByRole('radio', { name: 'All', exact: true }).click()
     await page.getByRole('button', { name: 'Refresh Session History', exact: true }).click()
     // History group rows are the panel's only <button aria-expanded> elements that carry text.

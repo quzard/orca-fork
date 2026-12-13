@@ -175,6 +175,7 @@ function renderPanel(): void {
 it('lists each host under its own row, named after the saved server, collapsed until opened', async () => {
   renderPanel()
   const user = userEvent.setup()
+  await selectAllHosts(user)
   const local = getLocalExecutionHostLabel()
   expect(groupHeaders()).toEqual([
     `${local} (2) closed`,
@@ -223,9 +224,15 @@ async function openHostMenu(user: ReturnType<typeof userEvent.setup>, current: s
   }
 }
 
+async function selectAllHosts(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  const { menu } = await openHostMenu(user, getLocalExecutionHostLabel())
+  await user.click(within(menu).getByRole('menuitemradio', { name: 'All hosts' }))
+}
+
 it('keeps hosts with sessions, the connected server and All hosts in the menu, and folds the idle one', async () => {
   renderPanel()
   const user = userEvent.setup()
+  await selectAllHosts(user)
   const { menu, primary } = await openHostMenu(user, 'All hosts')
   expect(primary).toEqual([
     getLocalExecutionHostLabel(),
@@ -250,6 +257,7 @@ it('keeps hosts with sessions, the connected server and All hosts in the menu, a
 it('keeps a server that listed sessions in the main menu after picking another host', async () => {
   renderPanel()
   const user = userEvent.setup()
+  await selectAllHosts(user)
   await user.click(screen.getByRole('button', { name: /build-linux/ }))
   await user.click(screen.getByRole('button', { name: /\/home\/user\/src\/app/ }))
   const { menu } = await openHostMenu(user, 'All hosts')

@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { onWorkspaceCleanupRunFinished } from '@/components/workspace-cleanup/events/workspace-cleanup-run-finished-window-event'
 import { getAiVaultResumeWorkspaceExecutionHostId } from '@/lib/agent-session/resume/history/ai-vault-resume-target'
@@ -19,7 +18,6 @@ import {
   type ExecutionHostId,
   type ExecutionHostScope
 } from '../../../../../../shared/execution-host/execution-host'
-import { readAiVaultDefaultHostScope } from '../../../../../../shared/fork-hooks/ai-vault'
 import type { AiVaultListResult } from '../../../../../../shared/ai-vault/contracts/ai-vault-types'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { AiVaultSessionResumeTargetState } from '../session-actions/ai-vault-session-resume'
@@ -157,7 +155,6 @@ export function resolveAiVaultHostScopeDefaults(
   return {
     activeExecutionHostScope,
     defaultExecutionHostScope:
-      readAiVaultDefaultHostScope() ??
       activeExecutionHostScope ??
       (workspaceHostUnresolved ? ALL_EXECUTION_HOSTS_SCOPE : LOCAL_EXECUTION_HOST_ID)
   }

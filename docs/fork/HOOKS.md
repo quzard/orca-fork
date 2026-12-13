@@ -68,7 +68,6 @@ Registries refuse built-in ids, so a registration cannot replace Project, Status
 - `worktree-set-method.ts`: passes `sidebarGroupId` and `clearFields` to the write.
 - `startup-ui-hydration.ts`: the error fallback uses the registered default `groupBy`.
 - `updater-check-failure.ts` (`keepForkStagedUpdate`, false by default and overridden by the fork base class, and its early return), `updater-handler-context.ts` (three optional fork callbacks).
-- `SshTargetStatusRow.tsx`: two `whitespace-nowrap` classes.
 - `build-mac-local.mjs`: extra arguments become electron-builder targets after `--mac`.
 - `config/max-lines-baseline.txt`: the fork block at the end, after `# fork: hook lines in upstream files at the cap`, lists the upstream files whose first line is the `max-lines` disable.
 - `plugin-protocol.ts`, `child-runtime/plugin-host-runtime.ts`, `orca-host.d.ts` (rendered by `plugin-host-typings.ts`): an optional `reason` on plugin errors, passed through to the worker.

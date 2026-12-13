@@ -3,8 +3,6 @@
 # split the oversized file instead.
 # Regenerate/prune: pnpm check:max-lines-ratchet --prune   (removes stale entries only)
 inline src/main/ipc/worktrees/worktree-remote.ts
-inline src/main/ssh/protocol/ssh-channel-multiplexer.ts
-inline src/main/ssh/connection/ssh-connection.ts
 inline src/renderer/src/components/terminal-pane/pty-transport/remote-runtime/remote-runtime-pty-transport.ts
 # fork: hook lines in upstream files at the cap
 inline src/renderer/src/components/sidebar/workspace-actions/deletion/DeleteWorktreeDialog.tsx
@@ -17,3 +15,5 @@ inline src/main/persistence/restoring-sessions/folder-workspace-operations.ts
 inline src/main/runtime/workspaces/metadata/runtime-managed-worktree-metadata.ts
 inline src/main/updater/updater-events.ts
 inline src/shared/sidebar-list/hosts/host-section-rows.ts
+inline src/renderer/src/components/terminal-pane/links/files/terminal-file-open-routing.ts
+inline src/main/updater/lifecycle/updater-setup.ts

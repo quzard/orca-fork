@@ -361,6 +361,10 @@ HISTORY = {
         'AIV 已恢复上游默认主机范围，移出 max-lines 基线',
     ),
     'src/fork/ai-vault/host-scope-default.fork.test.tsx': ('delete', 'AIV 同上'),
+    'src/renderer/src/components/status-bar/host-connections/SshTargetStatusRow.tsx': (
+        'revert-to-upstream',
+        'F034 上游 #66607 已给主机类型标签加 shrink-0 保持单行，状态文案在窄弹层中保持可换行',
+    ),
 }
 
 

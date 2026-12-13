@@ -75,6 +75,24 @@ export function formatRegisteredWorkspaceChoice(
   return workspaceChoice?.(worktree)
 }
 
+export function filterRegisteredWorkspaceChoices(
+  worktrees: readonly Worktree[],
+  query: string,
+  filter: <T extends { displayName: string }>(items: readonly T[], rawQuery: string) => readonly T[]
+): readonly Worktree[] {
+  if (!workspaceChoice || !query) {
+    return filter(worktrees, query)
+  }
+  const format = workspaceChoice
+  return filter(
+    worktrees.map((worktree) => ({
+      worktree,
+      displayName: format(worktree).value
+    })),
+    query
+  ).map((entry) => entry.worktree)
+}
+
 export function registerHiddenWorktreeSearch(args: {
   minimum: number
   matches?: (

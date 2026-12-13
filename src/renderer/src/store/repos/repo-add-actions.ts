@@ -9,6 +9,7 @@ import { runtimeTargetForOwnerEnvironment } from '../../runtime/rpc/targets/runt
 import { defaultCreationHost } from '@/runtime/hosts/selection/default-creation-host'
 import { markOnboardingProjectAdded } from '@/components/onboarding/onboarding-project-checklist'
 import { translate } from '@/i18n/i18n'
+import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
@@ -184,7 +185,7 @@ export function createRepoAddActions(
           }
           return null
         }
-        showAddProjectFailure(err instanceof Error ? err.message : String(err))
+        showAddProjectFailure(readIpcErrorDetail(err) ?? String(err))
         return null
       }
     },
@@ -211,7 +212,7 @@ export function createRepoAddActions(
           )
         } catch (err) {
           console.error('Failed to add project:', err)
-          showAddProjectFailure(err instanceof Error ? err.message : String(err))
+          showAddProjectFailure(readIpcErrorDetail(err) ?? String(err))
           return null
         }
         if (picked.kind === 'picked') {
@@ -285,7 +286,7 @@ export function createRepoAddActions(
         return repo
       } catch (err) {
         console.error('Failed to add folder:', err)
-        const message = err instanceof Error ? err.message : String(err)
+        const message = readIpcErrorDetail(err) ?? String(err)
         toast.error(translate('auto.store.slices.repos.b7e14472ae', 'Failed to add folder'), {
           description: message,
           duration: ERROR_TOAST_DURATION

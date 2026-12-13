@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- fork: hook call only */
 import {
   downloadAndOpenRemoteTerminalFile,
   downloadRemoteTerminalFile,
@@ -250,6 +251,7 @@ export function openDetectedFilePath(
         openTerminalHtmlFileInBrowser({
           filePath: mappedFilePath,
           worktreeId,
+          placementWorkspaceId: deps.worktreeId,
           clientLocal,
           canOpenWithSystemDefault,
           ...(linkContext && !clientLocal ? { fileExecutionHostId } : {}),

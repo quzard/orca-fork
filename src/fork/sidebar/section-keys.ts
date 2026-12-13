@@ -6,7 +6,6 @@ import type { WorkspaceSortBy } from '../../shared/workspace-view/workspace-row-
 export const HOST_DIRECTORY_GROUP_BY = 'host-directory'
 const HOST_DIRECTORY_SECTION_PREFIX = 'hd:'
 export const PINNED_SECTION_KEY = 'pinned'
-export const UNGROUP_ONLY_OPTION_ID = 'ungroup-only'
 /** Group slot of an empty project header. Never written as a sidebarGroupId. */
 export const EMPTY_PROJECT_GROUP_PREFIX = 'empty:'
 export const DIRECTORY_TITLE_SEPARATOR = ' · '

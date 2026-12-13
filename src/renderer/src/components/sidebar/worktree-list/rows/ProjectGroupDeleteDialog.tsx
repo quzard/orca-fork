@@ -13,7 +13,6 @@ import { Label } from '@/components/ui/label'
 import { Trans } from 'react-i18next'
 import { i18n } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { renderDeleteProjectGroupOption } from '../../../../../../shared/fork-hooks/project-group-delete'
 import type { WorktreePurgeTarget } from '@/store/slices/worktrees/teardown/worktree-purge-target'
 import { RemovalUnsavedFilesNotice } from '../../workspace-actions/deletion/RemovalUnsavedFilesNotice'
 import { visibleWithOverflow } from '../../../../../../shared/list-overflow'
@@ -192,7 +191,6 @@ export function ProjectGroupDeleteDialog({
             </div>
           </div>
         )}
-        {renderDeleteProjectGroupOption(deleting)}
         <RemovalUnsavedFilesNotice targets={unsavedTargets} enabled={open} />
         <DialogFooter>
           <Button

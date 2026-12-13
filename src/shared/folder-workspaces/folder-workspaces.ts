@@ -8,7 +8,6 @@ import { normalizeWorkspaceCreatorProvenance } from '../workspace/identity/works
 import { getWorkspaceAttachments } from '../workspace-attachments/workspace-attachments'
 import { isSmartTier } from '../sidebar-list/sorting/sort-stamps'
 import { normalizeOrcadRetainedMarker } from '../remote-runtime/orcad-lifecycle/orcad-retained-marker'
-import { folderWorkspacesMayOutliveTheirGroup } from '../fork-hooks/project-group-delete'
 import type { WorkspaceBotOwner } from '../worktree/types'
 
 function normalizeWorkspaceBotOwner(value: unknown): WorkspaceBotOwner | undefined {
@@ -34,6 +33,7 @@ function normalizeWorkspaceBotOwner(value: unknown): WorkspaceBotOwner | undefin
   const released = 'released' in value && value.released === true ? { released: true as const } : {}
   return { installationId, botId, how, ...released }
 }
+
 export function normalizeFolderWorkspaceName(
   name: string | null | undefined,
   fallback = 'Untitled workspace'
@@ -71,8 +71,7 @@ export function normalizeFolderWorkspaces(
       typeof raw.projectId === 'string' && raw.projectId.trim().length > 0
         ? raw.projectId
         : undefined
-    // fork: 所属组已经删掉时，登记之后仍保留自带路径的文件夹工作区。
-    if (!group && !projectId && !folderWorkspacesMayOutliveTheirGroup()) {
+    if (!group && !projectId) {
       continue
     }
     const folderPath =
@@ -134,13 +133,10 @@ export function normalizeFolderWorkspaces(
       ...(typeof raw.manualOrder === 'number' && Number.isFinite(raw.manualOrder)
         ? { manualOrder: raw.manualOrder }
         : {}),
-      // fork: the workspace's own sidebar group; null is an explicit ungroup, as is a group-less
-      // workspace (kept when its group was deleted).
-      ...(!group
-        ? { sidebarGroupId: null }
-        : typeof raw.sidebarGroupId === 'string' || raw.sidebarGroupId === null
-          ? { sidebarGroupId: raw.sidebarGroupId }
-          : {}),
+      // fork: the workspace's own sidebar group; null is an explicit ungroup.
+      ...(typeof raw.sidebarGroupId === 'string' || raw.sidebarGroupId === null
+        ? { sidebarGroupId: raw.sidebarGroupId }
+        : {}),
       ...(typeof raw.workspaceStatus === 'string' && raw.workspaceStatus.trim().length > 0
         ? { workspaceStatus: raw.workspaceStatus }
         : {}),

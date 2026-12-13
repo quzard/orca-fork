@@ -15,10 +15,6 @@ import { RepoIconGlyph } from '../../repo/repo-icon'
 import { Button } from '../../ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
 import {
-  renderSettingsProjectBulkRowPrefix,
-  settingsProjectBulkActive
-} from '../../../../../shared/fork-hooks/sidebar-chrome'
-import {
   getSettingsSetupCheckoutKey,
   type SettingsProject,
   type SettingsProjectHostSelection
@@ -139,14 +135,9 @@ export function SettingsProjectNavRow({
           data-current={parentActive ? 'true' : undefined}
           onClick={() => onSelectSection(section.id)}
           style={{ paddingInlineStart: rowPaddingStart }}
-          className={cn(
-            navItemClassName(parentActive),
-            'min-w-0 flex-1',
-            settingsProjectBulkActive() && 'group/settings-project'
-          )}
+          className={cn(navItemClassName(parentActive), 'min-w-0 flex-1')}
           title={suffix ? `${section.title} · ${suffix}` : section.title}
         >
-          {renderSettingsProjectBulkRowPrefix(section.id)}
           <RepoIconGlyph
             repoIcon={section.repoIcon}
             color={section.badgeColor}

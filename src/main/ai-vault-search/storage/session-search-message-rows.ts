@@ -1,7 +1,6 @@
 import type SyncDatabase from '../../sqlite/sync-database'
 import type { TranscriptMessage } from '../../ai-vault/transcripts/session-transcript-consumers'
 import { identifierShadowText } from './session-search-identifier-split'
-import { readAiVaultToolIndexPolicy } from '../../../shared/fork-hooks/ai-vault'
 
 const CHUNK_TARGET_CHARS = 8000
 
@@ -45,8 +44,7 @@ export function* searchMessageRows(
   messages: Iterable<TranscriptMessage>
 ): Generator<TranscriptMessage> {
   for (const message of messages) {
-    // fork: 登记了分块策略才索引工具输出；未登记时跟上游一样丢掉。
-    if (message.role === 'tool' && readAiVaultToolIndexPolicy() !== 'chunk') {
+    if (message.role === 'tool') {
       continue
     }
     for (const text of textChunks(message.text)) {

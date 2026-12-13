@@ -9,23 +9,12 @@ import type { Repo } from '../../shared/repository/repo-types'
 import type { Worktree } from '../../shared/worktree/types'
 import { getDefaultUIState } from '../../shared/orca-profiles/constants'
 import { hydrateSidebarGroupBy } from '../../shared/fork-hooks/sidebar-group-mode'
-import {
-  projectGroupDeleteKeepsFolderWorkspaces,
-  resolveDeleteProjectGroupRemoveContainedProjects
-} from '../../shared/fork-hooks/project-group-delete'
-import { applyProjectGroupDeleteCascade } from '../../renderer/src/store/project-groups/project-group-removal-state'
 import { buildRows } from '../../renderer/src/components/sidebar/worktree-list/grouping/build-rows.test-fixture'
 import { addHostSectionRows } from '../../shared/sidebar-list/hosts/host-section-rows'
 import type { WorktreeGroupBy } from '../../shared/sidebar-list/row-types'
 import { registerForkModules } from '../register'
 import { installHostDirectoryRowPlan } from './install-row-plan'
 import { workspaceGroupDropBlocked, workspaceGroupInsertionIndex } from './workspace-group-drop'
-import {
-  confirmSettingsProjectRemoval,
-  settingsBulkSnapshot,
-  toggleAllSettingsProjects,
-  toggleSettingsProject
-} from './settings-project-bulk'
 import {
   HOST_DIRECTORY_GROUP_BY,
   hostDirectorySectionKey,
@@ -546,53 +535,6 @@ describe('host-directory sidebar rows', () => {
       preferProjectGrouping: true
     })
     expect(plain.some((row) => row.type === 'host-header')).toBe(false)
-  })
-})
-
-describe('project group delete ungroups', () => {
-  it('forces ungroup while the option is checked and keeps folder workspaces', () => {
-    expect(resolveDeleteProjectGroupRemoveContainedProjects(true)).toBe(false)
-    expect(projectGroupDeleteKeepsFolderWorkspaces()).toBe(true)
-    const folder: FolderWorkspace = {
-      id: 'folder-1',
-      projectGroupId: 'grp-web',
-      name: 'notes',
-      folderPath: '/srv/wt/notes',
-      executionHostId: DEVBOX,
-      linkedTask: null,
-      comment: '',
-      isArchived: false,
-      isUnread: false,
-      isPinned: false,
-      sortOrder: 0,
-      lastActivityAt: 0,
-      createdAt: 0,
-      updatedAt: 0
-    }
-    const next = applyProjectGroupDeleteCascade(
-      {
-        projectGroups: [projectGroup('grp-web', 'Services', DEVBOX)],
-        folderWorkspaces: [folder],
-        repos: [{ ...repo('web', '/srv/wt/web', 'web', DEVBOX), projectGroupId: 'grp-web' }]
-      },
-      'grp-web',
-      DEVBOX
-    )
-    expect(next.folderWorkspaces.map((entry) => entry.id)).toEqual(['folder-1'])
-    expect(next.repos[0]?.projectGroupId).toBeNull()
-    expect(next.projectGroups).toEqual([])
-  })
-})
-
-describe('settings bulk selection', () => {
-  it('arms removal on the first click and clears the selection when toggling', () => {
-    toggleSettingsProject('repo-web')
-    expect(settingsBulkSnapshot().selected.has('repo-web')).toBe(true)
-    void confirmSettingsProjectRemoval(['repo-web'])
-    expect(settingsBulkSnapshot().armed).toBe(true)
-    toggleAllSettingsProjects(['repo-web'])
-    expect(settingsBulkSnapshot().armed).toBe(false)
-    expect(settingsBulkSnapshot().selected.size).toBe(0)
   })
 })
 

@@ -21,7 +21,6 @@ import type { OpenCodeWslRuntime } from '../scanners/opencode/reader-transport/s
 import type { SessionParseCachePersistenceOptions } from '../parse-cache/session-parse-cache-persistence'
 import type { AiVaultScanOptions } from '../session-scanner-types'
 import type { AiVaultScanWork } from '../../../shared/ai-vault/scanning/ai-vault-scan-progress'
-import type { AiVaultForkServicePolicy } from '../../../shared/fork-hooks/ai-vault'
 
 export const AI_VAULT_SERVICE_PROTOCOL_VERSION = 2
 
@@ -72,7 +71,6 @@ export type AiVaultServiceInit = {
   sessionParseCache: SessionParseCachePersistenceOptions | null
   sessionSearch: AiVaultSessionSearchInit | null
   pendingInvalidations?: string[]
-  fork?: AiVaultForkServicePolicy
 }
 
 export type AiVaultServiceRequestBody =

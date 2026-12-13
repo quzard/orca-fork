@@ -36,7 +36,6 @@ import {
   noteWslDistroMayHaveStopped,
   noteWslDistroWoken
 } from '../../wsl/discovery/wsl-background-distro-gate'
-import { applyAiVaultForkServicePolicy } from '../../../fork/main/ai-vault/service-policy'
 
 if (!process.send) {
   throw new Error('AI Vault service requires a parent IPC channel.')
@@ -244,7 +243,6 @@ process.on('message', (raw: AiVaultServiceParentMessage) => {
       return
     }
     initialized = true
-    applyAiVaultForkServicePolicy(raw.fork)
     if (raw.sessionParseCache) {
       initSessionParseCachePersistence(raw.sessionParseCache)
     }

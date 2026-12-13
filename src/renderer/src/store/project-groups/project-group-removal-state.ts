@@ -8,7 +8,6 @@ import {
 } from '../../../../shared/execution-host/execution-host'
 import { catalogOwnsHost } from './project-group-owner-routing'
 import type { RepoSlice } from '../repos/repo-state'
-import { projectGroupDeleteKeepsFolderWorkspaces } from '../../../../shared/fork-hooks/project-group-delete'
 import '../../../../shared/folder-workspaces/folder-workspace-execution-host'
 import { getFolderWorkspaceHostId } from '../../../../shared/folder-workspaces/folder-workspace-host-id'
 
@@ -43,7 +42,6 @@ export function applyProjectGroupDeleteCascade(
     folderWorkspaces: state.folderWorkspaces.filter(
       (workspace) =>
         !deletedGroupIds.has(workspace.projectGroupId) ||
-        projectGroupDeleteKeepsFolderWorkspaces() ||
         // Why: resolve the workspace's host against the pre-delete group list, which still holds its owner row.
         !ownsRowHost(getFolderWorkspaceHostId(workspace, state.projectGroups))
     ),

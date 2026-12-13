@@ -35,7 +35,6 @@ import {
 } from './SettingsProjectGroupNav'
 import type { SettingsProjectTreeNode } from './settings-project-tree'
 import type { SettingsProjectHostSelection } from './settings-project-list'
-import { renderSettingsProjectBulkHeader } from '../../../../../shared/fork-hooks/sidebar-chrome'
 import { appStoreActions } from '@/store/actions'
 
 type NavSection = {
@@ -341,7 +340,6 @@ export function SettingsSidebar({
               <p className="px-3 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
                 {t('auto.components.settings.SettingsSidebar.5c9669ff9c', 'Projects')}
               </p>
-              {renderSettingsProjectBulkHeader()}
 
               {projectTree.length > 0 ? (
                 <div className="space-y-1">

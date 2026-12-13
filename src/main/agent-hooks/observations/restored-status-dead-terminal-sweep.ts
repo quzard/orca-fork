@@ -8,7 +8,6 @@ import type { ProjectGroup } from '../../../shared/project/groups/project-group-
 import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
 import { parseWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { isLocalHookConnectionId } from '../../../shared/agent-hook-listener/transport/wsl-hook-relay-contract'
-import { standInGroupForGroupLessFolderWorkspace } from '../../../shared/fork-hooks/project-group-delete'
 import type { AgentHookServer } from '../server/agent-hook-server'
 
 type RestoredStatusSweepServer = Pick<
@@ -113,8 +112,7 @@ export function resolveAgentWorkspaceExecutionHostId(
   if (scope?.type === 'folder') {
     const workspace = deps.getFolderWorkspace(scope.folderWorkspaceId)
     const group = workspace
-      ? (deps.getProjectGroups().find((candidate) => candidate.id === workspace.projectGroupId) ??
-        standInGroupForGroupLessFolderWorkspace(workspace))
+      ? deps.getProjectGroups().find((candidate) => candidate.id === workspace.projectGroupId)
       : undefined
     if (!workspace || !group) {
       return null

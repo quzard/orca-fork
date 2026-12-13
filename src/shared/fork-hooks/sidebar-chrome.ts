@@ -10,9 +10,6 @@ let headerExtra: (() => ReactNode) | undefined
 let hostMenu: ((hostId: string) => ReactNode) | undefined
 let visibilityExtra: ((args: { repo: Repo; hostId?: string }) => ReactNode) | undefined
 let workspaceChoice: ((worktree: Worktree) => { label: string; value: string }) | undefined
-let settingsHeader: (() => ReactNode) | undefined
-let settingsRowPrefix: ((sectionId: string) => ReactNode) | undefined
-let settingsBulkActive = false
 let hiddenSearchMinimum: number | undefined
 let hiddenQueryExtra:
   | ((worktree: { displayName: string; path: string; branch?: string }, query: string) => boolean)
@@ -76,28 +73,6 @@ export function formatRegisteredWorkspaceChoice(
   worktree: Worktree
 ): { label: string; value: string } | undefined {
   return workspaceChoice?.(worktree)
-}
-
-export function registerSettingsProjectBulk(slots: {
-  active: boolean
-  header: () => ReactNode
-  rowPrefix: (sectionId: string) => ReactNode
-}): void {
-  settingsBulkActive = slots.active
-  settingsHeader = slots.header
-  settingsRowPrefix = slots.rowPrefix
-}
-
-export function settingsProjectBulkActive(): boolean {
-  return settingsBulkActive
-}
-
-export function renderSettingsProjectBulkHeader(): ReactNode {
-  return settingsHeader?.() ?? null
-}
-
-export function renderSettingsProjectBulkRowPrefix(sectionId: string): ReactNode {
-  return settingsRowPrefix?.(sectionId) ?? null
 }
 
 export function registerHiddenWorktreeSearch(args: {

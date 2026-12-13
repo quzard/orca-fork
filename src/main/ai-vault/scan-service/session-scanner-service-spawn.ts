@@ -42,10 +42,6 @@ import {
   requestLocalAiVaultScan,
   type LocalAiVaultScanProgressHandle
 } from '../scan-lifecycle/ai-vault-local-scan-progress'
-import {
-  aiVaultForkServiceInit,
-  readAiVaultServiceHeapMiB
-} from '../../../shared/fork-hooks/ai-vault'
 
 const AI_VAULT_SERVICE_HEAP_MB = 256
 const AI_VAULT_SERVICE_HEAP_AFTER_OOM_MB = 1024
@@ -75,7 +71,7 @@ export function aiVaultServiceExecArgv(options: {
   }
   return [
     '--max-semi-space-size=4',
-    `--max-old-space-size=${readAiVaultServiceHeapMiB(aiVaultServiceHeapMb(options.afterOutOfMemory))}`
+    `--max-old-space-size=${aiVaultServiceHeapMb(options.afterOutOfMemory)}`
   ]
 }
 
@@ -123,7 +119,6 @@ function getSharedClient(): AiVaultScannerServiceClient {
     processFactory: spawnAiVaultServiceProcess,
     resolveSessionSearchRoots: localSessionSearchScanRoots,
     init: () => ({
-      ...aiVaultForkServiceInit(),
       sessionParseCache: getSessionParseCachePersistenceOptions(),
       sessionSearch: sessionSearchServiceInit()
     }),

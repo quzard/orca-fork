@@ -5,11 +5,7 @@
       "otherHosts": "Other configured hosts"
     },
     "settings": {
-      "bunAotRuntimeBlocked": "This fork build does not download the Bun AOT runtime from upstream, so it cannot be enabled here.",
-      "confirmRemove": "Confirm",
-      "removeProjects": "Remove {{value0}}",
-      "selectAllProjects": "Select all projects",
-      "selectProject": "Select project"
+      "bunAotRuntimeBlocked": "This fork build does not download the Bun AOT runtime from upstream, so it cannot be enabled here."
     },
     "sidebar": {
       "archivedWorkspaces": "Removed from Orca ({{value0}})",
@@ -22,9 +18,7 @@
       "restoreWorkspace": "Restore",
       "searchWorkspaces": "Search workspaces",
       "hostMode": "Host",
-      "hostModeDescription": "Group workspaces by execution host, then by directory.",
-      "ungroupOnly": "Ungroup only",
-      "ungroupOnlyDescription": "Remove the group and leave its workspaces in place."
+      "hostModeDescription": "Group workspaces by execution host, then by directory."
     },
     "workspaceDelete": {
       "alsoDeleteFolder": "Also delete folder",

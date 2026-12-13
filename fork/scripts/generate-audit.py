@@ -155,7 +155,7 @@ REASONS = {
     'src/main/updater/updater-events.ts': 'UPD：后台下载适配器挂在上游事件上；checking 时的两次清理由适配器决定是否保留已下载版本',
     'src/main/updater/lifecycle/updater-download-install.ts': 'UPD：后台下载失败时不把请求错误写进状态，改回手动下载卡片',
     'src/main/updater/lifecycle/updater-check-failure.ts': 'UPD：检查失败时保留已下载或暂存中的 fork 更新（实现在 ForkBackgroundUpdates）',
-    'src/renderer/src/assets/main.css': '一行 @import src/fork/tailwind-sources.css：Tailwind 只扫 src/renderer，不加这行 fork 界面独有的类（如 group-hover/settings-project:opacity-100）不会进样式表',
+    'src/renderer/src/assets/main.css': '一行 @import src/fork/tailwind-sources.css：Tailwind 只扫 src/renderer，不加这行 fork 界面（src/fork/**/*.tsx）独有的工具类不会进样式表',
     'electron.vite.config.ts': '渲染进程的 ORCA_BUILD_COMMIT 取 skill pin（上游渲染进程只用它拼 skills add）',
     'config/scripts/orcad-distribution/template/verify-packaged-orcad-template.cjs': 'F036：默认目标先读 ORCA_ORCAD_TEMPLATE_TARGETS，未设置时仍是全部目标',
     'config/scripts/orcad-distribution/template/packaged-orcad-template.cjs': 'F002：mac.signIgnore 追加 fork 的静态资源排除',
@@ -315,6 +315,47 @@ HISTORY = {
     'src/shared/fork-hooks/covered-terminal-group.ts': ('delete', 'F050 同上'),
     'src/fork/terminal/covered-terminal-canvas.tsx': ('delete', 'F050 同上'),
     'src/fork/terminal/covered-terminal-canvas.fork.test.tsx': ('delete', 'F050 同上'),
+    'src/renderer/src/components/settings/navigation/SettingsSidebar.tsx': (
+        'revert-to-upstream',
+        'F037 已移除设置页批量勾选移除项目',
+    ),
+    'src/renderer/src/components/settings/navigation/SettingsProjectNavRow.tsx': ('revert-to-upstream', 'F037 同上'),
+    'src/fork/sidebar/settings-project-bulk.tsx': ('delete', 'F037 同上'),
+    'src/main/agent-hooks/observations/restored-status-dead-terminal-sweep.ts': (
+        'revert-to-upstream',
+        'F012 已移除删除项目组「仅取消分组」与保留无组文件夹工作区',
+    ),
+    'src/main/persistence/migrating-orcad-catalog/catalog-commit/orcad-catalog-records.ts': (
+        'revert-to-upstream',
+        'F012 同上',
+    ),
+    'src/main/persistence/tracking-repos/project-group-operations.ts': ('revert-to-upstream', 'F012 同上'),
+    'src/renderer/src/components/sidebar/worktree-list/rows/ProjectGroupDeleteDialog.tsx': (
+        'revert-to-upstream',
+        'F012 同上',
+    ),
+    'src/renderer/src/components/sidebar/worktree-list/rows/use-project-group-dialogs.ts': (
+        'revert-to-upstream',
+        'F012 同上',
+    ),
+    'src/renderer/src/store/project-groups/project-group-removal-state.ts': ('revert-to-upstream', 'F012 同上'),
+    'src/shared/sidebar-list/folders/folder-workspace-lanes.ts': ('revert-to-upstream', 'F012 同上'),
+    'src/shared/fork-hooks/project-group-delete.ts': ('delete', 'F012 同上'),
+    'src/fork/main/project-group-delete.ts': ('delete', 'F012 同上'),
+    'src/fork/main/project-group-delete.fork.test.ts': ('delete', 'F012 同上'),
+    'src/fork/sidebar/project-group-delete-option.tsx': ('delete', 'F012 同上'),
+    'src/main/ai-vault/scan-service/session-scanner-service-spawn.ts': (
+        'revert-to-upstream',
+        'AIV 已恢复上游扫描进程堆内存与工具输出索引策略',
+    ),
+    'src/main/ai-vault/scan-service/session-scanner-service-protocol.ts': ('revert-to-upstream', 'AIV 同上'),
+    'src/main/ai-vault/scan-service/session-scanner-service-entry.ts': ('revert-to-upstream', 'AIV 同上'),
+    'src/main/ai-vault-search/storage/session-search-message-rows.ts': ('revert-to-upstream', 'AIV 同上'),
+    'src/main/ai-vault-search/storage/session-search-schema.ts': ('revert-to-upstream', 'AIV 同上'),
+    'src/fork/main/ai-vault/heap.ts': ('delete', 'AIV 同上'),
+    'src/fork/main/ai-vault/heap.fork.test.ts': ('delete', 'AIV 同上'),
+    'src/fork/main/ai-vault/service-policy.ts': ('delete', 'AIV 同上'),
+    'src/fork/main/ai-vault/scan-policy.fork.test.ts': ('delete', 'AIV 同上'),
 }
 
 

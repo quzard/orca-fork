@@ -5,11 +5,7 @@
       "otherHosts": "其他已配置主机"
     },
     "settings": {
-      "bunAotRuntimeBlocked": "此 fork 构建不会从上游下载 Bun AOT 运行时，所以无法在这里启用。",
-      "confirmRemove": "确认",
-      "removeProjects": "移除 {{value0}}",
-      "selectAllProjects": "选择所有项目",
-      "selectProject": "选择项目"
+      "bunAotRuntimeBlocked": "此 fork 构建不会从上游下载 Bun AOT 运行时，所以无法在这里启用。"
     },
     "sidebar": {
       "archivedWorkspaces": "已从 Orca 移除（{{value0}}）",
@@ -22,9 +18,7 @@
       "restoreWorkspace": "恢复",
       "searchWorkspaces": "搜索工作区",
       "hostMode": "主机",
-      "hostModeDescription": "先按执行主机、再按目录给工作区分组。",
-      "ungroupOnly": "仅取消分组",
-      "ungroupOnlyDescription": "删除分组，工作区留在原处。"
+      "hostModeDescription": "先按执行主机、再按目录给工作区分组。"
     },
     "workspaceDelete": {
       "alsoDeleteFolder": "同时删除文件夹",

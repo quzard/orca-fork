@@ -21,7 +21,6 @@ import {
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { removeWorkspaceSessionOwnersEverywhere } from '../restoring-sessions/session-owner-removal'
 import { migrateFolderWorkspaceToWorktreeMeta } from '../loading-store/profile-loading/folder-workspace-to-worktree-migration'
-import { prepareKeepFolderWorkspacesOnGroupDelete } from '../../../shared/fork-hooks/project-group-delete'
 
 export type ProjectGroupMutationOperations = {
   state: PersistedState
@@ -188,8 +187,6 @@ export class ProjectGroupPersistenceOperations {
     const existingGroups = this.state.projectGroups ?? []
     const before = existingGroups.length
     const deletedGroupIds = getProjectGroupSubtreeIds(existingGroups, groupId)
-    // fork: a registered hook keeps the folder workspaces, ungrouped, instead of deleting them.
-    const keepFolders = prepareKeepFolderWorkspacesOnGroupDelete(this.state, deletedGroupIds)
     this.state.projectGroups = existingGroups.filter((group) => !deletedGroupIds.has(group.id))
     if ((this.state.projectGroups?.length ?? 0) === before) {
       return false
@@ -236,17 +233,12 @@ export class ProjectGroupPersistenceOperations {
         retainedFolderWorkspaces.push({ ...workspace, projectGroupId: '' })
         continue
       }
-      if (keepFolders) {
-        retainedFolderWorkspaces.push(workspace)
-        continue
-      }
       removedFolderWorkspaceKeys.add(folderWorkspaceKey(workspace.id))
       this.removeWorkspaceLineageForRemovedFolder(workspace.id)
     }
     // Remove all partition copies or folder layouts could resurrect on load.
     removeWorkspaceSessionOwnersEverywhere(this.state, removedFolderWorkspaceKeys)
     this.state.folderWorkspaces = retainedFolderWorkspaces
-    keepFolders?.()
     this.pruneMobileClientTabSelections((worktreeId) => removedFolderWorkspaceKeys.has(worktreeId))
     this.scheduleSave([
       'projectGroups',

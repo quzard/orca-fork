@@ -1,15 +1,10 @@
 // fork: main-process registrations. Imported from the desktop and from orcad, before scans.
 
-import { registerAiVaultServiceHeap } from '../../shared/fork-hooks/ai-vault'
 import { registerDeferBrowserSessionProxy } from '../../shared/fork-hooks/startup'
-import { aiVaultServiceHeapMiB } from './ai-vault/heap'
-import { installAiVaultForkServicePolicy } from './ai-vault/service-policy'
 import { getGitRepoRootAsync } from '../../main/git/repositories/discovery/repo-detection'
 import { registerImportedWorktreePath } from '../../shared/fork-hooks/imported-worktree-path'
 import { registerForkBuild } from '../../shared/fork-hooks/update-feed'
-import { registerKeepFolderWorkspacesOnGroupDeleteInMain } from '../../shared/fork-hooks/project-group-delete'
 import { registerReusedPathUnarchive } from '../../shared/fork-hooks/reused-path-unarchive'
-import { keepFolderWorkspacesOnGroupDelete } from './project-group-delete'
 import { registerMissingWorktreeMetadataCleanupInMain } from './missing-worktree-metadata-cleanup'
 import { registerEgoLiteCookieBrowser } from '../ego-lite-cookie-browser'
 import { registerEgoLiteCookieDetection } from './ego-lite-cookie-detection'
@@ -21,11 +16,8 @@ export function registerForkMainModules(): void {
   // orcad 不走 registerForkModules。远端导入在这台机器上发现浏览器，所以这里也登记。
   registerEgoLiteCookieBrowser()
   registerEgoLiteCookieDetection()
-  installAiVaultForkServicePolicy()
-  registerAiVaultServiceHeap(() => aiVaultServiceHeapMiB())
   registerDeferBrowserSessionProxy(true)
   registerImportedWorktreePath(getGitRepoRootAsync)
-  registerKeepFolderWorkspacesOnGroupDeleteInMain(keepFolderWorkspacesOnGroupDelete)
   registerReusedPathUnarchive()
   registerMissingWorktreeMetadataCleanupInMain()
 }

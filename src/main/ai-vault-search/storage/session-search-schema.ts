@@ -1,7 +1,6 @@
 import { removeTree } from '../../../shared/file-write/windows-transient-lock-removal'
 import { randomUUID } from 'node:crypto'
 import type SyncDatabase from '../../sqlite/sync-database'
-import { aiVaultSearchSchemaVersion } from '../../../shared/fork-hooks/ai-vault'
 import { openVersionedCacheDatabase } from '../../sqlite/versioned-cache-database'
 import { asRecord } from '../../ai-vault/parsing/session-record-fields'
 import { MAX_TEXT_TASK_REQUEST_MESSAGES } from '../../ai-vault/parsing/text-task-request-sessions'
@@ -160,7 +159,7 @@ const FILES_REPAIR_SQL =
 
 export function openSessionSearchDatabase(path: string): SyncDatabase {
   return openVersionedCacheDatabase(path, {
-    version: aiVaultSearchSchemaVersion(SESSION_SEARCH_SCHEMA_VERSION),
+    version: SESSION_SEARCH_SCHEMA_VERSION,
     sql: `${SCHEMA_SQL}${FILES_REPAIR_SQL}`,
     afterSchema: (db) => {
       db.prepare('INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)').run(

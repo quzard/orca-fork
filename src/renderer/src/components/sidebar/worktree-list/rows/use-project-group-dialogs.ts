@@ -11,7 +11,6 @@ import {
   getRepoExecutionHostId,
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
-import { resolveDeleteProjectGroupRemoveContainedProjects } from '../../../../../../shared/fork-hooks/project-group-delete'
 import { failProjectGroupCreate } from './project-group-create-failure'
 import { refreshFolderProjectGroup } from './project-group-folder-refresh'
 import {
@@ -258,9 +257,7 @@ export function useProjectGroupDialogs(args: {
       async () => {
         reportProjectGroupDeleteFailures(
           await deleteProjectGroupWithContainedProjects(deleteDialog.groupId, {
-            // fork: 未登记附加选项时返回原布尔值。
-            removeContainedProjects:
-              resolveDeleteProjectGroupRemoveContainedProjects(removeContainedProjects),
+            removeContainedProjects,
             hostId: deleteDialog.hostId,
             confirmedDiscards
           })

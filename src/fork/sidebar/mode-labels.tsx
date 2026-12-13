@@ -14,11 +14,7 @@ import {
   registeredReplacementForBuiltinGroupBy,
   subscribeSidebarGroupModeLabels
 } from '../../shared/fork-hooks/sidebar-group-mode'
-import {
-  getDeleteProjectGroupDialogOption,
-  registerDeleteProjectGroupDialogOption
-} from '../../shared/fork-hooks/project-group-delete'
-import { HOST_DIRECTORY_GROUP_BY, UNGROUP_ONLY_OPTION_ID } from './section-keys'
+import { HOST_DIRECTORY_GROUP_BY } from './section-keys'
 
 // The group-by menu reads the getter only when it renders; this makes a language switch render it.
 function onLanguageChanged(): void {
@@ -40,21 +36,6 @@ export function registerForkModeLabels(): void {
         return forkTranslate(
           'fork.sidebar.hostModeDescription',
           'Group workspaces by execution host, then by directory.'
-        )
-      }
-    })
-  }
-  const option = getDeleteProjectGroupDialogOption()
-  if (option?.id === UNGROUP_ONLY_OPTION_ID) {
-    registerDeleteProjectGroupDialogOption({
-      ...option,
-      get label() {
-        return forkTranslate('fork.sidebar.ungroupOnly', 'Ungroup only')
-      },
-      get description() {
-        return forkTranslate(
-          'fork.sidebar.ungroupOnlyDescription',
-          'Remove the group and leave its workspaces in place.'
         )
       }
     })

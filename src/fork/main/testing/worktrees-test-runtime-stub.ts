@@ -22,6 +22,11 @@ export type WorktreeRuntimeStub = {
   closeFileWatchersForRemoval: ReturnType<typeof vi.fn>
   acquireFileWatcherRemoval: ReturnType<typeof vi.fn>
   publishWorktreeRemovalChange: ReturnType<typeof vi.fn>
+  windowOwnership: {
+    reconcileNewProjectWorkspacesIfDirty: ReturnType<typeof vi.fn>
+    claim: ReturnType<typeof vi.fn>
+  }
+  resolveWorkspaceIdentity: ReturnType<typeof vi.fn>
   workspaceLifecycle: WorkspaceLifecycleQueue | null
 }
 
@@ -60,7 +65,15 @@ export function createWorktreeRuntimeStub(mainWindow?: {
     acquireFileWatcherRemoval: vi.fn(),
     publishWorktreeRemovalChange: vi.fn((repoId: string) => {
       mainWindow?.webContents.send('worktrees:changed', { repoId })
-    })
+    }),
+    windowOwnership: {
+      reconcileNewProjectWorkspacesIfDirty: vi.fn(() => false),
+      claim: vi.fn().mockResolvedValue({ ok: true })
+    },
+    resolveWorkspaceIdentity: vi.fn((workspaceKey: string, hostId: string) => ({
+      hostId,
+      workspaceKey
+    }))
   }
   runtimeStub.acquireFileWatcherRemoval.mockImplementation(
     async (worktreePath: string, connectionId?: string) => {

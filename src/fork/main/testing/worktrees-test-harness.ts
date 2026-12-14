@@ -1,6 +1,8 @@
 import { invalidateAuthorizedRootsCache } from '../../../main/ipc/worktrees/removal/registered-worktree-roots-cache'
 import { registerWorktreeHandlers } from '../../../main/ipc/worktrees'
+import { setWindowOwnershipReader } from '../../../main/runtime/window-ownership/window-ownership-reader'
 import { resetSshProviderAuthorities } from '../../../main/ssh/connection/authority/ssh-provider-authority'
+import { MAIN_WINDOW_KEY } from '../../../shared/window-ownership/window-claims'
 import { createWorktreeRuntimeStub, type WorktreeRuntimeStub } from './worktrees-test-runtime-stub'
 import { handlers, mainWindow, store } from './worktrees-test-ipc-surface'
 import { configureMetadataPruningStoreMocks } from './worktrees-test-metadata-pruning-store'
@@ -275,6 +277,10 @@ export function setupWorktreeHandlers(): WorktreeRuntimeStub {
   describeCreatedWorktreeMock.mockResolvedValue(undefined)
   forceDeleteLocalBranchMock.mockResolvedValue(undefined)
   const runtimeStub = createWorktreeRuntimeStub(mainWindow)
+  setWindowOwnershipReader({
+    ownerOf: () => MAIN_WINDOW_KEY,
+    claimsSnapshot: () => ({ claims: [], ownerByWorkspace: {}, revision: 0 })
+  })
   registerWorktreeHandlers(mainWindow as never, store as never, runtimeStub as never)
   return runtimeStub
 }

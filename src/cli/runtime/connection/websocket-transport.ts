@@ -34,6 +34,7 @@ import {
   type RuntimeRpcStagedReplyPart
 } from '../../../shared/remote-runtime/rpc/runtime-rpc-staged-reply'
 import { readRuntimeRpcStagedReply } from '../../../shared/remote-runtime/requests/runtime-rpc-staged-reply-read'
+import { ensureCliRemoteRuntimeProxy } from '../../../shared/fork-hooks/remote-runtime-proxy'
 
 // Paired CLI callers are not exempt from the host's agent.launch or chat rename gates like the local socket is.
 export const CLI_CLIENT_CAPABILITIES = [
@@ -77,6 +78,7 @@ export async function sendWebSocketRequest<TResult>(
   envelope?: RuntimeOrchestrationEnvelope,
   signal?: AbortSignal
 ): Promise<RuntimeRpcResponse<TResult>> {
+  ensureCliRemoteRuntimeProxy()
   try {
     const response = await sendRemoteRuntimeRequestOnSocket<TResult>(
       connection,
@@ -109,6 +111,7 @@ export async function sendWebSocketRequestWithStatusPreflight<TResult>(
   requestSelection?: RuntimeRequestSelection,
   signal?: AbortSignal
 ): Promise<RuntimeRpcResponse<TResult>> {
+  ensureCliRemoteRuntimeProxy()
   try {
     const response = await sendRemoteRuntimeRequestOnSocket<TResult>(
       connection,

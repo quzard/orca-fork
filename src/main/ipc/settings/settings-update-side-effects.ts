@@ -21,6 +21,7 @@ import { scheduleCurrentWorktreeBaseDirectoryWatcherSync } from '../worktrees/cr
 import { haveSameDisabledTuiAgents } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import { normalizeComputerAwakeMode } from '../../../shared/app-lifecycle/computer-awake-mode'
 import { hermesLaunchNeedsPlugin } from '../../hermes/hermes-arguments-profile'
+import { notifyRemoteRuntimeProxySettingsChanged } from '../../../shared/fork-hooks/remote-runtime-proxy'
 
 const SETTINGS_CHANGED_WHITELIST_SET = new Set<string>(SETTINGS_CHANGED_WHITELIST)
 
@@ -67,6 +68,7 @@ export async function applySettingsUpdateSideEffects(args: {
     if (browserSessionsResult.status === 'rejected') {
       console.warn('[settings] failed to apply network proxy settings to browser sessions')
     }
+    notifyRemoteRuntimeProxySettingsChanged(before, result)
   }
   if ('computerAwakeMode' in sanitizedArgs || 'keepComputerAwakeWhileAgentsRun' in sanitizedArgs) {
     agentAwakeService?.setMode(

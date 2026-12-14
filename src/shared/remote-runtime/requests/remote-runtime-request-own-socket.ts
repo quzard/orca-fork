@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- fork: hook call only */
 import WebSocket from 'ws'
 import { abortSignalReason, throwIfSignalAborted } from '../../concurrency/abort-signal-reason'
 import type { PairedRuntimeConnection } from '../pairing/paired-runtime-connection'
@@ -236,7 +237,11 @@ export async function sendRemoteRuntimeRequestOnOwnSocket<TResult>(
         try {
           ws = new WebSocket(
             connection.endpoint,
-            remoteRuntimeConnectOptions({ maxPayload: REMOTE_RUNTIME_MAX_WEBSOCKET_FRAME_BYTES })
+            remoteRuntimeConnectOptions(
+              { maxPayload: REMOTE_RUNTIME_MAX_WEBSOCKET_FRAME_BYTES },
+              undefined,
+              connection.endpoint
+            )
           )
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error)

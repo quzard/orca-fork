@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listWorktreesMock } from './testing/worktrees-test-module-mocks'
-import { handlers, setupWorktreeHandlers, store } from './testing/worktrees-test-harness'
+import { handlers, ipcEvent, setupWorktreeHandlers, store } from './testing/worktrees-test-harness'
+import { setWindowOwnershipReader } from '../../main/runtime/window-ownership/window-ownership-reader'
 import { mergeWorktreeMetaForWrite } from '../../main/persistence/loading-store/worktree-metadata/worktree-meta-write-normalization'
 import { registerReusedPathUnarchive } from '../../shared/fork-hooks/reused-path-unarchive'
 import type { WorktreeMeta } from '../../shared/worktree/meta-types'
@@ -142,6 +143,10 @@ describe('desktop create on a soft-deleted path', () => {
     registerReusedPathUnarchive()
   })
 
+  afterEach(() => {
+    setWindowOwnershipReader(null)
+  })
+
   it('clears the archive and keeps the other metadata', async () => {
     const worktreeId = 'repo-1::/workspace/improve-dashboard'
     const archived: WorktreeMeta = {
@@ -170,7 +175,7 @@ describe('desktop create on a soft-deleted path', () => {
       mergeWorktreeMetaForWrite(archived, updates)
     )
 
-    const result = await handlers['worktrees:create'](null, {
+    const result = await handlers['worktrees:create'](ipcEvent, {
       repoId: 'repo-1',
       name: 'improve-dashboard'
     })

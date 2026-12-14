@@ -53,7 +53,9 @@ export const mainWindow: TestMainWindow = {
     send: vi.fn()
   }
 }
-export const ipcEvent = { sender: Object.assign(new EventEmitter(), { id: 1 }) }
+export const ipcEvent = {
+  sender: Object.assign(new EventEmitter(), { id: 1, isDestroyed: () => false, send: vi.fn() })
+}
 export const store: TestStore = {
   getProfileStorageDirectory: vi.fn(() => '/profile-a'),
   getRepos: vi.fn(),

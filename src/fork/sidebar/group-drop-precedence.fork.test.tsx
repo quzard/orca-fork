@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // The board and status hit tests read the DOM; a sidebar card drop never touches the board.

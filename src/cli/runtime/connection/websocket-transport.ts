@@ -34,7 +34,7 @@ import {
   type RuntimeRpcStagedReplyPart
 } from '../../../shared/remote-runtime/rpc/runtime-rpc-staged-reply'
 import { readRuntimeRpcStagedReply } from '../../../shared/remote-runtime/requests/runtime-rpc-staged-reply-read'
-import { ensureCliRemoteRuntimeProxy } from '../../../shared/fork-hooks/remote-runtime-proxy'
+import { ensureCliRemoteRuntimeProxy } from '../../../shared/fork-hooks/node/remote-runtime-proxy-cli'
 
 // Paired CLI callers are not exempt from the host's agent.launch or chat rename gates like the local socket is.
 export const CLI_CLIENT_CAPABILITIES = [

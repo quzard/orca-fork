@@ -9,8 +9,8 @@ import {
   targetTlsOptions,
   unbracketHost,
   type ConnectRequestOptions
-} from '../network/websocket/http-connect-tunnel'
-import { unrefTimer } from '../timers/unref-timer'
+} from '../../network/websocket/http-connect-tunnel'
+import { unrefTimer } from '../../timers/unref-timer'
 import {
   buildSocks5AuthRequest,
   encodeSocks5ConnectRequest,

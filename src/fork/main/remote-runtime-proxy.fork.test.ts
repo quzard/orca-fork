@@ -12,11 +12,11 @@ import {
   isAlwaysBypassedLoopbackHost,
   parseRemoteRuntimeProxyUrl,
   resolveEnvProxyRouteForRemoteRuntime
-} from '../../shared/fork-hooks/remote-runtime-proxy-rules'
+} from '../../shared/fork-hooks/node/remote-runtime-proxy-rules'
 import {
   encodeIpv6Bytes,
   encodeSocks5ConnectRequest
-} from '../../shared/fork-hooks/remote-runtime-proxy-socks5-codec'
+} from '../../shared/fork-hooks/node/remote-runtime-proxy-socks5-codec'
 import { remoteRuntimeConnectOptions } from '../../shared/remote-runtime/remote-runtime-connect-bound'
 import {
   clearRemoteRuntimeProxyCache,

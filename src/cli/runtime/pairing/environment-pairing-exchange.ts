@@ -6,7 +6,7 @@ import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { RuntimeClientError } from '../connection/types'
-import { ensureCliRemoteRuntimeProxy } from '../../../shared/fork-hooks/remote-runtime-proxy'
+import { ensureCliRemoteRuntimeProxy } from '../../../shared/fork-hooks/node/remote-runtime-proxy-cli'
 
 // `environment add` works offline; a short probe keeps an unreachable host from stalling it.
 const STATUS_PROBE_TIMEOUT_MS = 5_000

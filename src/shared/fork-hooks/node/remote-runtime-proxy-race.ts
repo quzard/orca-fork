@@ -1,6 +1,6 @@
 import type { Duplex } from 'node:stream'
-import { invokeConnectError } from '../network/websocket/http-connect-tunnel'
-import { unrefTimer } from '../timers/unref-timer'
+import { invokeConnectError } from '../../network/websocket/http-connect-tunnel'
+import { unrefTimer } from '../../timers/unref-timer'
 
 export const REMOTE_RUNTIME_FALLBACK_TUNNEL_BUDGET_MS = 3_000
 export const REMOTE_RUNTIME_FAILED_PROXY_SKIP_MS = 5 * 60_000

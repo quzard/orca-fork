@@ -10,7 +10,7 @@ import {
   targetTlsOptions,
   unbracketHost,
   type ConnectRequestOptions
-} from '../network/websocket/http-connect-tunnel'
+} from '../../network/websocket/http-connect-tunnel'
 import {
   raceFallbackTunnelAndDirect,
   REMOTE_RUNTIME_FAILED_PROXY_SKIP_MS,

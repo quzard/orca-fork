@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- fork: hook call only */
 import { useRef, useState } from 'react'
 import {
   getOrcadSshDeployment,
@@ -46,6 +47,7 @@ import {
 } from '../managed-servers/managed-server-row-content'
 import type { ManagedServerLifecycle } from '../managed-servers/use-managed-server-lifecycle'
 import { openRemoteServerUpdateDialog } from '../updates/RemoteServerUpdateDialog'
+import { useRuntimeServerRowEditorSsh } from '../../../../../../fork/editor-ssh-host/runtime-server-row-slot'
 
 const NO_SSH_TARGETS: SshTarget[] = []
 const NO_DUPLICATES: readonly string[] = []
@@ -290,6 +292,13 @@ export function RuntimeServerRow({
     ) : null
 
   const showSshAccess = sshAccessApi !== null && !deployment && !pendingSshAccess
+  const editorSsh = useRuntimeServerRowEditorSsh({
+    environment,
+    sshTargets,
+    canConfigure: showSshAccess && !sshAccess,
+    onRefreshSshTargets,
+    menuTriggerRef
+  })
   const footer =
     pendingSshAccess ||
     expanded ||
@@ -345,6 +354,7 @@ export function RuntimeServerRow({
                 {t('auto.components.settings.serverList.sshTunnelChip', 'SSH tunnel')}
               </ServerRowTag>
             ) : null}
+            {editorSsh.badge}
           </>
         }
         meta={meta}
@@ -364,6 +374,7 @@ export function RuntimeServerRow({
             showMakeDefault={Boolean(onMakeDefault) && !isActive}
             showMakeLocalDefault={Boolean(onMakeLocalDefault) && isActive}
             sshAccessLinked={showSshAccess ? Boolean(sshAccess) : null}
+            editorSshHostMenuItem={editorSsh.menuItem}
             detailsExpanded={expanded}
             actionBusy={actionBusy}
             isBusy={isBusy}
@@ -416,6 +427,7 @@ export function RuntimeServerRow({
           onChanged={() => onChanged?.()}
         />
       ) : null}
+      {editorSsh.dialog}
     </>
   )
 }

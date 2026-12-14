@@ -12,6 +12,7 @@ import type {
   ForwardedUrlOpenRequest,
   ForwardedUrlOpenResult
 } from '../../../shared/workspace/ports/forwarded-url-open'
+import type { ForkEditorSshHostApi } from '../../../shared/fork-hooks/editor-ssh-host'
 
 export type ShellApi = {
   /** Every OS open names the path's owner; main refuses anything not owned by this computer. */
@@ -23,6 +24,7 @@ export type ShellApi = {
   openInExternalEditor: (
     request: ShellOpenExternalEditorRequest
   ) => Promise<ShellOpenExternalEditorResult>
+  forkEditorSshHost?: ForkEditorSshHostApi
   openUrl: (url: string) => Promise<void>
   /** Desktop only: opens a forward's local URL, choosing 127.0.0.1 when another app holds [::1]. */
   openForwardedUrl?: (request: ForwardedUrlOpenRequest) => Promise<ForwardedUrlOpenResult>

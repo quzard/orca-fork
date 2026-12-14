@@ -21,6 +21,7 @@ import {
   openOpenInAppsSettings,
   openWorktreePath
 } from '@/components/sidebar/workspace-actions/open/WorktreeOpenInMenu'
+import { useEditorSshHostBindingsVersion } from '../../../../fork/editor-ssh-host/use-bindings-version'
 
 type OpenInContextSubmenuProps = {
   path?: string
@@ -39,6 +40,7 @@ export function OpenInContextSubmenu({
   )
   const openInRoute = useMemo(() => getRouteForLocalPathOpenOwner(owner), [owner])
   const workspace = useMemo(() => (workspaceId ? { workspaceId } : null), [workspaceId])
+  useEditorSshHostBindingsVersion()
   const runtimeSshHost = useAppStateValue(
     useShallow((s) => getWorkspaceEditorSshHost(s, workspace))
   )

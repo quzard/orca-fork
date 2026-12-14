@@ -4,6 +4,16 @@
       "collapseAll": "折叠所有分组",
       "otherHosts": "其他已配置主机"
     },
+    "editorSshHost": {
+      "cancel": "取消",
+      "chooseHost": "选择 SSH 主机",
+      "clear": "清除",
+      "dialogTitle": "外部编辑器 SSH 主机",
+      "hostLabel": "SSH 主机",
+      "menuItem": "外部编辑器 SSH 主机…",
+      "rowBadge": "编辑器 SSH · {{host}}",
+      "save": "保存"
+    },
     "settings": {
       "bunAotRuntimeBlocked": "此 fork 构建不会从上游下载 Bun AOT 运行时，所以无法在这里启用。"
     },

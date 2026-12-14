@@ -12,9 +12,10 @@ import {
 } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { SshTarget } from '../../../shared/remote-runtime/ssh/ssh-types'
 import { fingerprintRuntimeSshTarget } from '../../ssh/runtime-access/runtime-ssh-target-fingerprint'
+import { isRegisteredEditorSshHostForOwner } from '../../../shared/fork-hooks/editor-ssh-host'
 
 export type ListRuntimeEnvironments = () => Promise<
-  readonly Pick<KnownRuntimeEnvironment, 'id' | 'orcadDeployment' | 'sshAccess'>[]
+  readonly Pick<KnownRuntimeEnvironment, 'id' | 'orcadDeployment' | 'sshAccess' | 'source'>[]
 >
 
 export const listAppRuntimeEnvironments: ListRuntimeEnvironments = async () =>
@@ -42,6 +43,9 @@ export async function isEditorSshHostForOwner(
   // Re-derive ownership in main so renderer claims cannot redirect editing to another host.
   const environment = environments.find((entry) => entry.id === owner.environmentId)
   const link = environment ? getRuntimeSshAccess(environment) : undefined
+  if (environment && !link) {
+    return isRegisteredEditorSshHostForOwner(environment, target)
+  }
   if (!environment || link?.sshTargetId !== target.id) {
     return false
   }

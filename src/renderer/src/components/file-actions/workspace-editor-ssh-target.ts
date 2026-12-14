@@ -3,14 +3,17 @@ import {
   getRuntimeSshAccess,
   type PublicKnownRuntimeEnvironment
 } from '../../../../shared/remote-runtime/host-catalog/runtime-environments'
+import { resolveRegisteredEditorSshHost } from '../../../../shared/fork-hooks/editor-ssh-host'
 import { resolveOwner, type WorkspaceOwnerRef } from '../../lib/workspace/ownership/resolve-owner'
 import type { WorktreeOperationRouteState } from '../../lib/workspace/ownership/worktree-operation-route'
 
 type EditorSshTargetState = Omit<WorktreeOperationRouteState, 'runtimeEnvironments'> & {
   runtimeEnvironments?: readonly Pick<
     PublicKnownRuntimeEnvironment,
-    'id' | 'orcadDeployment' | 'sshAccess'
+    'id' | 'orcadDeployment' | 'sshAccess' | 'source'
   >[]
+  sshTargetLabels?: ReadonlyMap<string, string>
+  sshTargetGenerations?: ReadonlyMap<string, number>
 }
 
 export type WorkspaceEditorSshHost = { environmentId: string; sshTargetId: string }
@@ -38,7 +41,18 @@ export function getWorkspaceEditorSshHost(
   const environment = state.runtimeEnvironments?.find((entry) => entry.id === environmentId)
   const targetId = environment ? getRuntimeSshAccess(environment)?.sshTargetId : undefined
   // Why: an ephemeral VM's target is an implementation detail, not a host the user's editor knows.
-  return targetId && !isRuntimeOwnedSshTargetId(targetId)
-    ? { environmentId, sshTargetId: targetId }
+  if (targetId) {
+    return !isRuntimeOwnedSshTargetId(targetId) ? { environmentId, sshTargetId: targetId } : null
+  }
+  const boundTargetId = environment
+    ? resolveRegisteredEditorSshHost({
+        environmentId,
+        environment,
+        sshTargetLabels: state.sshTargetLabels,
+        sshTargetGenerations: state.sshTargetGenerations
+      })
+    : null
+  return boundTargetId && !isRuntimeOwnedSshTargetId(boundTargetId)
+    ? { environmentId, sshTargetId: boundTargetId }
     : null
 }

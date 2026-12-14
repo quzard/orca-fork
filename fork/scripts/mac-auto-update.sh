@@ -197,8 +197,8 @@ stop_build_group() {
 acquire_lock
 trap 'stop_build_group "${BUILD_PGID:-}"; rm -f "$LOCK_FILE" "${ORCA_AUTO_UPDATE_SCRIPT_COPY:-}"' EXIT
 
-# launchd 没有登录 shell 的 PATH。~/.orbstack/bin 可能不存在，OrbStack 的 docker 在应用包的 xbin。
-readonly MAC_TOOL_PATH="/opt/homebrew/bin:/usr/local/bin:${HOME}/.orbstack/bin:/Applications/OrbStack.app/Contents/MacOS/xbin"
+# launchd 没有登录 shell 的 PATH。~/.orbstack/bin 可能不存在，OrbStack 的 orbctl/docker 在应用包的 bin/xbin。
+readonly MAC_TOOL_PATH="/opt/homebrew/bin:/usr/local/bin:${HOME}/.orbstack/bin:/Applications/OrbStack.app/Contents/MacOS/bin:/Applications/OrbStack.app/Contents/MacOS/xbin"
 
 use_node24() {
   export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
@@ -318,6 +318,28 @@ watch_codesign_children() {
   done
 }
 
+summarize_build_error() {
+  local log="$1"
+  python3 - "$log" <<'PY'
+import pathlib, re, sys
+path = pathlib.Path(sys.argv[1])
+lines = [re.sub(r"\s+", " ", line).strip() for line in path.read_text(encoding="utf-8", errors="replace").splitlines()] if path.is_file() else []
+lines = [line for line in lines if line]
+detail = ""
+for pattern in (
+    r"\[build-orcad-linux-prebuilds\] Docker not ready after",
+    r"未找到 docker 可执行文件|Docker 不可用",
+):
+    matches = [line for line in lines if re.search(pattern, line)]
+    if matches:
+        detail = matches[-1]
+        break
+if not detail and lines:
+    detail = lines[-1]
+print(f"build failed: {detail[:240]}" if detail else "build failed")
+PY
+}
+
 run_build_with_codesign_watch() {
   local log="${STATUS_DIR}/mac-build.log"
   local marker="${STATUS_DIR}/codesign-failure.txt"
@@ -354,7 +376,7 @@ run_build_with_codesign_watch() {
     if grep -E -q 'errSecInternalComponent|errSecAuthFailed|errSecInteractionNotAllowed|User interaction is not allowed' "$log"; then
       ERROR="codesign was denied keychain access to ${key}. Run ${INSTALLED_SCRIPT} once in Terminal and click Always Allow."
     else
-      ERROR="build failed"
+      ERROR="$(summarize_build_error "$log")"
     fi
     return 1
   fi

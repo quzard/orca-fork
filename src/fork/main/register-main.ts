@@ -6,6 +6,7 @@ import { registerImportedWorktreePath } from '../../shared/fork-hooks/imported-w
 import { registerForkBuild } from '../../shared/fork-hooks/update-feed'
 import { registerReusedPathUnarchive } from '../../shared/fork-hooks/reused-path-unarchive'
 import { registerMissingWorktreeMetadataCleanupInMain } from './missing-worktree-metadata-cleanup'
+import { registerBotOfferAccountReadyInMain } from './bot-offer-account-ready'
 import { registerEgoLiteCookieBrowser } from '../ego-lite-cookie-browser'
 import { registerEgoLiteCookieDetection } from './ego-lite-cookie-detection'
 
@@ -20,6 +21,7 @@ export function registerForkMainModules(): void {
   registerImportedWorktreePath(getGitRepoRootAsync)
   registerReusedPathUnarchive()
   registerMissingWorktreeMetadataCleanupInMain()
+  registerBotOfferAccountReadyInMain()
 }
 
 /** orcad only, before upstream installs its host adapters. */

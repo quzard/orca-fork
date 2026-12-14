@@ -39,6 +39,9 @@ FEATURES = [
     ('authoritative-local-worktree-metadata-pruning.ts', 'F056 缺失目录元数据清理'),
     ('detected-worktree-scan-cache.ts', 'F056 缺失目录元数据清理'),
     ('missing-repo-root-desktop-listing', 'F056 缺失目录元数据清理'),
+    ('bot-offer-account-ready', 'F057 跨机 Bot 提议'),
+    ('bot-offer-acceptance', 'F057 跨机 Bot 提议'),
+    ('bots-agent-choices.ts', 'F057 跨机 Bot 提议'),
     ('cli-repo-remove', 'F055 orca repo rm'),
     ('src/fork/cli/', 'F055 orca repo rm'),
     ('src/cli/dispatch/handler-group-manifest.ts', 'F055 orca repo rm'),
@@ -172,6 +175,7 @@ REASONS = {
     'src/renderer/src/runtime/files/reads/runtime-remote-file-content.ts': 'F046：授权因文件仍在写入而失效（terminal_file_grant_stale）时交给 readLargeGrantedHostFile；file_too_large / truncated 走上游 #38742 分页，读完后 keepLargeGrantedHostFileReadOnly 把超过 512 KiB 的标签标成只读；对话图片等未开 pageOversizedBinary 的预览仍用 pageLargeGrantedHostPreview',
     'src/renderer/src/components/editor/csv/preview/csv-file-content.ts': 'F046：开头先问 readHostCsv，工作区外的主机 CSV 过了分页阈值用上游的分页预览，否则整份读',
     'src/renderer/src/runtime/files/reads/runtime-file-range-client.ts': 'F046：分页 CSV 预览的 stat 和按段读各在开头一行，工作区外的主机文件按绝对路径读（files.hostFile.*）',
+    'src/main/runtime/rpc/methods/bots-agent-choices.ts': 'F057：proposedName 预检的 accountReady 经 resolveBotOfferAccountReady 解析；未登记时与上游一致，登记后仅在 OS 托管认证门禁阻断时为 false',
 }
 
 # Files a rework put back to upstream or deleted. Each must not differ from the base.

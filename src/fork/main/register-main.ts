@@ -9,6 +9,7 @@ import { registerMissingWorktreeMetadataCleanupInMain } from './missing-worktree
 import { registerBotOfferAccountReadyInMain } from './bot-offer-account-ready'
 import { registerEgoLiteCookieBrowser } from '../ego-lite-cookie-browser'
 import { registerEgoLiteCookieDetection } from './ego-lite-cookie-detection'
+import { registerRemoteRuntimeProxyInMain } from './remote-runtime-proxy'
 
 /** Desktop and orcad. The renderer must not import this file. */
 export function registerForkMainModules(): void {
@@ -22,6 +23,7 @@ export function registerForkMainModules(): void {
   registerReusedPathUnarchive()
   registerMissingWorktreeMetadataCleanupInMain()
   registerBotOfferAccountReadyInMain()
+  registerRemoteRuntimeProxyInMain()
 }
 
 /** orcad only, before upstream installs its host adapters. */

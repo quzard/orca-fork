@@ -27,6 +27,16 @@ FORK_ROOT = re.compile(r'^(src/fork/|src/shared/fork-hooks/|fork/|docs/fork/|FOR
 FEATURES = [
     # 上游 #46786 删掉的托管主机 e2e 辅助，fork 的四个 e2e 规格还在用。
     ('tests/e2e/fork-support/', 'INFRA 登记/工程/文档'),
+    ('remote-runtime-proxy', 'F058 远端服务器代理'),
+    ('socks5-proxy-test-fixture', 'F058 远端服务器代理'),
+    ('remote-runtime-connect-bound.ts', 'F058 远端服务器代理'),
+    ('remote-runtime-request-websocket.ts', 'F058 远端服务器代理'),
+    ('remote-runtime-request-own-socket.ts', 'F058 远端服务器代理'),
+    ('remote-runtime-subscription-dial.ts', 'F058 远端服务器代理'),
+    ('node-relay-client-platform.ts', 'F058 远端服务器代理'),
+    ('settings-update-side-effects.ts', 'F058 远端服务器代理'),
+    ('src/cli/runtime/connection/websocket-transport.ts', 'F058 远端服务器代理'),
+    ('src/cli/runtime/pairing/environment-pairing-exchange.ts', 'F058 远端服务器代理'),
     ('sidebar-card-identity', 'F054 主机目录卡片名字'),
     ('sidebar/card-identity.tsx', 'F054 主机目录卡片名字'),
     ('single-checkout-card', 'F054 主机目录卡片名字'),
@@ -176,6 +186,14 @@ REASONS = {
     'src/renderer/src/components/editor/csv/preview/csv-file-content.ts': 'F046：开头先问 readHostCsv，工作区外的主机 CSV 过了分页阈值用上游的分页预览，否则整份读',
     'src/renderer/src/runtime/files/reads/runtime-file-range-client.ts': 'F046：分页 CSV 预览的 stat 和按段读各在开头一行，工作区外的主机文件按绝对路径读（files.hostFile.*）',
     'src/main/runtime/rpc/methods/bots-agent-choices.ts': 'F057：proposedName 预检的 accountReady 经 resolveBotOfferAccountReady 解析；未登记时与上游一致，登记后仅在 OS 托管认证门禁阻断时为 false',
+    'src/shared/remote-runtime/remote-runtime-connect-bound.ts': 'F058：可选 endpoint 参数展开 remoteRuntimeProxyConnectOptions(endpoint)，未登记返回空对象',
+    'src/shared/remote-runtime/requests/remote-runtime-request-websocket.ts': 'F058：把 connection.endpoint 传给 remoteRuntimeConnectOptions',
+    'src/shared/remote-runtime/requests/remote-runtime-request-own-socket.ts': 'F058：把 connection.endpoint 传给 remoteRuntimeConnectOptions；首行加 max-lines 豁免',
+    'src/shared/remote-runtime/requests/remote-runtime-subscription-dial.ts': 'F058：把 connection.endpoint 传给 remoteRuntimeConnectOptions',
+    'src/shared/remote-runtime/relay/client/node/node-relay-client-platform.ts': 'F058：把 url 传给 remoteRuntimeConnectOptions',
+    'src/main/ipc/settings/settings-update-side-effects.ts': 'F058：代理设置变更后一行 notifyRemoteRuntimeProxySettingsChanged(before, result)',
+    'src/cli/runtime/connection/websocket-transport.ts': 'F058：CLI 远端拨号前调用 ensureCliRemoteRuntimeProxy() 启用环境变量 HTTP(S)/SOCKS5 代理',
+    'src/cli/runtime/pairing/environment-pairing-exchange.ts': 'F058：CLI 配对码交换前调用 ensureCliRemoteRuntimeProxy()',
 }
 
 # Files a rework put back to upstream or deleted. Each must not differ from the base.

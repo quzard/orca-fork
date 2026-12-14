@@ -6,6 +6,7 @@ import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RuntimeStatus } from '../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { RuntimeClientError } from '../connection/types'
+import { ensureCliRemoteRuntimeProxy } from '../../../shared/fork-hooks/remote-runtime-proxy'
 
 // `environment add` works offline; a short probe keeps an unreachable host from stalling it.
 const STATUS_PROBE_TIMEOUT_MS = 5_000
@@ -35,6 +36,7 @@ export async function exchangeCliPairingCode(
     )
   }
   let status: RuntimeRpcResponse<RuntimeStatus>
+  ensureCliRemoteRuntimeProxy()
   try {
     status = await send<RuntimeStatus>(
       pairedRuntimeConnectionFromOffer(offer),

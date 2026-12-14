@@ -13,10 +13,14 @@ export const NODE_RELAY_CLIENT_PLATFORM: RelayClientPlatform = {
   createSocket: (url, events, headers) => {
     const ws = createEnvProxiedWebSocket(
       url,
-      remoteRuntimeConnectOptions({
-        maxPayload: REMOTE_RUNTIME_MAX_WEBSOCKET_FRAME_BYTES,
-        ...(headers ? { headers } : {})
-      })
+      remoteRuntimeConnectOptions(
+        {
+          maxPayload: REMOTE_RUNTIME_MAX_WEBSOCKET_FRAME_BYTES,
+          ...(headers ? { headers } : {})
+        },
+        undefined,
+        url
+      )
     )
     ws.on('open', events.onOpen)
     ws.on('message', (data, isBinary) => events.onMessage(readSealedFrame(data, isBinary)))

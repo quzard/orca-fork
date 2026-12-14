@@ -204,7 +204,8 @@ export function dialRemoteRuntimeSubscription<TResult>({
         maxPayload: REMOTE_RUNTIME_MAX_WEBSOCKET_FRAME_BYTES,
         ...(disableDeflate ? { perMessageDeflate: false } : {})
       },
-      options?.connectTimeoutMs
+      options?.connectTimeoutMs,
+      connection.endpoint
     )
     try {
       ws = new WebSocket(connection.endpoint, connectOptions)

@@ -10,6 +10,7 @@ import { registerDocPreviewOpenAccess } from '../../shared/fork-hooks/doc-previe
 import { openWholeRequestBase } from './doc-preview-open-access'
 import { registerForkPluginHostBridge } from './plugin-host-methods'
 import { desktopForkPluginHostBridge } from './plugin-host-desktop'
+import { registerRemoteRuntimeProxyDesktopRefresh } from './remote-runtime-proxy-desktop-refresh'
 
 /** Desktop main process entry (src/main/index.ts), before preflight. Not called from orcad. */
 export function registerForkDesktopMain(): void {
@@ -27,4 +28,6 @@ function registerForkElectronModules(): void {
   registerDocPreviewOpenAccess(openWholeRequestBase)
   // F053：插件 fork.host.* 复用已配对的 Orca 服务器。
   registerForkPluginHostBridge(desktopForkPluginHostBridge())
+  // F058：代理设置变更时刷新远端 Orca 服务器连接与代理缓存。
+  registerRemoteRuntimeProxyDesktopRefresh()
 }

@@ -1,4 +1,5 @@
 import type { ClientOptions } from 'ws'
+import { remoteRuntimeProxyConnectOptions } from '../fork-hooks/remote-runtime-proxy'
 
 /** Bound silent Node WebSocket connects before the whole-RPC timeout (15s, or 60s in the CLI).
  * Node resets this inactivity timer on connect and response chunks; it is not a wall-clock budget.
@@ -16,9 +17,11 @@ export const REMOTE_RUNTIME_CONNECT_FAILURE_PHRASE = 'Could not connect to the r
 
 export function remoteRuntimeConnectOptions<TOptions extends ClientOptions>(
   options?: TOptions,
-  connectTimeoutMs?: number
+  connectTimeoutMs?: number,
+  endpoint?: string
 ): TOptions & { handshakeTimeout: number; closeTimeout: number } {
   return {
+    ...(endpoint ? remoteRuntimeProxyConnectOptions(endpoint) : {}),
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the empty default stands in for an absent TOptions; every property it could carry is optional, and the spread below is the only use.
     ...(options ?? ({} as TOptions)),
     // Both ws and net treat zero as unbounded; reject invalid overrides.

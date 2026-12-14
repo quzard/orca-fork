@@ -17,3 +17,4 @@ inline src/main/updater/updater-events.ts
 inline src/shared/sidebar-list/hosts/host-section-rows.ts
 inline src/renderer/src/components/terminal-pane/links/files/terminal-file-open-routing.ts
 inline src/main/updater/lifecycle/updater-setup.ts
+inline src/shared/remote-runtime/requests/remote-runtime-request-own-socket.ts

@@ -368,7 +368,12 @@ describe('fork packaging', () => {
     const script = resolve('fork/scripts/build-orcad-linux-prebuilds.sh')
     const home = mkdtempSync(join(tmpdir(), 'orca-fork-docker-home-'))
     const cache = join(home, 'cache')
-    const env = { ...process.env, HOME: home, ORCA_NODE_RUNTIME_CACHE_DIR: cache }
+    const env = {
+      ...process.env,
+      HOME: home,
+      ORCA_AUTO_START_ORBSTACK: '0',
+      ORCA_NODE_RUNTIME_CACHE_DIR: cache
+    }
     const hostDocker = [
       '/opt/homebrew/bin/docker',
       '/usr/local/bin/docker',

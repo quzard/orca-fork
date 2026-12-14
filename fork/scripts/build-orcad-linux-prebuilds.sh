@@ -179,6 +179,118 @@ fi
 SLOT
 }
 
+log_docker_event() {
+  printf '[%s] [build-orcad-linux-prebuilds] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
+}
+
+normalize_single_line() {
+  printf '%s' "$1" | tr '\r\n' '  ' | sed -E 's/[[:space:]]+/ /g; s/^ //; s/ $//'
+}
+
+resolve_docker_bin() {
+  # launchd 没有登录 shell 的 PATH。OrbStack 的 docker 在应用包的 xbin，不一定有 ~/.orbstack/bin。
+  if ! command -v docker >/dev/null 2>&1; then
+    local dir
+    for dir in /opt/homebrew/bin /usr/local/bin "${HOME:-}/.orbstack/bin" /Applications/OrbStack.app/Contents/MacOS/xbin; do
+      if [[ -x "${dir}/docker" ]]; then
+        export PATH="${dir}:${PATH}"
+        break
+      fi
+    done
+  fi
+  if ! command -v docker >/dev/null 2>&1; then
+    echo '未找到 docker 可执行文件。Linux SSH 槽需要本机 Docker 运行上游的 manylinux 镜像。' >&2
+    return 1
+  fi
+}
+
+auto_start_orbstack_if_needed() {
+  if [[ "$(uname -s)" != Darwin || "${ORCA_AUTO_START_ORBSTACK:-1}" == 0 ]]; then
+    return 1
+  fi
+
+  local orbstack_app="${ORBSTACK_APP_PATH:-/Applications/OrbStack.app}"
+  local launch_method=""
+  if command -v orbctl >/dev/null 2>&1; then
+    launch_method="orbctl"
+  elif [[ -d "$orbstack_app" ]]; then
+    launch_method="open"
+  else
+    return 1
+  fi
+
+  local timeout="${ORCA_DOCKER_READY_TIMEOUT_SECONDS:-90}"
+  local poll="${ORCA_DOCKER_READY_POLL_SECONDS:-2}"
+  local int_re='^[0-9]+$'
+  local num_re='^[0-9]+(\.[0-9]+)?$'
+  if [[ ! "$timeout" =~ $int_re ]]; then
+    timeout=90
+  fi
+  if [[ ! "$poll" =~ $num_re ]]; then
+    poll=2
+  fi
+
+  local start_ts now elapsed start_rc start_err orb_status
+  start_ts="$(date +%s)"
+  start_rc=0
+  start_err=""
+  if [[ "$launch_method" == orbctl ]]; then
+    log_docker_event "Docker not ready; starting OrbStack via orbctl start (timeout=${timeout}s, poll=${poll}s)"
+    start_err="$(orbctl start </dev/null 2>&1)" || start_rc=$?
+    if [[ "$start_rc" -ne 0 ]]; then
+      start_err="$(normalize_single_line "$start_err")"
+      log_docker_event "orbctl start exited ${start_rc}${start_err:+: ${start_err}}" >&2
+    fi
+  else
+    log_docker_event "Docker not ready; starting OrbStack via open -gja ${orbstack_app} (timeout=${timeout}s, poll=${poll}s)"
+    start_err="$(open -gja "$orbstack_app" </dev/null 2>&1)" || start_rc=$?
+    if [[ "$start_rc" -ne 0 ]]; then
+      start_err="$(normalize_single_line "$start_err")"
+      log_docker_event "open -gja ${orbstack_app} exited ${start_rc}${start_err:+: ${start_err}}" >&2
+    fi
+  fi
+
+  while true; do
+    if DOCKER_INFO_ERR="$(docker info 2>&1 >/dev/null)"; then
+      elapsed=$(( $(date +%s) - start_ts ))
+      log_docker_event "Docker ready after ${elapsed}s"
+      return 0
+    fi
+    now="$(date +%s)"
+    elapsed=$(( now - start_ts ))
+    if [[ "$elapsed" -ge "$timeout" ]]; then
+      orb_status=""
+      if command -v orbctl >/dev/null 2>&1; then
+        orb_status="$(orbctl status </dev/null 2>&1 || true)"
+        orb_status="$(normalize_single_line "$orb_status")"
+      fi
+      if [[ -n "$orb_status" ]]; then
+        log_docker_event "Docker not ready after ${elapsed}s (timeout=${timeout}s; orbctl status: ${orb_status})" >&2
+      else
+        log_docker_event "Docker not ready after ${elapsed}s (timeout=${timeout}s)" >&2
+      fi
+      return 1
+    fi
+    sleep "$poll"
+  done
+}
+
+ensure_docker_ready() {
+  resolve_docker_bin || return 1
+  DOCKER_INFO_ERR=""
+  if DOCKER_INFO_ERR="$(docker info 2>&1 >/dev/null)"; then
+    return 0
+  fi
+  if auto_start_orbstack_if_needed; then
+    return 0
+  fi
+  echo 'Docker 不可用。Linux SSH 槽需要本机 Docker 运行上游的 manylinux 镜像。' >&2
+  if [[ -n "$DOCKER_INFO_ERR" ]]; then
+    printf '%s\n' "$DOCKER_INFO_ERR" >&2
+  fi
+  return 1
+}
+
 if [[ "${1:-}" == --print-container-node ]]; then
   translate_runtime_path "${2:?missing runtime path}"
   exit 0
@@ -191,28 +303,12 @@ if [[ "${1:-}" == --check-node-pty ]]; then
   check_node_pty_in_repo
   exit 0
 fi
+if [[ "${1:-}" == --ensure-docker-ready ]]; then
+  ensure_docker_ready
+  exit 0
+fi
 
-# launchd 没有登录 shell 的 PATH。OrbStack 的 docker 在应用包的 xbin，不一定有 ~/.orbstack/bin。
-if ! command -v docker >/dev/null 2>&1; then
-  for dir in /opt/homebrew/bin /usr/local/bin "${HOME:-}/.orbstack/bin" /Applications/OrbStack.app/Contents/MacOS/xbin; do
-    if [[ -x "${dir}/docker" ]]; then
-      export PATH="${dir}:${PATH}"
-      break
-    fi
-  done
-fi
-if ! command -v docker >/dev/null 2>&1; then
-  echo '未找到 docker 可执行文件。Linux SSH 槽需要本机 Docker 运行上游的 manylinux 镜像。' >&2
-  exit 1
-fi
-docker_err=""
-if ! docker_err="$(docker info 2>&1 >/dev/null)"; then
-  echo 'Docker 不可用。Linux SSH 槽需要本机 Docker 运行上游的 manylinux 镜像。' >&2
-  if [[ -n "$docker_err" ]]; then
-    printf '%s\n' "$docker_err" >&2
-  fi
-  exit 1
-fi
+ensure_docker_ready
 
 check_node_pty_in_repo
 run_slot linux-x64-glibc linux/amd64 "$IMAGE_LINUX_X64_GLIBC" 1 0

@@ -2,7 +2,7 @@ import { sharedPromiseSettlementWaiters } from '../../shared/concurrency/promise
 import {
   createRemoteRuntimeAgentSelector,
   type RemoteRuntimeRoutedWebSocketAgent
-} from '../../shared/fork-hooks/remote-runtime-proxy-agent'
+} from '../../shared/fork-hooks/node/remote-runtime-proxy-agent'
 import {
   isAlwaysBypassedLoopbackHost,
   matchesRemoteRuntimeBypassRules,
@@ -10,7 +10,7 @@ import {
   resolveEnvProxyRouteForRemoteRuntime,
   type RemoteRuntimeProxyResolver,
   type RemoteRuntimeWebSocketRoute
-} from '../../shared/fork-hooks/remote-runtime-proxy-rules'
+} from '../../shared/fork-hooks/node/remote-runtime-proxy-rules'
 import {
   hasRemoteRuntimeProxySettingsChangeHandler,
   registerRemoteRuntimeProxyAgentSelector,

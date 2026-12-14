@@ -1,11 +1,11 @@
 import { BlockList, isIP } from 'node:net'
-import { normalizeNoProxyRules, withDefaultHttpProxyScheme } from '../network/network-proxy'
-import { matchesProxyBypassRules } from '../network/proxy-bypass-rules'
+import { normalizeNoProxyRules, withDefaultHttpProxyScheme } from '../../network/network-proxy'
+import { matchesProxyBypassRules } from '../../network/proxy-bypass-rules'
 import {
   isValidPort,
   parseExplicitPort,
   unbracketHost
-} from '../network/websocket/http-connect-tunnel'
+} from '../../network/websocket/http-connect-tunnel'
 
 export type RemoteRuntimeWebSocketRoute = { proxy: URL; directFallback: boolean }
 export type RemoteRuntimeProxyResolver = (

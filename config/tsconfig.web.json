@@ -13,7 +13,11 @@
     "../src/fork/**/*.tsx",
     "../cloud/packages/connector-contract/src/connect-messages.ts"
   ],
-  "exclude": ["../src/fork/main/**", "../src/fork/**/*.fork.test.ts"],
+  "exclude": [
+    "../src/fork/main/**",
+    "../src/fork/**/*.fork.test.ts",
+    "../src/shared/fork-hooks/node/**"
+  ],
   "compilerOptions": {
     "composite": true,
     "jsx": "react-jsx",

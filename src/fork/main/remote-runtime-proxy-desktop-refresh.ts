@@ -3,7 +3,7 @@ import {
   isAlwaysBypassedLoopbackEndpoint,
   matchesRemoteRuntimeBypassRules,
   parseRemoteRuntimeProxyUrl
-} from '../../shared/fork-hooks/remote-runtime-proxy-rules'
+} from '../../shared/fork-hooks/node/remote-runtime-proxy-rules'
 import { registerRemoteRuntimeProxySettingsChangeHandler } from '../../shared/fork-hooks/remote-runtime-proxy'
 import {
   normalizeProxyBypassRules,

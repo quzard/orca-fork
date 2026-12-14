@@ -6,7 +6,8 @@
     "../src/shared/**/*.spec.ts",
     "../src/shared/**/*.spec.tsx",
     "../src/fork/main/**",
-    "../src/fork/**/*.fork.test.ts"
+    "../src/fork/**/*.fork.test.ts",
+    "../src/shared/fork-hooks/node/**"
   ],
   "include": [
     "../src/renderer/src/env.d.ts",

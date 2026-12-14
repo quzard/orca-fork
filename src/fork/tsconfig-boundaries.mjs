@@ -102,18 +102,20 @@ function resolveImport(project, file, specifier) {
   return null
 }
 
-/** `from -> to` for every import of an included fork file that the project does not include. */
+/** `from -> to` for every import of an included fork or fork-hook file that the project does not include. */
 export function violations(project) {
   const found = []
-  for (const file of listFiles(join(ROOT, 'src/fork'))) {
-    if (!inProject(project, file)) {
-      continue
-    }
-    const source = readFileSync(join(ROOT, file), 'utf8')
-    for (const match of source.matchAll(IMPORT_PATTERN)) {
-      const target = resolveImport(project, file, match[1])
-      if (target && !inProject(project, target)) {
-        found.push(`${file} -> ${target}`)
+  for (const rootDir of ['src/fork', 'src/shared/fork-hooks']) {
+    for (const file of listFiles(join(ROOT, rootDir))) {
+      if (!inProject(project, file)) {
+        continue
+      }
+      const source = readFileSync(join(ROOT, file), 'utf8')
+      for (const match of source.matchAll(IMPORT_PATTERN)) {
+        const target = resolveImport(project, file, match[1])
+        if (target && !inProject(project, target)) {
+          found.push(`${file} -> ${target}`)
+        }
       }
     }
   }

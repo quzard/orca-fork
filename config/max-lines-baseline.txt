@@ -19,3 +19,6 @@ inline src/renderer/src/components/terminal-pane/links/files/terminal-file-open-
 inline src/main/updater/lifecycle/updater-setup.ts
 inline src/shared/remote-runtime/requests/remote-runtime-request-own-socket.ts
 inline src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row.tsx
+inline src/main/index.ts
+inline src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
+inline src/renderer/src/components/sidebar/worktree-list/listing/use-main-list-model.ts

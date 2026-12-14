@@ -27,6 +27,15 @@ FORK_ROOT = re.compile(r'^(src/fork/|src/shared/fork-hooks/|fork/|docs/fork/|FOR
 FEATURES = [
     # 上游 #46786 删掉的托管主机 e2e 辅助，fork 的四个 e2e 规格还在用。
     ('tests/e2e/fork-support/', 'INFRA 登记/工程/文档'),
+    ('editor-ssh-host', 'F059 外部编辑器 SSH 主机绑定'),
+    ('workspace-editor-ssh-target.ts', 'F059 外部编辑器 SSH 主机绑定'),
+    ('shell-editor-ssh-host.ts', 'F059 外部编辑器 SSH 主机绑定'),
+    ('WorktreeOpenInMenu.tsx', 'F059 外部编辑器 SSH 主机绑定'),
+    ('OpenInContextSubmenu.tsx', 'F059 外部编辑器 SSH 主机绑定'),
+    ('runtime-server-row.tsx', 'F059 外部编辑器 SSH 主机绑定'),
+    ('runtime-server-row-menu.tsx', 'F059 外部编辑器 SSH 主机绑定'),
+    ('shell-api.ts', 'F059 外部编辑器 SSH 主机绑定'),
+    ('shell-bridge.ts', 'F059 外部编辑器 SSH 主机绑定'),
     ('remote-runtime-proxy', 'F058 远端服务器代理'),
     ('socks5-proxy-test-fixture', 'F058 远端服务器代理'),
     ('remote-runtime-connect-bound.ts', 'F058 远端服务器代理'),
@@ -194,6 +203,14 @@ REASONS = {
     'src/main/ipc/settings/settings-update-side-effects.ts': 'F058：代理设置变更后一行 notifyRemoteRuntimeProxySettingsChanged(before, result)',
     'src/cli/runtime/connection/websocket-transport.ts': 'F058：CLI 远端拨号前调用 ensureCliRemoteRuntimeProxy() 启用环境变量 HTTP(S)/SOCKS5 代理',
     'src/cli/runtime/pairing/environment-pairing-exchange.ts': 'F058：CLI 配对码交换前调用 ensureCliRemoteRuntimeProxy()',
+    'src/preload/api/terminal/shell-api.ts': 'F059：ShellApi 新增可选 forkEditorSshHost 桌面桥接类型',
+    'src/preload/api/terminal/shell-bridge.ts': 'F059：暴露 createForkEditorSshHostBridge(ipcRenderer) IPC 桥',
+    'src/renderer/src/components/file-actions/workspace-editor-ssh-target.ts': 'F059：无上游 SSH 访问时经 resolveRegisteredEditorSshHost 查绑定主机，保留 resolveOwner 与上游优先级',
+    'src/renderer/src/components/sidebar/workspace-actions/open/WorktreeOpenInMenu.tsx': 'F059：订阅 useEditorSshHostBindingsVersion()，绑定变化后即时刷新 Open in 菜单',
+    'src/renderer/src/components/file-actions/OpenInContextSubmenu.tsx': 'F059：订阅 useEditorSshHostBindingsVersion()，绑定变化后即时刷新右键 Open in 菜单',
+    'src/main/ipc/shell/shell-editor-ssh-host.ts': 'F059：无上游 SSH 链接时经 isRegisteredEditorSshHostForOwner 核对磁盘持久化绑定与代次',
+    'src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row.tsx': 'F059：接入 useRuntimeServerRowEditorSsh 槽位（徽标、菜单项与弹窗）；首行加 max-lines 豁免',
+    'src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row-menu.tsx': 'F059：增加可选 editorSshHostMenuItem 插槽属性，未传时无额外菜单项',
 }
 
 # Files a rework put back to upstream or deleted. Each must not differ from the base.

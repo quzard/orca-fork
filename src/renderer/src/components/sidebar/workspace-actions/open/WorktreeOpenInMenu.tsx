@@ -27,6 +27,7 @@ import { showOpenFailureToast } from './worktree-open-failure-toast'
 import type { OpenInApplication } from '../../../../../../shared/ui-chrome/ui-chrome-types'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
+import { useEditorSshHostBindingsVersion } from '../../../../../../fork/editor-ssh-host/use-bindings-version'
 
 type WorktreeOpenInMenuItemsProps = {
   worktreePath: string
@@ -236,6 +237,7 @@ export function WorktreeOpenInMenuItems({
   const openInApplications = useAppStore(
     (s) => s.settings?.openInApplications ?? NO_OPEN_IN_APPLICATIONS
   )
+  useEditorSshHostBindingsVersion()
   const runtimeSshHost = useAppStore(useShallow((s) => getWorkspaceEditorSshHost(s, workspace)))
   const fileManagerLabel = getLocalFileManagerLabel()
   const entries = getWorktreeOpenInEntries(openInApplications, fileManagerLabel)

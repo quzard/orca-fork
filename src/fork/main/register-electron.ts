@@ -11,6 +11,7 @@ import { openWholeRequestBase } from './doc-preview-open-access'
 import { registerForkPluginHostBridge } from './plugin-host-methods'
 import { desktopForkPluginHostBridge } from './plugin-host-desktop'
 import { registerRemoteRuntimeProxyDesktopRefresh } from './remote-runtime-proxy-desktop-refresh'
+import { registerForkEditorSshHostInElectronMain } from './editor-ssh-host-ipc'
 
 /** Desktop main process entry (src/main/index.ts), before preflight. Not called from orcad. */
 export function registerForkDesktopMain(): void {
@@ -30,4 +31,6 @@ function registerForkElectronModules(): void {
   registerForkPluginHostBridge(desktopForkPluginHostBridge())
   // F058：代理设置变更时刷新远端 Orca 服务器连接与代理缓存。
   registerRemoteRuntimeProxyDesktopRefresh()
+  // F059：已配对远端服务器的外部编辑器 SSH 主机绑定与所有权校验。
+  registerForkEditorSshHostInElectronMain()
 }

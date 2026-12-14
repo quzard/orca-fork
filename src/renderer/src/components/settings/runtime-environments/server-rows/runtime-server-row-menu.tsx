@@ -26,6 +26,7 @@ type RuntimeServerRowMenuProps = {
   showMakeLocalDefault?: boolean
   /** null hides the item; otherwise whether the route is already linked. */
   sshAccessLinked: boolean | null
+  editorSshHostMenuItem?: React.ReactNode
   detailsExpanded: boolean
   actionBusy: boolean
   isBusy: boolean
@@ -51,6 +52,7 @@ export function RuntimeServerRowMenuItems({
   showMakeDefault,
   showMakeLocalDefault = false,
   sshAccessLinked,
+  editorSshHostMenuItem,
   detailsExpanded,
   actionBusy,
   isBusy,
@@ -111,6 +113,7 @@ export function RuntimeServerRowMenuItems({
             : t('auto.components.settings.serverList.sshAccess', 'Connect through SSH…')}
         </DropdownMenuItem>
       ) : null}
+      {editorSshHostMenuItem}
       {onCheckForUpdates ? (
         <DropdownMenuItem
           title={getUpdateCheckHint()}

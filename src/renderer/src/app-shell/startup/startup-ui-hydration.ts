@@ -7,6 +7,7 @@ import {
 import { DEFAULT_STATUS_BAR_ITEMS } from '../../../../shared/status-bar/status-bar-defaults'
 import { getDefaultUIState } from '../../../../shared/orca-profiles/constants'
 import { DEFAULT_WORKTREE_CARD_PROPERTIES } from '../../../../shared/worktree/row-display/card-properties'
+import { isMainWindow, isTabWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import type { PersistedUIState } from '../../../../shared/orca-profiles/persisted-ui-state-types'
 
 export function hydratePersistedUIAfterStartupRead({
@@ -25,7 +26,11 @@ export function hydratePersistedUIAfterStartupRead({
   // Before any catalog merge, so a server that still lists a removed project cannot re-add it.
   seedPendingRuntimeRepoRemovals(persistedUI.pendingRuntimeRepoRemovals)
   replayPendingRuntimeRepoRemovalsForReadyServers()
-  hydratePersistedUI(persistedUI, 'startup')
+  // Secondary windows always show their workspace workbench, never main-only top-level pages.
+  hydratePersistedUI(
+    !isMainWindow() ? { ...persistedUI, activeView: 'terminal' } : persistedUI,
+    'startup'
+  )
   return true
 }
 
@@ -39,8 +44,9 @@ export function getStartupErrorFallbackUI(uiHydrated: boolean): PersistedUIState
     lastActiveRepoId: null,
     lastActiveWorktreeId: null,
     activeView: 'terminal',
+    sidebarOpen: !isTabWindow(),
     sidebarWidth: 280,
-    rightSidebarOpen: true,
+    rightSidebarOpen: !isTabWindow(),
     rightSidebarTab: 'explorer',
     rightSidebarExplorerView: 'files',
     rightSidebarWidth: 350,
@@ -57,6 +63,7 @@ export function getStartupErrorFallbackUI(uiHydrated: boolean): PersistedUIState
     hideDefaultBranchWorkspace: false,
     hideCliCreatedWorkspaces: false,
     hideDetachedHeadWorkspaces: false,
+    hidePoppedOutWorkspaces: false,
     alwaysShowDefaultBranchWorkspace: true,
     hideAutomationGeneratedWorkspaces: false,
     filterRepoIds: [],

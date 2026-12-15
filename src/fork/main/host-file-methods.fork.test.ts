@@ -158,7 +158,10 @@ describe('host file methods', () => {
     expect(tail).toEqual({
       contentBase64: Buffer.from(BUNDLE.slice(600 * 1024)).toString('base64'),
       bytesRead: Buffer.byteLength(BUNDLE) - 600 * 1024,
-      eof: true
+      eof: true,
+      size: Buffer.byteLength(BUNDLE),
+      mtime: expect.any(Number),
+      ctime: expect.any(Number)
     })
     expect(
       (await call('files.hostFile.readChunk', { path: file, offset: 0, length: 600 * 1024 })).ok

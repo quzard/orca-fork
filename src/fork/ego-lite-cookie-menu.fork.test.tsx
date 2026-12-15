@@ -189,5 +189,6 @@ function appStoreStub(): unknown {
   const useAppStore = (selector?: (value: typeof state) => unknown): unknown =>
     selector ? selector(state) : state
   useAppStore.getState = (): typeof state => state
+  useAppStore.subscribe = (): (() => void) => () => {}
   return useAppStore
 }

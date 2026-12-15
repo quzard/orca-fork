@@ -1,7 +1,8 @@
 /* oxlint-disable max-lines -- fork: hook call only */
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
+import { appStoreActions } from '@/store/actions'
 import { useShallow } from '@/store/shallow'
-import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   canHidePoppedOut,
   currentWindowKey
@@ -50,7 +51,7 @@ import { sidebarWorkspaceRowFilters } from '../controls/sidebar-filter-actions'
 import type { SidebarListModel, SidebarListModelArgs } from './sidebar-list-model'
 import { withWindowCreations } from './window-worktree-creations'
 export { withWindowCreations } from './window-worktree-creations'
-import { selectPendingWorktreeCreationKeys } from './pending-worktree-creation-keys'
+import { selectPendingWorktreeCreationKeys as creationKeys } from './pending-worktree-creation-keys'
 import { useEffectiveCollapsedGroups } from './use-collapsed-groups'
 import { useSidebarExternalWorktreeCards } from './use-external-worktree-cards'
 import { useOrderHeldWhileEngaged, useProjectRecencyHeldWhileEngaged } from './use-order-hold'
@@ -63,7 +64,6 @@ import {
   windowRecordOf
 } from './window-record-overlay'
 
-const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 // The window renders its own collapse, so planning never re-runs on a toggle.
 const PLANNED_UNCOLLAPSED: ReadonlySet<string> = new Set()
 
@@ -79,14 +79,13 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
     readHiddenVmCheckouts,
     readHiddenVmCheckouts
   )
-  const pendingCreationKeys = useAppStore(
-    useShallow((s) => selectPendingWorktreeCreationKeys(s.pendingWorktreeCreations))
+  const pendingCreationKeys = useAppStoreKey('pendingWorktreeCreations', useShallow(creationKeys))
+  const hiddenCreationKeys = useAppStoreKey(
+    'pendingWorktreeCreations',
+    useShallow((s) => creationKeys(s, 'hidden'))
   )
-  const hiddenCreationKeys = useAppStore(
-    useShallow((s) => selectPendingWorktreeCreationKeys(s.pendingWorktreeCreations, 'hidden'))
-  )
-  const workspaceHostOrder = useAppStore((s) => s.workspaceHostOrder)
-  const { setWorkspaceHostOrder } = getAppStoreState()
+  const workspaceHostOrder = useAppStoreKey('workspaceHostOrder')
+  const { setWorkspaceHostOrder } = appStoreActions
   const domains = useMemo(
     () =>
       withWindowCreations(

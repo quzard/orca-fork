@@ -9,6 +9,7 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   getLocalPathOpenOwnerForRoute,
   isRevealOrEditorOpenBlocked,
@@ -234,8 +235,9 @@ export function WorktreeOpenInMenuItems({
     ownerUnresolved,
     workspace
   })
-  const openInApplications = useAppStore(
-    (s) => s.settings?.openInApplications ?? NO_OPEN_IN_APPLICATIONS
+  const openInApplications = useAppStoreKey(
+    'settings',
+    (settings) => settings?.openInApplications ?? NO_OPEN_IN_APPLICATIONS
   )
   useEditorSshHostBindingsVersion()
   const runtimeSshHost = useAppStore(useShallow((s) => getWorkspaceEditorSshHost(s, workspace)))

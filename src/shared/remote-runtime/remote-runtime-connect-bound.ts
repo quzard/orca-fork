@@ -21,6 +21,7 @@ export function remoteRuntimeConnectOptions<TOptions extends ClientOptions>(
   endpoint?: string
 ): TOptions & { handshakeTimeout: number; closeTimeout: number } {
   return {
+    perMessageDeflate: false,
     ...(endpoint ? remoteRuntimeProxyConnectOptions(endpoint) : {}),
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the empty default stands in for an absent TOptions; every property it could carry is optional, and the spread below is the only use.
     ...(options ?? ({} as TOptions)),

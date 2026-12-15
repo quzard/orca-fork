@@ -14,7 +14,7 @@ import {
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
 import { bunAotRuntimeErrorText } from '../../../../../fork/settings/bun-aot-runtime-error'
-import { useAppStore } from '../../../store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { matchesSettingsSearch } from '../search/settings-search'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { getExperimentalSearchEntry } from './experimental-search'
@@ -34,7 +34,7 @@ export function BunAotRuntimeExperimentalSetting({
   updateSettings
 }: Props): React.JSX.Element | null {
   const t = useTranslate()
-  const searchQuery = useAppStore((s) => s.settingsSearchQuery)
+  const searchQuery = useAppStoreKey('settingsSearchQuery')
   const runtimeApi = window.api?.app?.bunAotRuntime
 
   const [status, setStatus] = useState<BunAotRuntimeStatus | null>(null)

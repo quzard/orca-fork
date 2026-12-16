@@ -15,6 +15,10 @@ vi.mock('../../main/git/worktrees/content-paths/worktree-shared-directories', ()
   resolveWorktreeSharedDirectories: vi.fn(async () => [])
 }))
 
+import {
+  mergeWorktreeMetaForWrite,
+  type WorktreeMetaUpdateInput
+} from '../../main/persistence/loading-store/worktree-metadata/worktree-meta-write-normalization'
 import { materializeRuntimeLocalWorktree } from '../../main/runtime/workspaces/creation/runtime-local-worktree-materialization'
 import { buildProvisionedRootMeta } from '../../main/workspaces/catalog/provisioned-root-checkout'
 import { createWorktreeCreateTimingRecorder } from '../../main/workspaces/creation/worktree-create-timing'
@@ -28,12 +32,14 @@ const repo: Repo = {
   addedAt: 1
 }
 
-// The runtime create a remote orcad runs: metadata is written together with a fresh instanceId.
-async function runtimeCreateWrites(): Promise<Partial<WorktreeMeta>> {
-  const setWorktreeMeta = vi.fn((_target: HostWorktreeTarget, updates: Partial<WorktreeMeta>) => ({
-    ...updates,
-    hostId: 'local'
-  }))
+// The runtime create a remote orcad runs: upstream #70527 passes replaceExisting with a fresh instanceId.
+async function runtimeCreateWrites(): Promise<WorktreeMetaUpdateInput> {
+  const setWorktreeMeta = vi.fn(
+    (_target: HostWorktreeTarget, updates: WorktreeMetaUpdateInput) => ({
+      ...updates,
+      hostId: 'local'
+    })
+  )
   const store = { getProjectHostSetups: () => [], setWorktreeMeta }
   await materializeRuntimeLocalWorktree({
     request: { repoSelector: 'id:repo-1', name: 'checkout' },
@@ -77,13 +83,22 @@ function provisionedRootMeta(): Partial<WorktreeMeta> {
 // Same repo+path metadata merges; a create on a soft-deleted path must not inherit isArchived.
 describe('creating on a reused path', () => {
   it('keeps upstream metadata while the fork is unregistered', async () => {
-    expect('isArchived' in (await runtimeCreateWrites())).toBe(false)
+    const runtimeWrite = await runtimeCreateWrites()
+    expect(runtimeWrite.replaceExisting).toBe(true)
+    expect('isArchived' in runtimeWrite).toBe(false)
     expect('isArchived' in provisionedRootMeta()).toBe(false)
   })
 
-  it('writes isArchived false with the new instanceId once registered', async () => {
+  it('clears isArchived on runtime create via upstream replaceExisting and on provisioned root via hook', async () => {
     registerReusedPathUnarchive()
-    expect((await runtimeCreateWrites()).isArchived).toBe(false)
+    const archived = mergeWorktreeMetaForWrite(undefined, {
+      isArchived: true,
+      instanceId: 'stale-instance'
+    })
+    const runtimeMerged = mergeWorktreeMetaForWrite(archived, await runtimeCreateWrites())
+    expect(runtimeMerged.isArchived).toBe(false)
+    expect(runtimeMerged.instanceId).not.toBe('stale-instance')
+
     const provisioned = provisionedRootMeta()
     expect(provisioned.isArchived).toBe(false)
     expect(provisioned.instanceId).toEqual(expect.any(String))

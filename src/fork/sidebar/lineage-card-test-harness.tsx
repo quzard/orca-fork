@@ -1,5 +1,5 @@
 import React from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import type { Repo } from '../../shared/repository/repo-types'
@@ -8,6 +8,7 @@ import type { Worktree } from '../../shared/worktree/types'
 export const mockStore: { state: Record<string, unknown> } = { state: {} }
 
 export type WorktreeListComponent = React.ComponentType<{
+  visible: boolean
   scrollOffsetRef: React.RefObject<number>
   scrollAnchorRef: React.RefObject<unknown>
 }>
@@ -15,27 +16,44 @@ export type WorktreeListComponent = React.ComponentType<{
 let WorktreeList: WorktreeListComponent | null = null
 
 export async function loadWorktreeList(): Promise<void> {
-  const module =
-    await import('../../renderer/src/components/sidebar/worktree-list/listing/WorktreeList')
+  const [module, viewport] = await Promise.all([
+    import('../../renderer/src/components/sidebar/worktree-list/listing/WorktreeList'),
+    import('../../renderer/src/components/sidebar/worktree-list/viewport/WorktreeViewport')
+  ])
+  await viewport.preloadWorktreeViewport()
   WorktreeList = module.default as WorktreeListComponent
 }
 
 export async function renderWorktreeListMarkup(): Promise<string> {
-  return renderToStaticMarkup(
-    React.createElement(
-      ConfirmationDialogContext.Provider,
-      { value: async () => false },
-      React.createElement(WorktreeList!, {
-        scrollOffsetRef: { current: 0 },
-        scrollAnchorRef: { current: null }
-      })
+  let rendered!: ReturnType<typeof render>
+  await act(async () => {
+    rendered = render(
+      React.createElement(
+        ConfirmationDialogContext.Provider,
+        { value: async () => false },
+        React.createElement(WorktreeList!, {
+          visible: true,
+          scrollOffsetRef: { current: 0 },
+          scrollAnchorRef: { current: null }
+        })
+      )
     )
-  )
+  })
+  await waitFor(() => {
+    if (rendered.container.querySelector('[aria-busy="true"]')) {
+      throw new Error('waiting for lazy WorktreeViewport to mount')
+    }
+  })
+  const html = rendered.container.innerHTML
+  cleanup()
+  return html
 }
 
 export function createAppStoreModuleMock(): Record<string, unknown> {
   const getMockState = (): Record<string, unknown> => ({
     detectedWorktreesByRepo: {},
+    suppressContextualTour: vi.fn(),
+    setVisibleReviewCardWorktreeIds: vi.fn(),
     ...mockStore.state
   })
   const useAppStore = ((selector: (state: Record<string, unknown>) => unknown) =>
@@ -43,8 +61,10 @@ export function createAppStoreModuleMock(): Record<string, unknown> {
     selector: (state: Record<string, unknown>) => unknown
   ) => unknown) & {
     getState: () => Record<string, unknown>
+    subscribe: () => () => void
   }
   useAppStore.getState = () => getMockState()
+  useAppStore.subscribe = () => () => {}
   return { useAppStore }
 }
 

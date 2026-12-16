@@ -30,7 +30,6 @@ import {
   materializeCompanionMembersForWorktree,
   type ProjectMultiMemberWorktreePlan
 } from '../task-folder/project-worktree-companion-members'
-import { reusedPathUnarchiveMeta } from '../../../../shared/fork-hooks/reused-path-unarchive'
 
 export async function materializeRuntimeLocalWorktree<T>(args: {
   request: RuntimeManagedWorktreeCreateArgs
@@ -119,7 +118,7 @@ export async function materializeRuntimeLocalWorktree<T>(args: {
     meta = timing.timeSync('persist_metadata', () =>
       store.setWorktreeMeta(hostWorktreeTargetForRepo(worktreeId, repo), {
         instanceId: randomUUID(),
-        ...reusedPathUnarchiveMeta(),
+        replaceExisting: true,
         ...getProjectHostSetupWorktreeMeta(store.getProjectHostSetups?.() ?? [], repo),
         ...(materializedTaskFolder
           ? {

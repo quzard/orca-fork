@@ -45,15 +45,19 @@ function memoryStore(initial: Partial<WorktreeMeta>) {
 
 describe('group drop rollback on the host', () => {
   it('local IPC: clearFields removes the manual order and the own group', async () => {
+    const { ipcMain } = await import('electron')
     const { registerWorktreeMetadataHandlers } =
       await import('../../main/ipc/worktrees/metadata/register-worktree-metadata-handlers')
     // The drop wrote these; the rollback must take them away again.
     const store = memoryStore({ sortOrder: 50, manualOrder: 3000, sidebarGroupId: null })
-    registerWorktreeMetadataHandlers({
-      mainWindow: {},
-      store,
-      runtime: { notifyWorktreesChangedForRemoteClients: vi.fn() }
-    } as never)
+    registerWorktreeMetadataHandlers(
+      {
+        mainWindow: {},
+        store,
+        runtime: { notifyWorktreesChangedForRemoteClients: vi.fn() }
+      } as never,
+      ipcMain
+    )
     const payload = JSON.parse(
       JSON.stringify({
         worktreeId: ID,

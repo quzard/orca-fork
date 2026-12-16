@@ -41,6 +41,7 @@ type UpdaterModuleFactories = {
     powerMonitor: { on: UpdaterSpy }
     shell: { showItemInFolder: UpdaterSpy }
     net: { fetch: UpdaterSpy }
+    session: { fromPartition: UpdaterSpy }
   }
   electronUpdater: () => { autoUpdater: AutoUpdaterMock }
   electronUpdaterLoader: () => { loadElectronAutoUpdater: () => AutoUpdaterMock }
@@ -66,30 +67,7 @@ type UpdaterModuleFactories = {
   localBuildFeedServer: () => { startLocalBuildFeed: UpdaterSpy }
 }
 
-export type UpdaterMocks = {
-  appMock: AppMock
-  browserWindowMock: { getAllWindows: Mock<() => unknown[]> }
-  nativeUpdaterMock: { on: UpdaterSpy }
-  autoUpdaterMock: AutoUpdaterMock
-  killAllPtyMock: UpdaterSpy
-  powerMonitorOnMock: UpdaterSpy
-  getLinuxPackageTypeMock: Mock<() => LinuxPackageType>
-  getLinuxRootPackageTypeMock: Mock<() => 'deb' | 'rpm' | null>
-  isExternallyManagedLinuxInstallMock: Mock<() => boolean>
-  recordUpdaterLifecycleMock: UpdaterSpy
-  fetchChangelogMock: UpdaterSpy
-  fetchNudgeMock: UpdaterSpy
-  shouldApplyNudgeMock: UpdaterSpy
-  armExitWatchdogMock: UpdaterSpy
-  disarmExitWatchdogMock: UpdaterSpy
-  fetchNewerReleaseTagsMock: UpdaterSpy
-  fetchLatestStableReleaseTagMock: Mock<() => Promise<string | null>>
-  chooseLocalBuildMock: UpdaterSpy
-  startLocalBuildFeedMock: UpdaterSpy
-  closeLocalBuildFeedMock: UpdaterSpy
-  moduleFactories: UpdaterModuleFactories
-  resetUpdaterMocks: () => void
-}
+export type UpdaterMocks = ReturnType<typeof createUpdaterMocks>
 
 // Quitting re-stages Squirrel updates on macOS, so restart advice remains useful there.
 export const PRE_COMMIT_INSTALL_FAILURE =
@@ -98,7 +76,7 @@ export const PRE_COMMIT_INSTALL_FAILURE =
     : 'Could not start the update installer. Orca remains open.'
 
 /** Call from an awaited vi.hoisted block so module factories see initialized mocks. */
-export function createUpdaterMocks(): UpdaterMocks {
+export function createUpdaterMocks() {
   const appEvents = new EventEmitter()
   const updaterEvents = new EventEmitter()
   const appOn = vi.fn((event: string, handler: (...args: unknown[]) => void) => {
@@ -218,7 +196,15 @@ export function createUpdaterMocks(): UpdaterMocks {
       autoUpdater: nativeUpdaterMock,
       powerMonitor: { on: powerMonitorOnMock },
       shell: { showItemInFolder: vi.fn() },
-      net: { fetch: vi.fn() }
+      net: { fetch: vi.fn() },
+      session: {
+        fromPartition: vi.fn(() => ({
+          webRequest: { onBeforeRequest: vi.fn() },
+          setProxy: vi.fn(async () => {}),
+          resolveProxy: vi.fn(async () => 'DIRECT'),
+          closeAllConnections: vi.fn(async () => {})
+        }))
+      }
     }),
     electronUpdater: () => ({ autoUpdater: autoUpdaterMock }),
     electronUpdaterLoader: () => ({ loadElectronAutoUpdater: loadGenerationScopedAutoUpdater }),

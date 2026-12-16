@@ -45,7 +45,10 @@ function feedUrls(): string[] {
 
 async function loadForkUpdater() {
   const updater = await loadUpdaterModule()
-  // resetUpdaterMocks 会 resetModules，钩子要从同一份模块图里登记。
+  // resetUpdaterMocks 会 resetModules，钩子与代理种子要从同一份模块图里登记。
+  const { applyProxyToElectronUpdaterSession } =
+    await import('../main/updater/lifecycle/electron-updater-proxy-session')
+  await applyProxyToElectronUpdaterSession({ httpProxyUrl: '', httpProxyBypassRules: '' })
   const hook = await import('../shared/fork-hooks/update-feed')
   hook.registerForkBuild()
   return updater

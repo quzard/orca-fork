@@ -3,7 +3,6 @@ import { listWorktreesMock } from './testing/worktrees-test-module-mocks'
 import { handlers, ipcEvent, setupWorktreeHandlers, store } from './testing/worktrees-test-harness'
 import { setWindowOwnershipReader } from '../../main/runtime/window-ownership/window-ownership-reader'
 import { mergeWorktreeMetaForWrite } from '../../main/persistence/loading-store/worktree-metadata/worktree-meta-write-normalization'
-import { registerReusedPathUnarchive } from '../../shared/fork-hooks/reused-path-unarchive'
 import type { WorktreeMeta } from '../../shared/worktree/meta-types'
 import {
   hostWorktreeTarget,
@@ -136,18 +135,18 @@ vi.mock('../../main/ipc/pty/provider/state-cleanup', async () =>
   (await import('./testing/worktrees-test-module-mocks')).ptyStateCleanupModuleMock()
 )
 
-// Desktop create (worktrees:create): the same assertion the fork kept in upstream's create test.
+// Desktop create (worktrees:create): upstream #70527 replaces reused-path metadata rows fresh,
+// clearing isArchived without needing the fork hook.
 describe('desktop create on a soft-deleted path', () => {
   beforeEach(() => {
     setupWorktreeHandlers()
-    registerReusedPathUnarchive()
   })
 
   afterEach(() => {
     setWindowOwnershipReader(null)
   })
 
-  it('clears the archive and keeps the other metadata', async () => {
+  it('replaces stale archived metadata with a fresh active row', async () => {
     const worktreeId = 'repo-1::/workspace/improve-dashboard'
     const archived: WorktreeMeta = {
       displayName: 'recreate-g',
@@ -182,13 +181,13 @@ describe('desktop create on a soft-deleted path', () => {
 
     expect(store.setWorktreeMeta).toHaveBeenCalledWith(
       hostWorktreeTarget({ id: worktreeId, hostId: 'local' }),
-      expect.objectContaining({ isArchived: false })
+      expect.objectContaining({ replaceExisting: true })
     )
     const written = store.setWorktreeMeta.mock.calls.find((call) => call[0].id === worktreeId)?.[1]
     const merged = mergeWorktreeMetaForWrite(archived, written ?? {})
     expect(merged.isArchived).toBe(false)
     expect(merged.instanceId).not.toBe('stale-instance')
-    expect(merged.comment).toBe('keep')
+    expect(merged.comment).toBe('')
     expect(result).toMatchObject({
       worktree: { id: worktreeId, isArchived: false, instanceId: merged.instanceId }
     })

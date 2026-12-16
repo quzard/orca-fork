@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 // 登记 host-directory 后渲染整份 WorktreeList。上游对每个分区读 group.repoIds；
 // 分区没有 group 时，这里抛 TypeError: Cannot read properties of undefined (reading 'repoIds')。
 import { beforeAll, describe, expect, it, vi } from 'vitest'

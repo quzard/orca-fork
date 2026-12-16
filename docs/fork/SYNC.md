@@ -52,7 +52,7 @@ python3 fork/scripts/generate-audit.py           # rewrites docs/fork/AUDIT.md
 python3 fork/scripts/generate-audit.py --check   # only compares; exit 1 when stale
 ```
 
-The table has one row for every tracked file that differs from the pinned upstream base, upstream files included, so a new pin or a new fork file changes it. It reads tracked files only (`git add` a new file first) and needs git, python3 and `node_modules` (it formats with the repo's oxfmt). `src/fork/audit-table.fork.test.ts` recomputes the file set with git and fails on a stale table. Finally run the checks the daily job runs (DAILY.md) and the ones in [VERIFY.md](./VERIFY.md).
+The table has one row for every tracked file that differs from the pinned upstream base, upstream files included, so a new pin or a new fork file changes it. It reads tracked files only (`git add` a new file first) and needs git, python3 and `node_modules` (it formats with the repo's oxfmt). `src/fork/audit-table.fork.test.ts` recomputes the file set with git and fails on a stale table. Finally run the checks the daily job runs (DAILY.md) — including the production bundle checks (`pnpm run build:cli`, `pnpm run build:electron-vite`, and `pnpm run verify:built-skills-cli`) that enforce Vite/Rolldown chunk-budget and isolation guards — and the ones in [VERIFY.md](./VERIFY.md).
 
 ## Local Mac package
 

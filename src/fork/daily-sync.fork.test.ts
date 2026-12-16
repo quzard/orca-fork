@@ -32,6 +32,25 @@ describe('fork daily sync split', () => {
     expect(refs).toContain('grep -I -n -i -F')
     expect(script).toContain('pnpm exec oxlint')
     expect(script).toContain('pnpm tc')
+    expect(script).toContain('pnpm run build:cli')
+    expect(script).toContain('pnpm run build:electron-vite')
+    expect(script).toContain('pnpm run verify:built-skills-cli')
+    expect(script.indexOf('pnpm tc')).toBeLessThan(script.indexOf('pnpm run build:cli'))
+    expect(script.indexOf('pnpm run build:cli')).toBeLessThan(
+      script.indexOf('pnpm run build:electron-vite')
+    )
+    expect(script.indexOf('pnpm run build:electron-vite')).toBeLessThan(
+      script.indexOf('pnpm run verify:built-skills-cli')
+    )
+    expect(script.indexOf('pnpm run verify:built-skills-cli')).toBeLessThan(
+      script.indexOf('build-orcad-template.mjs')
+    )
+    for (const path of ['docs/fork/DAILY.md', 'docs/fork/SYNC.md']) {
+      const doc = readFileSync(resolve(path), 'utf8')
+      expect(doc).toContain('pnpm run build:cli')
+      expect(doc).toContain('pnpm run build:electron-vite')
+      expect(doc).toContain('pnpm run verify:built-skills-cli')
+    }
     expect(script).toContain('build-orcad-template.mjs')
     expect(script).toContain('git push origin "HEAD:refs/heads/develop"')
     // The script sets the fork identity for its own commits; no machine git config is needed.
@@ -308,6 +327,9 @@ git ls-remote origin 'refs/heads/sync/*' | awk '{print $2}' | sort | tr '\n' ' '
       stdio: 'inherit'
     })
     execFileSync('bash', [resolve('fork/scripts/mac-auto-update-seed.test.sh')], {
+      stdio: 'inherit'
+    })
+    execFileSync('bash', [resolve('fork/scripts/mac-auto-update-error.test.sh')], {
       stdio: 'inherit'
     })
     execFileSync('bash', [resolve('fork/scripts/check-commit-identity.test.sh')], {

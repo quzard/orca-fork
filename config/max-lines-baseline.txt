@@ -22,3 +22,4 @@ inline src/renderer/src/components/settings/runtime-environments/server-rows/run
 inline src/main/index.ts
 inline src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts
 inline src/renderer/src/components/sidebar/worktree-list/listing/use-main-list-model.ts
+inline src/renderer/src/store/slices/ui/ui-slice-hydration-actions.ts

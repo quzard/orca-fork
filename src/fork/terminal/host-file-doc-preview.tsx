@@ -76,7 +76,7 @@ function documentLocation(args: {
 export function registerHostFileDocPreviews(): void {
   registerHostFileDocPreview({
     location: documentLocation,
-    // Past one reply, the grant preview's image is paged by large-host-file-read.
+    // Images past one reply page through upstream #70447 (files.statTerminalArtifact / readTerminalArtifactChunk).
     readDocumentResource: (target, worktreeId, absolutePath) =>
       readHostFilePreview({ target, worktreeId, absolutePath })
   })

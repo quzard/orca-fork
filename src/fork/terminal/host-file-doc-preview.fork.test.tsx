@@ -163,11 +163,7 @@ describe('a server document outside the clicked workspace', () => {
     registerHostFileDocPreviews()
     serveImageThroughGrant()
 
-    await expect(readRuntimeFilePreview(imageContext, IMAGE, imageAccess)).resolves.toEqual({
-      ...preview,
-      readOnly: true,
-      terminalArtifactGrantId: 'g-img'
-    })
+    await expect(readRuntimeFilePreview(imageContext, IMAGE, imageAccess)).resolves.toEqual(preview)
     expect(runtimeEnvironmentCall).toHaveBeenCalledWith(
       expect.objectContaining({
         method: 'files.readTerminalArtifactPreview',
@@ -177,7 +173,7 @@ describe('a server document outside the clicked workspace', () => {
     expect(fsReadFile).not.toHaveBeenCalled()
   })
 
-  it('pages an image past the grant preview reply through the host reads', async () => {
+  it('pages an image past the grant preview reply through upstream terminal artifact reads', async () => {
     registerHostFileDocPreviews()
     registerLargeHostFileReads()
     const image = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(9000, 7)])
@@ -196,11 +192,11 @@ describe('a server document outside the clicked workspace', () => {
           _meta: meta
         })
       }
-      if (args.method === 'files.hostFile.stat') {
-        const stat = { size: image.length, isDirectory: false, mtime: 1, ctime: 1, fileId: '1:2' }
+      if (args.method === 'files.statTerminalArtifact') {
+        const stat = { size: image.length, isDirectory: false, mtime: 1, ctime: 1 }
         return Promise.resolve({ id: 'stat', ok: true, result: stat, _meta: meta })
       }
-      if (args.method === 'files.hostFile.readChunk') {
+      if (args.method === 'files.readTerminalArtifactChunk') {
         const offset = Number(params.offset)
         const slice = image.subarray(offset, offset + Number(params.length))
         const chunk = {
@@ -210,18 +206,19 @@ describe('a server document outside the clicked workspace', () => {
         }
         return Promise.resolve({ id: 'chunk', ok: true, result: chunk, _meta: meta })
       }
-      const message =
-        args.method === 'files.readTerminalArtifact' ? 'binary_file' : 'file_too_large'
-      return Promise.resolve({ id: 'read', ok: false, error: { code: 'runtime_error', message } })
+      return Promise.resolve({
+        id: 'read',
+        ok: false,
+        error: { code: 'runtime_error', message: 'file_too_large' }
+      })
     })
 
     await expect(readRuntimeFilePreview(imageContext, IMAGE, imageAccess)).resolves.toEqual({
-      content: image.toString('base64'),
+      content: '',
+      binaryBytes: new Uint8Array(image),
       isBinary: true,
       isImage: true,
-      mimeType: 'image/png',
-      readOnly: true,
-      terminalArtifactGrantId: 'g-img'
+      mimeType: 'image/png'
     })
   })
 })

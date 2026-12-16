@@ -404,6 +404,18 @@ HISTORY = {
         'revert-to-upstream',
         'F034 上游 #66607 已给主机类型标签加 shrink-0 保持单行，状态文案在窄弹层中保持可换行',
     ),
+    'src/main/ipc/worktrees/worktree-remote.ts': (
+        'revert-to-upstream',
+        'F048 上游 #70527 已在本地创建传 replaceExisting: true 以新行覆盖旧元数据，不再需要 reusedPathUnarchiveMeta 钩子',
+    ),
+    'src/main/runtime/workspaces/creation/runtime-local-worktree-materialization.ts': (
+        'revert-to-upstream',
+        'F048 上游 #70527 已在运行时创建传 replaceExisting: true 以新行覆盖旧元数据，不再需要 reusedPathUnarchiveMeta 钩子',
+    ),
+    'src/renderer/src/store/slices/ui/ui-slice-preference-actions.ts': (
+        'revert-to-upstream',
+        'SB 上游 #71142 将 groupBy/setGroupBy 移至 collapsed-group-toggle.ts，默认分组钩子随迁过去',
+    ),
 }
 
 

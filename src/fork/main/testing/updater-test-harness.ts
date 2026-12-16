@@ -41,6 +41,7 @@ type UpdaterModuleFactories = {
     powerMonitor: { on: UpdaterSpy }
     shell: { showItemInFolder: UpdaterSpy }
     net: { fetch: UpdaterSpy }
+    session: { fromPartition: UpdaterSpy }
   }
   electronUpdater: () => { autoUpdater: AutoUpdaterMock }
   electronUpdaterLoader: () => { loadElectronAutoUpdater: () => AutoUpdaterMock }
@@ -218,7 +219,15 @@ export function createUpdaterMocks(): UpdaterMocks {
       autoUpdater: nativeUpdaterMock,
       powerMonitor: { on: powerMonitorOnMock },
       shell: { showItemInFolder: vi.fn() },
-      net: { fetch: vi.fn() }
+      net: { fetch: vi.fn() },
+      session: {
+        fromPartition: vi.fn(() => ({
+          webRequest: { onBeforeRequest: vi.fn() },
+          setProxy: vi.fn(async () => {}),
+          resolveProxy: vi.fn(async () => 'DIRECT'),
+          closeAllConnections: vi.fn(async () => {})
+        }))
+      }
     }),
     electronUpdater: () => ({ autoUpdater: autoUpdaterMock }),
     electronUpdaterLoader: () => ({ loadElectronAutoUpdater: loadGenerationScopedAutoUpdater }),

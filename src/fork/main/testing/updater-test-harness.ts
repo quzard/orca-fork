@@ -67,30 +67,7 @@ type UpdaterModuleFactories = {
   localBuildFeedServer: () => { startLocalBuildFeed: UpdaterSpy }
 }
 
-export type UpdaterMocks = {
-  appMock: AppMock
-  browserWindowMock: { getAllWindows: Mock<() => unknown[]> }
-  nativeUpdaterMock: { on: UpdaterSpy }
-  autoUpdaterMock: AutoUpdaterMock
-  killAllPtyMock: UpdaterSpy
-  powerMonitorOnMock: UpdaterSpy
-  getLinuxPackageTypeMock: Mock<() => LinuxPackageType>
-  getLinuxRootPackageTypeMock: Mock<() => 'deb' | 'rpm' | null>
-  isExternallyManagedLinuxInstallMock: Mock<() => boolean>
-  recordUpdaterLifecycleMock: UpdaterSpy
-  fetchChangelogMock: UpdaterSpy
-  fetchNudgeMock: UpdaterSpy
-  shouldApplyNudgeMock: UpdaterSpy
-  armExitWatchdogMock: UpdaterSpy
-  disarmExitWatchdogMock: UpdaterSpy
-  fetchNewerReleaseTagsMock: UpdaterSpy
-  fetchLatestStableReleaseTagMock: Mock<() => Promise<string | null>>
-  chooseLocalBuildMock: UpdaterSpy
-  startLocalBuildFeedMock: UpdaterSpy
-  closeLocalBuildFeedMock: UpdaterSpy
-  moduleFactories: UpdaterModuleFactories
-  resetUpdaterMocks: () => void
-}
+export type UpdaterMocks = ReturnType<typeof createUpdaterMocks>
 
 // Quitting re-stages Squirrel updates on macOS, so restart advice remains useful there.
 export const PRE_COMMIT_INSTALL_FAILURE =
@@ -99,7 +76,7 @@ export const PRE_COMMIT_INSTALL_FAILURE =
     : 'Could not start the update installer. Orca remains open.'
 
 /** Call from an awaited vi.hoisted block so module factories see initialized mocks. */
-export function createUpdaterMocks(): UpdaterMocks {
+export function createUpdaterMocks() {
   const appEvents = new EventEmitter()
   const updaterEvents = new EventEmitter()
   const appOn = vi.fn((event: string, handler: (...args: unknown[]) => void) => {

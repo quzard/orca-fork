@@ -323,7 +323,11 @@ summarize_build_error() {
   python3 - "$log" <<'PY'
 import pathlib, re, sys
 path = pathlib.Path(sys.argv[1])
-lines = [re.sub(r"\s+", " ", line).strip() for line in path.read_text(encoding="utf-8", errors="replace").splitlines()] if path.is_file() else []
+ansi = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+lines = [
+    re.sub(r"\s+", " ", ansi.sub("", line)).strip()
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines()
+] if path.is_file() else []
 lines = [line for line in lines if line]
 detail = ""
 for pattern in (
@@ -334,8 +338,41 @@ for pattern in (
     if matches:
         detail = matches[-1]
         break
+generic = re.compile(
+    r"^(?:"
+    r"\[?ELIFECYCLE\]?\b"
+    r"|ERR_PNPM_\w+\b"
+    r"|Command failed with exit code \d+"
+    r"|Exit status \d+"
+    r"|npm (?:ERR!|error)\b"
+    r"|error during build:?$"
+    r"|Build failed with \d+ errors?:?$"
+    r"|[✗x×]\s*Build failed\b"
+    r"|[└├│]\s*─?\s*Failed in \d"
+    r"|at\s+\S"
+    r"|Node\.js v\d+"
+    r"|\^+$"
+    r"|[─━═┌┐└┘├┤┬┴┼╭╮╰╯│┃]+$"
+    r")"
+)
 if not detail and lines:
-    detail = lines[-1]
+    tail = lines[-80:]
+    if generic.search(lines[-1]):
+        for pattern in (
+            r"(?:^|\s)(?:[A-Z]\w*Error|Error):\s+\S",
+            r"\bTS\d{4,5}:\s+\S",
+            r"^\[plugin [^\]]+\]",
+            r"^⨯\s+\S",
+        ):
+            matches = [line for line in tail if not generic.search(line) and re.search(pattern, line)]
+            if matches:
+                detail = matches[-1]
+                break
+        if not detail:
+            meaningful = [line for line in tail if not generic.search(line)]
+            detail = meaningful[-1] if meaningful else lines[-1]
+    else:
+        detail = lines[-1]
 print(f"build failed: {detail[:240]}" if detail else "build failed")
 PY
 }

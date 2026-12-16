@@ -4,6 +4,8 @@ import {
   toRuntimeExecutionHostId,
   toSshExecutionHostId
 } from '../../shared/execution-host/execution-host'
+import { PluginHostCallError } from '../../main/plugins/workers/host-api/plugin-host-call-scope'
+import { PluginRuntimeRpcError } from '../../main/plugins/runtime/plugin-runtime-rpc'
 import { executePluginHostCall } from '../../main/plugins/workers/host-api/plugin-host-methods'
 import type { PluginHostServices } from '../../main/plugins/workers/host-api/plugin-host-method-bindings'
 import {
@@ -261,5 +263,68 @@ describe('fork host API', () => {
         summary: 'host=local workspace=local-wt argv0=true'
       })
     )
+  })
+
+  it('preserves PluginHostCallError revocations and maps PluginRuntimeRpcError refusals', async () => {
+    const servicesFor = (runtimeRpc: PluginHostServices['runtimeRpc']): PluginHostServices => ({
+      resolveActiveWorktreeContext: async () => null,
+      listWorktreeTerminals: async () => [],
+      listAgentStatuses: () => [],
+      sendTerminalText: async () => ({ accepted: false }),
+      dispatchPluginNotification: async () => ({ delivered: false }),
+      storage: {
+        get: () => undefined,
+        set: () => ({ ok: true }),
+        delete: () => undefined,
+        keys: () => []
+      },
+      secrets: {
+        get: () => ({ ok: true, value: null }),
+        set: () => ({ ok: true }),
+        delete: () => undefined,
+        protection: () => 'unavailable'
+      },
+      settings: {
+        getAll: () => ({}),
+        set: () => ({ ok: true })
+      },
+      runtimeRpc
+    })
+
+    const revoked = await executePluginHostCall({
+      pluginId: 'pub.plug',
+      method: 'fork.host.exec',
+      params: { hostId: 'local', workspaceId: 'local-wt', argv: ['true'] },
+      surface: 'worker',
+      grantedCapabilities: ['terminal:send'],
+      services: servicesFor(async () => {
+        throw new PluginHostCallError('consent_required', 'plugin is no longer enabled')
+      }),
+      audit: { record: vi.fn().mockResolvedValue(undefined) },
+      scope
+    })
+    expect(revoked).toMatchObject({
+      ok: false,
+      code: 'consent_required',
+      error: 'plugin is no longer enabled'
+    })
+
+    const refused = await executePluginHostCall({
+      pluginId: 'pub.plug',
+      method: 'fork.host.exec',
+      params: { hostId: 'local', workspaceId: 'local-wt', argv: ['true'] },
+      surface: 'worker',
+      grantedCapabilities: ['terminal:send'],
+      services: servicesFor(async () => {
+        throw new PluginRuntimeRpcError('invalid_argument', 'not_permitted:ssh-not-served')
+      }),
+      audit: { record: vi.fn().mockResolvedValue(undefined) },
+      scope
+    })
+    expect(refused).toMatchObject({
+      ok: false,
+      code: 'not_permitted',
+      reason: FORK_HOST_ERROR_SSH_NOT_SERVED
+    })
   })
 })

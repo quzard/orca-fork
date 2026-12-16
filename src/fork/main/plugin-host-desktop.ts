@@ -10,7 +10,7 @@ import type { RuntimeHostStatusSnapshot } from '../../shared/remote-runtime/host
 import { listEnvironments } from '../../shared/remote-runtime/host-store/runtime-environment-store'
 import type { SshConnectionStatus } from '../../shared/remote-runtime/ssh/ssh-types'
 import type { ForkHostSources, ForkHostState } from './plugin-host-catalog'
-import { ForkRuntimeCallError, type ForkPluginHostBridge } from './plugin-host-methods'
+import { ForkRuntimeCallError, type ForkPluginHostBridge } from './plugin-host-bridge'
 
 export function desktopForkPluginHostBridge(): ForkPluginHostBridge {
   return {

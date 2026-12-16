@@ -272,6 +272,9 @@ run_check "skill manifest" pnpm run verify:skill-bundle-manifest
 run_check "localization catalog" pnpm run verify:localization-runtime-catalog
 run_check "fork tests" node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --maxWorkers=2 src/fork src/shared/fork-hooks
 run_check "typecheck" pnpm tc
+run_check "cli build" pnpm run build:cli
+run_check "electron-vite build" pnpm run build:electron-vite
+run_check "built skills cli" pnpm run verify:built-skills-cli
 
 echo "daily-sync: linux orcad template"
 slot="$(node config/scripts/orcad-distribution/prebuilds/build-orcad-prebuilds.mjs --print-slot)"

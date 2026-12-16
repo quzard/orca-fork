@@ -19,6 +19,7 @@ export const FORK_HOST_ID_MAX = 1024
 export const FORK_HOST_ERROR_SERVER_METHOD_MISSING = 'server-method-missing'
 export const FORK_HOST_ERROR_HOST_UNREACHABLE = 'host-unreachable'
 export const FORK_HOST_ERROR_SSH_NOT_SERVED = 'ssh-not-served'
+export const FORK_WORKSPACE_EXEC_METHOD = 'fork.workspace.exec'
 
 const hostId = z.string().min(1).max(FORK_HOST_ID_MAX)
 const workspaceId = z.string().min(1).max(FORK_HOST_ID_MAX)

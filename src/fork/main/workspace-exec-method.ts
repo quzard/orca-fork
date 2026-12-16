@@ -10,6 +10,7 @@ import {
   FORK_EXEC_TIMEOUT_MAX_MS,
   FORK_EXEC_TIMEOUT_MIN_MS,
   FORK_HOST_ERROR_SSH_NOT_SERVED,
+  FORK_WORKSPACE_EXEC_METHOD,
   forkExecArgvSchema,
   forkExecEnvSchema
 } from '../plugins/host-api-spec'
@@ -25,7 +26,7 @@ const ForkWorkspaceExecParams = z.object({
   maxOutputBytes: z.number().int().min(1024).max(FORK_EXEC_OUTPUT_MAX_BYTES)
 })
 
-export const FORK_WORKSPACE_EXEC_METHOD = 'fork.workspace.exec'
+export { FORK_WORKSPACE_EXEC_METHOD }
 
 export const FORK_WORKSPACE_EXEC_METHODS = [
   defineMethod({

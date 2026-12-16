@@ -317,5 +317,7 @@ for (const name of PLUGIN_HOST_METHOD_NAMES) {
 }
 
 export function getBoundPluginHostMethod(name: string): BoundPluginHostMethod | null {
-  return isPluginHostMethodName(name) ? HANDLERS[name] : forkBoundPluginHostMethod(name)
+  return isPluginHostMethodName(name)
+    ? HANDLERS[name]
+    : forkBoundPluginHostMethod(name, PluginHostCallError)
 }

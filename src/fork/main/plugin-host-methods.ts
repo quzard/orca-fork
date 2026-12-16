@@ -1,12 +1,16 @@
 // 插件 fork.hosts.list / fork.workspaces.list / fork.host.exec。桌面在启动时登记 bridge。
-import {
-  bind,
-  type BoundPluginHostMethod
+// 不静态 import src/main/plugins/*，保持 main-lazy-misc 与 plugin chunks 隔离。
+import type { z } from 'zod'
+import type {
+  BoundPluginHostMethod,
+  PluginHostMethodContext
 } from '../../main/plugins/workers/host-api/plugin-host-method-bind'
-import { PluginHostCallError } from '../../main/plugins/workers/host-api/plugin-host-call-scope'
-import { ForkPluginHostCallError } from './plugin-host-call-error'
-import type { PluginHostMethodContext } from '../../main/plugins/workers/host-api/plugin-host-method-bind'
-import { PluginRuntimeRpcError } from '../../main/plugins/runtime/plugin-runtime-rpc'
+import type { PluginHostMethodSpec } from '../../shared/plugins/workers/plugin-host-method-spec'
+import {
+  createForkPluginHostCallError,
+  isFallbackPluginHostCallError,
+  type PluginHostCallErrorConstructor
+} from './plugin-host-call-error'
 import { parseExecutionHostId } from '../../shared/execution-host/execution-host'
 import {
   FORK_EXEC_OUTPUT_DEFAULT_BYTES,
@@ -16,6 +20,7 @@ import {
   FORK_HOST_ERROR_SERVER_METHOD_MISSING,
   FORK_HOST_ERROR_SSH_NOT_SERVED,
   FORK_PLUGIN_HOST_API,
+  FORK_WORKSPACE_EXEC_METHOD,
   FORK_WORKSPACE_LIST_LIMIT
 } from '../plugins/host-api-spec'
 import {
@@ -29,7 +34,13 @@ import {
   type ForkHostSources,
   type ForkWorkspaceRow
 } from './plugin-host-catalog'
-import { FORK_WORKSPACE_EXEC_METHOD } from './workspace-exec-method'
+import {
+  ForkRuntimeCallError,
+  getForkPluginHostBridge,
+  registerForkPluginHostBridge,
+  resetForkPluginHostBridge,
+  type ForkPluginHostBridge
+} from './plugin-host-bridge'
 import {
   getPluginHostMethodSpec,
   PLUGIN_HOST_API
@@ -42,44 +53,51 @@ registerPluginHostApiMethods(FORK_PLUGIN_HOST_API, Object.keys(PLUGIN_HOST_API))
 const api = FORK_PLUGIN_HOST_API
 const LIST_TIMEOUT_MS = 15_000
 
-export class ForkRuntimeCallError extends Error {
-  constructor(
-    readonly code: string,
-    message: string
-  ) {
-    super(message)
-    this.name = 'ForkRuntimeCallError'
+export { ForkRuntimeCallError, registerForkPluginHostBridge, type ForkPluginHostBridge }
+
+const execUnavailableEnvIds = new Set<string>()
+let hostCallErrorClass: PluginHostCallErrorConstructor | undefined
+
+function bindForkMethod<P extends z.ZodType, R extends z.ZodType>(
+  spec: PluginHostMethodSpec<P, R>,
+  handler: (params: z.output<P>, ctx: PluginHostMethodContext) => Promise<z.input<R>>
+): BoundPluginHostMethod {
+  return {
+    spec,
+    prepare(raw) {
+      const parsed = spec.params.safeParse(raw)
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0]
+        const path = issue?.path.join('.') || '(root)'
+        return { ok: false, issue: `${path}: ${issue?.message ?? 'invalid params'}` }
+      }
+      return {
+        ok: true,
+        params: parsed.data,
+        async execute(ctx) {
+          const result = spec.result.safeParse(await handler(parsed.data, ctx))
+          return result.success ? { value: result.data } : null
+        }
+      }
+    }
   }
 }
 
-export type ForkPluginHostBridge = {
-  /** 上游 #42253 起已保存服务器在 worker 里读，桌面实现是异步的。 */
-  loadSources(): ForkHostSources | Promise<ForkHostSources>
-  /** 对一台已保存的 Orca 服务器发运行时 RPC。超时是整次调用的预算。 */
-  callRuntime(
-    envId: string,
-    method: string,
-    params: unknown,
-    timeoutMs: number,
-    signal?: AbortSignal
-  ): Promise<unknown>
-}
-
-let bridge: ForkPluginHostBridge | null = null
-const execUnavailableEnvIds = new Set<string>()
-
-export function registerForkPluginHostBridge(next: ForkPluginHostBridge): void {
-  bridge = next
+function isCodedRpcError(error: unknown): error is Error & { code: string } {
+  return (
+    error instanceof ForkRuntimeCallError ||
+    (error instanceof Error && 'code' in error && typeof error.code === 'string')
+  )
 }
 
 export function resetForkPluginHostForTests(): void {
-  bridge = null
+  resetForkPluginHostBridge()
   execUnavailableEnvIds.clear()
 }
 
 async function sources(): Promise<ForkHostSources> {
   return (
-    (await bridge?.loadSources()) ?? {
+    (await getForkPluginHostBridge()?.loadSources()) ?? {
       localPlatform: process.platform,
       runtimes: [],
       sshTargets: []
@@ -92,11 +110,16 @@ async function hosts(): Promise<ForkHostRow[]> {
 }
 
 function refuseRpc(error: unknown, envId?: string): never {
-  const coded =
-    error instanceof PluginRuntimeRpcError || error instanceof ForkRuntimeCallError ? error : null
-  if (error instanceof Error && (error.name === 'AbortError' || error.message === 'aborted')) {
-    throw new PluginHostCallError('cancelled', 'cancelled')
+  if (
+    isFallbackPluginHostCallError(error) ||
+    (hostCallErrorClass && error instanceof hostCallErrorClass)
+  ) {
+    throw error
   }
+  if (error instanceof Error && (error.name === 'AbortError' || error.message === 'aborted')) {
+    throw createForkPluginHostCallError(hostCallErrorClass, 'cancelled', 'cancelled')
+  }
+  const coded = isCodedRpcError(error) ? error : null
   if (!coded) {
     throw error instanceof Error ? error : new Error(String(error))
   }
@@ -104,7 +127,8 @@ function refuseRpc(error: unknown, envId?: string): never {
     if (envId) {
       execUnavailableEnvIds.add(envId)
     }
-    throw new ForkPluginHostCallError(
+    throw createForkPluginHostCallError(
+      hostCallErrorClass,
       'unavailable',
       'This Orca server does not implement fork.workspace.exec. Update the Orca server on this host.',
       FORK_HOST_ERROR_SERVER_METHOD_MISSING
@@ -113,18 +137,24 @@ function refuseRpc(error: unknown, envId?: string): never {
   if (coded.code === 'invalid_argument') {
     const marker = 'not_permitted:'
     if (coded.message.startsWith(marker)) {
-      throw new ForkPluginHostCallError(
+      throw createForkPluginHostCallError(
+        hostCallErrorClass,
         'not_permitted',
         'This host cannot run fork.host.exec.',
         coded.message.slice(marker.length)
       )
     }
-    throw new PluginHostCallError('invalid_params', coded.message)
+    throw createForkPluginHostCallError(hostCallErrorClass, 'invalid_params', coded.message)
   }
   if (coded.code === 'selector_not_found') {
-    throw new PluginHostCallError('invalid_params', coded.message)
+    throw createForkPluginHostCallError(hostCallErrorClass, 'invalid_params', coded.message)
   }
-  throw new ForkPluginHostCallError('unavailable', coded.message, FORK_HOST_ERROR_HOST_UNREACHABLE)
+  throw createForkPluginHostCallError(
+    hostCallErrorClass,
+    'unavailable',
+    coded.message,
+    FORK_HOST_ERROR_HOST_UNREACHABLE
+  )
 }
 
 async function callLocal(
@@ -134,7 +164,8 @@ async function callLocal(
 ): Promise<unknown> {
   const call = ctx.services.runtimeRpc
   if (!call) {
-    throw new ForkPluginHostCallError(
+    throw createForkPluginHostCallError(
+      hostCallErrorClass,
       'unavailable',
       'this Orca host cannot run workspace actions',
       FORK_HOST_ERROR_HOST_UNREACHABLE
@@ -152,11 +183,12 @@ async function listOnHost(
   ctx: PluginHostMethodContext
 ): Promise<{ rows: ForkWorkspaceRow[]; truncated: boolean }> {
   if (host.kind === 'runtime') {
+    const bridge = getForkPluginHostBridge()
     if (!host.envId || !bridge) {
       throw new ForkRuntimeCallError('host_unreachable', 'runtime bridge is not registered')
     }
     const call = (method: string, params: unknown) =>
-      bridge!.callRuntime(host.envId!, method, params, LIST_TIMEOUT_MS, ctx.scope.signal)
+      bridge.callRuntime(host.envId!, method, params, LIST_TIMEOUT_MS, ctx.scope.signal)
     const [listed, repos, folders] = await Promise.all([
       call('worktree.list', { limit: FORK_WORKSPACE_LIST_LIMIT }),
       call('repo.list', {}),
@@ -173,8 +205,8 @@ async function listOnHost(
 }
 
 const handlers = {
-  'fork.hosts.list': bind(api['fork.hosts.list'], async () => ({ hosts: await hosts() })),
-  'fork.workspaces.list': bind(api['fork.workspaces.list'], async (params, ctx) => {
+  'fork.hosts.list': bindForkMethod(api['fork.hosts.list'], async () => ({ hosts: await hosts() })),
+  'fork.workspaces.list': bindForkMethod(api['fork.workspaces.list'], async (params, ctx) => {
     const known = await hosts()
     return collectForkWorkspaces({
       hostId: params?.hostId,
@@ -182,14 +214,15 @@ const handlers = {
       listOnHost: (host) => listOnHost(host, ctx)
     })
   }),
-  'fork.host.exec': bind(api['fork.host.exec'], async (params, ctx) => {
+  'fork.host.exec': bindForkMethod(api['fork.host.exec'], async (params, ctx) => {
     ctx.scope.assertActive()
     const parsed = parseExecutionHostId(params.hostId)
     if (!parsed) {
-      throw new PluginHostCallError('invalid_params', 'unknown hostId')
+      throw createForkPluginHostCallError(hostCallErrorClass, 'invalid_params', 'unknown hostId')
     }
     if (parsed.kind === 'ssh') {
-      throw new ForkPluginHostCallError(
+      throw createForkPluginHostCallError(
+        hostCallErrorClass,
         'not_permitted',
         'SSH hosts are not served here. Call fork.host.exec with the runtime host.',
         FORK_HOST_ERROR_SSH_NOT_SERVED
@@ -211,6 +244,7 @@ const handlers = {
           await callLocal(ctx, FORK_WORKSPACE_EXEC_METHOD, rpcParams)
         )
       }
+      const bridge = getForkPluginHostBridge()
       if (!bridge) {
         throw new ForkRuntimeCallError('host_unreachable', 'runtime bridge is not registered')
       }
@@ -226,7 +260,7 @@ const handlers = {
       )
     } catch (error) {
       if (ctx.scope.signal?.aborted) {
-        throw new PluginHostCallError('cancelled', 'cancelled')
+        throw createForkPluginHostCallError(hostCallErrorClass, 'cancelled', 'cancelled')
       }
       return refuseRpc(error, parsed.kind === 'runtime' ? parsed.environmentId : undefined)
     }
@@ -243,7 +277,13 @@ for (const [name, handler] of Object.entries(FORK_PLUGIN_HOST_HANDLERS)) {
 }
 
 /** 上游方法表之外、已登记规格的 fork 方法；没有就是 null。 */
-export function forkBoundPluginHostMethod(name: string): BoundPluginHostMethod | null {
+export function forkBoundPluginHostMethod(
+  name: string,
+  errorClass?: PluginHostCallErrorConstructor
+): BoundPluginHostMethod | null {
+  if (errorClass) {
+    hostCallErrorClass = errorClass
+  }
   if (!getPluginHostMethodSpec(name)) {
     return null
   }

@@ -14,14 +14,17 @@ export type WorktreeListComponent = React.ComponentType<{
 }>
 
 let WorktreeList: WorktreeListComponent | null = null
+let WorktreeListShortcutKeyboard: React.ComponentType<{ children: React.ReactNode }> | null = null
 
 export async function loadWorktreeList(): Promise<void> {
-  const [module, viewport] = await Promise.all([
+  const [module, chunks, keyboard] = await Promise.all([
     import('../../renderer/src/components/sidebar/worktree-list/listing/WorktreeList'),
-    import('../../renderer/src/components/sidebar/worktree-list/viewport/WorktreeViewport')
+    import('../../renderer/src/components/sidebar/worktree-list/listing/worktree-list-chunks'),
+    import('../../renderer/src/components/sidebar/worktree-list/navigation/WorktreeListShortcutKeyboard')
   ])
-  await viewport.preloadWorktreeViewport()
+  await chunks.WorktreeViewportChunk.preload()
   WorktreeList = module.default as WorktreeListComponent
+  WorktreeListShortcutKeyboard = keyboard.WorktreeListShortcutKeyboard
 }
 
 export async function renderWorktreeListMarkup(): Promise<string> {
@@ -31,11 +34,15 @@ export async function renderWorktreeListMarkup(): Promise<string> {
       React.createElement(
         ConfirmationDialogContext.Provider,
         { value: async () => false },
-        React.createElement(WorktreeList!, {
-          visible: true,
-          scrollOffsetRef: { current: 0 },
-          scrollAnchorRef: { current: null }
-        })
+        React.createElement(
+          WorktreeListShortcutKeyboard!,
+          null,
+          React.createElement(WorktreeList!, {
+            visible: true,
+            scrollOffsetRef: { current: 0 },
+            scrollAnchorRef: { current: null }
+          })
+        )
       )
     )
   })

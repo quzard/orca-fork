@@ -30,6 +30,7 @@ export type WorktreeCardProps = {
   selectedWorktrees?: readonly Worktree[]
   hideRepoBadge?: boolean
   hostContextLabel?: string
+  pinnedFolderGroupName?: string
   directoryLabel?: string
   /** Reuse the normal project badge for a nested child owned by another repo. */
   showProjectName?: boolean

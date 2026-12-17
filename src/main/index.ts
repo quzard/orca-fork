@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import { app, clipboard, dialog, ipcMain } from 'electron'
 import { isRoutedOrcaDeepLink } from './startup/open-routing/orca-deep-link-url'
 import { createMacAppActivationHandler } from './window/activation/macos-app-activation'

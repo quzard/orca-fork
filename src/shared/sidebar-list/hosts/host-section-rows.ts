@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import {
   ALL_EXECUTION_HOSTS_SCOPE,
   LOCAL_EXECUTION_HOST_ID,

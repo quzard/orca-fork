@@ -209,7 +209,7 @@ REASONS = {
     'src/renderer/src/components/sidebar/workspace-actions/open/WorktreeOpenInMenu.tsx': 'F059：订阅 useEditorSshHostBindingsVersion()，绑定变化后即时刷新 Open in 菜单',
     'src/renderer/src/components/file-actions/OpenInContextSubmenu.tsx': 'F059：订阅 useEditorSshHostBindingsVersion()，绑定变化后即时刷新右键 Open in 菜单',
     'src/main/ipc/shell/shell-editor-ssh-host.ts': 'F059：无上游 SSH 链接时经 isRegisteredEditorSshHostForOwner 核对磁盘持久化绑定与代次',
-    'src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row.tsx': 'F059：接入 useRuntimeServerRowEditorSsh 槽位（徽标、菜单项与弹窗）；首行加 max-lines 豁免',
+    'src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row.tsx': 'F059：接入 useRuntimeServerRowEditorSsh 槽位（徽标、菜单项与弹窗）',
     'src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row-menu.tsx': 'F059：增加可选 editorSshHostMenuItem 插槽属性，未传时无额外菜单项',
 }
 

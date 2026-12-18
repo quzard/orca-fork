@@ -14,7 +14,8 @@ import { registerForkWorkspaceFolderDelete } from './workspace-folder-delete'
 
 const HARD_ONE = 'Deletes this workspace from disk. Merged branches are deleted too.'
 const HARD_BATCH = 'worktrees and their branches (kept if unmerged).'
-const HARD_LINEAGE = 'child from disk. Merged branches are deleted too.'
+const HARD_LINEAGE = 'Also deletes 1 child workspace.'
+const HARD_KEEP_CHILDREN = 'Keeps 1 child workspace.'
 const SOFT_ONE = 'The workspace folder on disk will not be deleted.'
 const SOFT_MANY = 'Workspace folders on disk will not be deleted.'
 const PERMANENT_LOSS =
@@ -547,9 +548,9 @@ describe('workspace folder delete dialog', () => {
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Also delete folder' }))
 
-    expect(text()).toContain(HARD_ONE)
+    expect(text()).toContain(HARD_KEEP_CHILDREN)
     expect(text()).not.toContain(HARD_LINEAGE)
-    expect(text()).not.toContain('1 child workspace')
+    expect(text()).not.toContain(SOFT_ONE)
   })
 
   it('shows no loss or ignored-files line on child rows while the folder is kept', () => {

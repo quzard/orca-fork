@@ -130,7 +130,6 @@ export function RuntimeServerRow(props: RuntimeServerRowProps): React.JSX.Elemen
     onRefreshSshTargets,
     menuTriggerRef
   })
-
   return (
     <>
       <ServerListRow

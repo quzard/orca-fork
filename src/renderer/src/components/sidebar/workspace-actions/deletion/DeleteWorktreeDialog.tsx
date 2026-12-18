@@ -220,7 +220,8 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
     isBatchDelete,
     childWorkspaceCount: deleteAllLineage ? childWorkspaceCount : 0,
     disabled: isDeleting || isSavingForcePreference,
-    upstreamDescription: (canDeleteAllLineage && lineageDeleteDescription) || deleteCopy.description,
+    upstreamDescription:
+      (canDeleteAllLineage && lineageDeleteDescription) || deleteCopy.description,
     lineageDeleteIdentities,
     resolveConfirmedTargets,
     closeModal,

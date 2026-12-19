@@ -107,7 +107,7 @@ describe('pinned header label on a language switch', () => {
     })
     // Same inputs; only the language changed. The rows are new, so the headers paint again.
     expect(result.current.sectionRows).not.toBe(first)
-    expect(pinnedLabel(result.current.sectionRows)).toBe('已固定')
+    expect(pinnedLabel(result.current.sectionRows)).toBe('置顶')
   })
 })
 

@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- fork: hook call only */
 import { FOLDER_WORKSPACE_REMOVAL_DOMAINS, type ProfileSaveDomains } from '../profile-save-domains'
 import { randomUUID } from 'node:crypto'
 import type { FolderWorkspace } from '../../../shared/folder-workspaces/folder-workspace-types'
@@ -13,6 +14,7 @@ import { isWorkspaceLinkedItemSourceContextMatch } from '../../../shared/workspa
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
 import { retireAtRestCommandContext } from '../../native-chat/agent-session-wire/options/at-rest-command-context'
 import { removeWorkspaceSessionOwnerEverywhere } from './session-owner-removal'
+import { keepsWslMovedFolderSessions } from '../moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
 import { findRepoRowForHostScopedWrite } from '../tracking-repos/repo-update-operations'
 import type { WorkspaceAttachmentMutation } from '../../../shared/workspace-attachments/workspace-attachment-mutation'
 import { normalizeWorkspaceAttachmentUpdate } from '../../../shared/workspace-attachments/workspace-attachments'
@@ -273,12 +275,18 @@ export class FolderWorkspacePersistenceOperations {
     if ((this.state.folderWorkspaces?.length ?? 0) === before) {
       return false
     }
-    removeWorkspaceSessionOwnerEverywhere(this.state, folderWorkspaceKey(id))
-    this.operations.removeWorkspaceLineageForRemovedFolder(id)
-    this.operations.pruneMobileClientTabSelections(
-      (worktreeId) => worktreeId === folderWorkspaceKey(id)
+    // A moved folder loses its local row only; its chats and the host's live copy stay.
+    const keepSessions = keepsWslMovedFolderSessions(existing)
+    if (!keepSessions) {
+      removeWorkspaceSessionOwnerEverywhere(this.state, folderWorkspaceKey(id))
+      this.operations.removeWorkspaceLineageForRemovedFolder(id)
+      this.operations.pruneMobileClientTabSelections(
+        (worktreeId) => worktreeId === folderWorkspaceKey(id)
+      )
+    }
+    this.operations.scheduleSave(
+      keepSessions ? ['folderWorkspaces'] : FOLDER_WORKSPACE_REMOVAL_DOMAINS
     )
-    this.operations.scheduleSave(FOLDER_WORKSPACE_REMOVAL_DOMAINS)
     notifyFolderWorkspaceOwnershipGone(existing, id)
     return true
   }

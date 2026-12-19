@@ -67,6 +67,8 @@ type UpdaterModuleFactories = {
   localBuildFeedServer: () => { startLocalBuildFeed: UpdaterSpy }
 }
 
+const spy = (): UpdaterSpy => vi.fn()
+
 export type UpdaterMocks = ReturnType<typeof createUpdaterMocks>
 
 // Quitting re-stages Squirrel updates on macOS, so restart advice remains useful there.
@@ -165,29 +167,29 @@ export function createUpdaterMocks() {
     quit: vi.fn()
   }
   const browserWindowMock = {
-    getAllWindows: vi.fn(() => [])
+    getAllWindows: vi.fn<() => unknown[]>(() => [])
   }
   const nativeUpdaterMock = {
-    on: vi.fn()
+    on: spy()
   }
-  const killAllPtyMock = vi.fn()
-  const powerMonitorOnMock = vi.fn()
+  const killAllPtyMock = spy()
+  const powerMonitorOnMock = spy()
   const getLinuxRootPackageTypeMock = vi.fn<() => 'deb' | 'rpm' | null>(() => null)
   const getLinuxPackageTypeMock = vi.fn<() => LinuxPackageType>(() => {
     return getLinuxRootPackageTypeMock() ?? 'non-root'
   })
   const isExternallyManagedLinuxInstallMock = vi.fn<() => boolean>(() => false)
-  const recordUpdaterLifecycleMock = vi.fn()
-  const fetchChangelogMock = vi.fn()
-  const fetchNudgeMock = vi.fn()
-  const shouldApplyNudgeMock = vi.fn()
-  const armExitWatchdogMock = vi.fn()
-  const disarmExitWatchdogMock = vi.fn()
-  const fetchNewerReleaseTagsMock = vi.fn()
+  const recordUpdaterLifecycleMock = spy()
+  const fetchChangelogMock = spy()
+  const fetchNudgeMock = spy()
+  const shouldApplyNudgeMock = spy()
+  const armExitWatchdogMock = spy()
+  const disarmExitWatchdogMock = spy()
+  const fetchNewerReleaseTagsMock = spy()
   const fetchLatestStableReleaseTagMock = vi.fn<() => Promise<string | null>>()
-  const chooseLocalBuildMock = vi.fn()
-  const startLocalBuildFeedMock = vi.fn()
-  const closeLocalBuildFeedMock = vi.fn()
+  const chooseLocalBuildMock = spy()
+  const startLocalBuildFeedMock = spy()
+  const closeLocalBuildFeedMock = spy()
 
   const moduleFactories: UpdaterModuleFactories = {
     electron: () => ({

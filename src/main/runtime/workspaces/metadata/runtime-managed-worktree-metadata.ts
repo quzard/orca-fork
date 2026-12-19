@@ -1,4 +1,5 @@
 /* oxlint-disable max-lines -- fork: hook call only */
+import type { MobileDiffReviewMutation } from '../../../../shared/file-review/diff-comment-types'
 import { createRepoRowExecutionHostLookup } from '../../../../shared/execution-host/worktree-execution-host-resolution'
 import type { GitPushTarget, WorkspaceBotOwner, Worktree } from '../../../../shared/worktree/types'
 import type { WorktreeMeta } from '../../../../shared/worktree/meta-types'
@@ -49,7 +50,7 @@ type Updates = Omit<Partial<WorktreeMeta>, 'pushTarget'> & {
     ifParentWorkspace?: string
   }
   clearFields?: readonly ClearableSidebarField[]
-}
+} & MobileDiffReviewMutation
 
 type Ports = {
   resolveWorktree: (selector: string) => Promise<ResolvedWorktree>

@@ -51,7 +51,7 @@ export function ForkVaultGroupHeader({
   return (
     <button
       type="button"
-      className="flex min-h-8 w-full items-center gap-2 border-y border-sidebar-border bg-sidebar-accent/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-sidebar-accent"
+      className="flex min-h-8 w-full items-center gap-2 border-b border-sidebar-border bg-sidebar-accent/60 px-3 py-1.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-sidebar-accent"
       onClick={onToggle}
       aria-expanded={!collapsed}
     >

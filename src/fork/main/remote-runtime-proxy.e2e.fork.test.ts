@@ -57,20 +57,19 @@ type CliWebsocketTransport = {
 }
 
 type CliPairingExchange = {
-  exchangeCliPairingCode: (pairingCode: string) => Promise<string>
+  probeCliPairingCode: (
+    pairingCode: string
+  ) => Promise<{ runtimeId: string; capabilities: readonly string[] | undefined } | null>
 }
 
 async function loadCliWebsocketTransport(): Promise<CliWebsocketTransport & CliPairingExchange> {
-  // Loaded dynamically so tsconfig.node.json does not pull src/cli into the node project.
+  // Loaded dynamically via runtime path so tsconfig.node.json does not pull src/cli into the node project.
+  const load = (path: string): Promise<unknown> => import(/* @vite-ignore */ `../../cli/${path}`)
   const [transport, exchange] = await Promise.all([
-    import(
-      /* @vite-ignore */ '../../cli/runtime/connection/websocket-transport.ts'
-    ) as Promise<unknown>,
-    import(
-      /* @vite-ignore */ '../../cli/runtime/pairing/environment-pairing-exchange.ts'
-    ) as Promise<unknown>
+    load('runtime/connection/websocket-transport.ts'),
+    load('runtime/pairing/environment-pairing-exchange.ts')
   ])
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: real CLI modules; assertions below verify sendWebSocketRequest and exchangeCliPairingCode behavior.
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: real CLI modules; assertions below verify sendWebSocketRequest and probeCliPairingCode behavior.
   return {
     ...(transport as CliWebsocketTransport),
     ...(exchange as CliPairingExchange)
@@ -317,10 +316,10 @@ describe('F058 real local proxy E2E (no TUN): HTTP CONNECT & SOCKS5 -> ws:// and
       5_000
     )
     expect(cliSocksReply.ok).toBe(true)
-    const exchanged = await cliTransport.exchangeCliPairingCode(
+    const probed = await cliTransport.probeCliPairingCode(
       runtimeServer.pairingCodeFor('ws://orca.home.arpa:6768/rpc')
     )
-    expect(exchanged).toContain('orca://pair?code=')
+    expect(probed?.runtimeId).toBe('rt-proxy-test')
     expect(socksProxy.connects).toEqual([
       { atyp: 0x01, host: '198.19.0.28', port: 6768 },
       { atyp: 0x03, host: 'orca.home.arpa', port: 6768 }

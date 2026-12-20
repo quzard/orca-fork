@@ -44,18 +44,18 @@ describe('Bun AOT runtime install failure in a fork build', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('clears the error on cancel and lets install() fail again', async () => {
+  it('clears the error on remove and lets install() fail again', async () => {
     const manager = new BunAotRuntimeManager(userData, '1.4.304')
     if (!(await manager.getStatus()).supported) {
       return
     }
     await manager.install()
-    expect(manager.cancel().state).toBe('not-installed')
+    expect((await manager.remove()).state).toBe('not-installed')
     expect((await manager.getStatus()).error).toBeNull()
     expect((await manager.install()).state).toBe('error')
   })
 
-  it('reports ready instead of the old error once the binary exists', async () => {
+  it('reports ready instead of the old error once an executable binary exists', async () => {
     const manager = new BunAotRuntimeManager(userData, '1.4.304')
     if (!(await manager.getStatus()).supported) {
       return
@@ -63,7 +63,7 @@ describe('Bun AOT runtime install failure in a fork build', () => {
     await manager.install()
     const installPath = bunAotRuntimeInstallPath(userData, '1.4.304')
     await mkdir(dirname(installPath), { recursive: true })
-    await writeFile(installPath, '')
+    await writeFile(installPath, '', { mode: 0o755 })
     const polled = await manager.getStatus()
     expect(polled.state).toBe('ready')
     expect(polled.error).toBeNull()

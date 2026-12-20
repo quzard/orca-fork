@@ -71,7 +71,7 @@ vi.mock(
 // Upstream's mapped-drive store calls useSyncExternalStore without a server snapshot, which
 // react-dom/server rejects; no row here sits on an offline WSL bridge.
 vi.mock('@/components/wsl-move/use-wsl-bridge-offline-distro', () => ({
-  useWslBridgeOfflineDistro: () => null
+  useWslBridgeOfflineSubject: () => null
 }))
 vi.mock('@/components/ui/tooltip', () => createTooltipModuleMock())
 vi.mock('@/components/ui/dropdown-menu', () => createDropdownMenuModuleMock())

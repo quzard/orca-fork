@@ -9,6 +9,7 @@ const GATED_SOURCES = [
   'src/main/orcad/updates/orcad-release-source.ts',
   'src/main/remote-policies/release-asset-policy-live-update.ts',
   'src/main/runtime/agent-state-rules/agent-state-rules-live-update.ts',
+  'src/main/runtime/bun-aot-rollout-policy-live-update.ts',
   'src/main/runtime/bun-aot-runtime-download.ts',
   'src/main/updater/lifecycle/updater-setup.ts',
   'src/main/updater/nudges/nudge-campaign.ts',

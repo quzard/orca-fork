@@ -134,12 +134,13 @@ describe('fork packaging', () => {
       resolve('config/scripts/desktop-distribution/macos/build-mac-local.mjs'),
       'utf8'
     )
-    expect(localBuild.indexOf('upstream-aligned-version.mjs')).toBeLessThan(
-      localBuild.indexOf('electron-builder')
+    const entryBlock = localBuild.slice(localBuild.indexOf('if (process.argv[1]'))
+    expect(entryBlock.indexOf('upstream-aligned-version.mjs')).toBeLessThan(
+      entryBlock.indexOf('buildMacLocalElectronBuilderArgs(')
     )
-    expect(localBuild).toContain("'--check'")
-    expect(localBuild).toContain('...builderArgs')
-    expect(localBuild).toContain('process.argv.slice(2)')
+    expect(entryBlock).toContain("'--check'")
+    expect(entryBlock).toContain('process.argv.slice(2)')
+    expect(localBuild).toContain('args.push(...extraArgs)')
     expect(installer).toContain('orcad-template/orcad-template.json')
     expect(installer).not.toContain('generate:skill-bundle-manifest')
     expect(installer).not.toContain('dist/local-release')

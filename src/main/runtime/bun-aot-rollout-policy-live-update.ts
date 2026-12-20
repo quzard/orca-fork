@@ -15,6 +15,7 @@ import {
   type ReleaseAssetPolicyChannel,
   type ReleaseAssetPolicySpec
 } from '../remote-policies/release-asset-policy-live-update'
+import { isForkBuild } from '../../shared/fork-hooks/update-feed'
 
 // Every released app reads these raw repo paths, so keep config/bun-aot-policy/{next,stable}.json in place.
 const BUN_AOT_ROLLOUT_POLICY_SPEC: ReleaseAssetPolicySpec<BunAotRolloutPolicy> = {
@@ -119,6 +120,9 @@ function publishPolicy(scopeKey: string | null, policy: BunAotRolloutPolicy): vo
 }
 
 export function startBunAotPolicyLiveUpdates(): void {
+  if (isForkBuild()) {
+    return
+  }
   const environment = getAppEnvironment()
   const userDataPath = environment.getPath('userData')
   const appVersion = environment.getVersion()

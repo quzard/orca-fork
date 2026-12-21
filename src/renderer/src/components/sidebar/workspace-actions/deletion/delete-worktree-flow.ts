@@ -21,6 +21,10 @@ import {
   type WorktreeDeleteOptions
 } from './worktree-delete-request'
 import { runWorktreeDeletesInParallel } from './worktree-delete-execution'
+import {
+  openWslOfflineWorkspaceForget,
+  wslOfflineWorkspaceDistro
+} from './wsl-offline-workspace-forget'
 import { collectRemovalUnsavedFiles } from '@/components/editor/save/flush/removal-unsaved-editor-files'
 import { skipConfirmHardDeletes } from '../../../../../../shared/fork-hooks/workspace-folder-delete'
 
@@ -65,6 +69,12 @@ export function runWorktreeDelete(worktreeId: string, options: WorktreeDeleteOpt
     : matchingRepos.length === 1
       ? matchingRepos[0]
       : null
+  // An offline workspace's files can't be reached from Windows; Orca can only forget it.
+  const offlineDistro = isPairedWebClientWindow() ? null : wslOfflineWorkspaceDistro(state, target)
+  if (offlineDistro) {
+    openWslOfflineWorkspaceForget(state, target, offlineDistro)
+    return
+  }
   const sshResolution = isPairedWebClientWindow()
     ? { kind: 'not-ssh' as const }
     : resolveSshWorkspaceForget({
@@ -145,6 +155,14 @@ export function runWorktreeBatchDelete(
       state.clearWorktreeDeleteState(target.id, target.hostId)
     } else {
       state.clearWorktreeDeleteState(target.id)
+    }
+  }
+
+  if (targets.length === 1 && !isPairedWebClientWindow()) {
+    const offlineDistro = wslOfflineWorkspaceDistro(state, targets[0])
+    if (offlineDistro) {
+      openWslOfflineWorkspaceForget(state, targets[0], offlineDistro)
+      return true
     }
   }
 

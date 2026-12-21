@@ -2,8 +2,7 @@
 import { botMemberSource } from '../../shared/bot-types'
 import type { ConnectorContextItem } from '../../shared/connectors/connector-cloud-contract'
 import { localSenderRole } from '../local-connectors/admission'
-import { asLarkRecord, asLarkString } from './lark-http-transport'
-import { extractLarkMessageText } from './lark-message-text'
+import { formatLarkListedMessage } from './lark-message-text'
 import type { LarkListedMessage, LarkRestClient } from './lark-rest-client'
 import type { LarkRoutedMessage } from './lark-router-types'
 import type { LarkStateStore } from './lark-state-store'
@@ -45,6 +44,10 @@ export function recordLarkSentReply(messageId: string | undefined, text: string)
   if (sentReplies.size > MAX_SENT_REPLIES) {
     sentReplies.delete(sentReplies.keys().next().value!)
   }
+}
+
+export function lookupLarkSentReply(messageId: string): string | undefined {
+  return sentReplies.get(messageId)
 }
 
 export function clearLarkTopicHistoryCache(appId?: string): void {
@@ -122,30 +125,10 @@ type HistoryDeps = {
 const parseMs = (v?: string): number | undefined =>
   v && Number.isFinite(Number(v)) ? Number(v) : undefined
 
-/** Returns a Feishu history interactive card's title, else "[card]". */
-export function extractCardTitle(content: string | undefined): string {
-  try {
-    const parsed = content ? asLarkRecord(JSON.parse(content)) : null
-    return asLarkString(parsed?.title)?.trim() || '[card]'
-  } catch {
-    return '[card]'
-  }
-}
-
 function formatHistoryMessage(msg: LarkListedMessage): string | null {
-  if (msg.msgType === 'interactive') {
-    const local = msg.senderType !== 'user' ? sentReplies.get(msg.messageId) : undefined
-    return clipTopicText(local || extractCardTitle(msg.bodyContent))
-  }
-  if (msg.msgType === 'merge_forward') {
-    return '[Merged and forwarded messages]'
-  }
-  const text = extractLarkMessageText(msg.msgType, msg.bodyContent ?? '', msg.mentions ?? [])
-  if (!text) {
-    return null
-  }
-  const cleaned = text.replace(/<at\b[^>]*>([^<]+)<\/at>/g, '@$1').trim()
-  return cleaned ? clipTopicText(cleaned) : null
+  const localCardText = msg.senderType !== 'user' ? sentReplies.get(msg.messageId) : undefined
+  const text = formatLarkListedMessage(msg, { localCardText })
+  return text ? clipTopicText(text) : null
 }
 
 export async function readLarkTopicHistory(deps: HistoryDeps): Promise<LarkTopicHistoryResult> {

@@ -1,6 +1,6 @@
 // fork: skill installs clone this upstream commit; a fork build's own commit is not on
 // stablyai/orca. fork/scripts/sync-skills-source-commit.mjs rewrites it after each sync.
-export const FORK_SKILLS_SOURCE_COMMIT = 'dc9741db42de962c779d43094da75b5dea962019'
+export const FORK_SKILLS_SOURCE_COMMIT = 'f5a87b1b06c7858b5d51123c24e44b1c6ee4864f'
 
 /** Upstream's renderer reads ORCA_BUILD_COMMIT only to pin skill installs, so it gets the base. */
 export function forkRendererDefines(): Record<string, string> {

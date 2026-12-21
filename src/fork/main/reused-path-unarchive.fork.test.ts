@@ -40,11 +40,16 @@ async function runtimeCreateWrites(): Promise<WorktreeMetaUpdateInput> {
       hostId: 'local'
     })
   )
-  const store = { getProjectHostSetups: () => [], setWorktreeMeta }
+  const store = {
+    getProjectHostSetups: () => [],
+    getRepos: () => [repo],
+    setWorktreeMeta,
+    updateRepo: vi.fn()
+  }
   await materializeRuntimeLocalWorktree({
     request: { repoSelector: 'id:repo-1', name: 'checkout' },
     repo,
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: create reads only getProjectHostSetups and setWorktreeMeta from the store.
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: create reads only getProjectHostSetups, getRepos, setWorktreeMeta, and updateRepo from the store.
     store: store as never,
     settings: { workspaceDir: '/srv/wt', nestWorkspaces: true },
     created: {

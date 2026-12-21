@@ -79,6 +79,7 @@ FEATURES = [
     ('csv-file-content', 'F046 终端文件链接'),
     ('runtime-file-range-client', 'F046 终端文件链接'),
     ('runtime-rpc-call-queue', 'F046 终端文件链接'),
+    ('runtime-rpc-read-lanes', 'F046 终端文件链接'),
     ('html-preview', 'F046 终端文件链接'),
     ('workspace-doc-address', 'F046 终端文件链接'),
     ('open-html-file-preview', 'F046 终端文件链接'),
@@ -192,7 +193,7 @@ REASONS = {
     'src/main/runtime/rpc/methods/rpc-method-registry.ts': 'fork 的 RPC 方法（F046 主机读取）经 src/fork/main/rpc-methods.ts 一行摊进 ALL_RPC_METHODS',
     'src/main/runtime/rpc/dispatch/rpc-params-type-parity.ts': '类型对齐检查跳过 ForkRpcMethodName（schema 在 src/fork）',
     'src/main/ipc/doc-preview-grant-ipc.ts': 'F051：铸 grant 后一行 openDocPreviewAccess，整个请求根放行，不弹文件夹提示',
-    'src/shared/remote-runtime/rpc/runtime-rpc-call-queue.ts': 'F046：分段读 files.hostDocPreview.readChunk、files.hostFile.readChunk 和上游 files.readDocPreviewChunk 一样走 bulk 通道',
+    'src/shared/remote-runtime/rpc/runtime-rpc-read-lanes.ts': 'F046：分段读 files.hostDocPreview.readChunk、files.hostFile.readChunk 和上游 files.readDocPreviewChunk 一样走 bulk 通道',
     'src/renderer/src/runtime/files/reads/runtime-remote-file-content.ts': 'F046：授权因文件仍在写入而失效（terminal_file_grant_stale）时交给 readLargeGrantedHostFile；file_too_large / truncated 走上游 #38742 分页，读完后 keepLargeGrantedHostFileReadOnly 把超过 512 KiB 的标签标成只读；对话图片等未开 pageOversizedBinary 的预览仍用 pageLargeGrantedHostPreview',
     'src/renderer/src/components/editor/csv/preview/csv-file-content.ts': 'F046：开头先问 readHostCsv，工作区外的主机 CSV 过了分页阈值用上游的分页预览，否则整份读',
     'src/renderer/src/runtime/files/reads/runtime-file-range-client.ts': 'F046：分页 CSV 预览的 stat 和按段读各在开头一行，工作区外的主机文件按绝对路径读（files.hostFile.*）',
@@ -417,6 +418,10 @@ HISTORY = {
     'src/renderer/src/store/slices/ui/ui-slice-preference-actions.ts': (
         'revert-to-upstream',
         'SB 上游 #71142 将 groupBy/setGroupBy 移至 collapsed-group-toggle.ts，默认分组钩子随迁过去',
+    ),
+    'src/shared/remote-runtime/rpc/runtime-rpc-call-queue.ts': (
+        'revert-to-upstream',
+        'F046 上游 #76306 将 isBulkReadRuntimeMethod 拆至 runtime-rpc-read-lanes.ts，分段读通道钩子随迁过去',
     ),
 }
 

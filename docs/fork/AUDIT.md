@@ -1,4 +1,4 @@
-# Fork 文件逐个审计（对比上游 f5a87b1b06）
+# Fork 文件逐个审计（对比上游 1a7da0639c）
 
 由 `python3 fork/scripts/generate-audit.py` 生成（`--check` 只比对）。主表是和上游基点（`src/fork/skills-source-commit.ts` 记录的提交）不同的每个文件，一个不多一个不少；末尾另列已恢复成上游或已删除的文件，它们必须和基点相同。`src/fork/audit-table.fork.test.ts` 检查表和仓库一致。
 

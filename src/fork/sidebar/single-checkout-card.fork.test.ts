@@ -28,7 +28,6 @@ function identity({ worktree, ...rest }: Fixture = {}): ReturnType<
   })
 }
 
-const NO_BRANCH_ROW = { forkCardIdentity: { facts: { branch: '', identity: null } } }
 const DIRECTORY_TITLE = {
   visibleCardTitle: 'project',
   directoryLabel: '',
@@ -97,8 +96,8 @@ describe('cards that keep their name', () => {
     ).toEqual({})
   })
 
-  it('only drops the branch row when a fixed name equals the branch', () => {
-    expect(identity({ worktree: { displayNameMode: 'fixed' } })).toEqual(NO_BRANCH_ROW)
+  it('leaves a fixed name equal to the branch to upstream #76924', () => {
+    expect(identity({ worktree: { displayNameMode: 'fixed' } })).toEqual({})
   })
 
   it('leaves an issue title from the new card style alone', () => {
@@ -115,14 +114,14 @@ describe('cards that keep their name', () => {
 describe('linked worktrees', () => {
   const linked = { isMainWorktree: false, path: '/srv/wt/project-feature' }
 
-  it('drops the branch row when the name is the branch', () => {
+  it('leaves repeated branch suppression on linked worktrees to upstream #76924', () => {
     expect(
       identity({
         branch: 'feature-x',
         visibleCardTitle: 'feature-x',
         worktree: { ...linked, displayName: 'feature-x' }
       })
-    ).toEqual(NO_BRANCH_ROW)
+    ).toEqual({})
   })
 
   it('keeps the branch row under another name', () => {
@@ -135,7 +134,7 @@ describe('linked worktrees', () => {
     ).toEqual({})
   })
 
-  it('still drops a repeated branch row on a nested child without a prefix', () => {
+  it('leaves a nested child without a prefix to upstream #76924', () => {
     expect(
       identity({
         directoryLabel: '',
@@ -143,11 +142,11 @@ describe('linked worktrees', () => {
         visibleCardTitle: 'feature-x',
         worktree: { ...linked, displayName: 'feature-x' }
       })
-    ).toEqual(NO_BRANCH_ROW)
+    ).toEqual({})
   })
 
   it('does not rename a main checkout that has no prefix', () => {
-    expect(identity({ directoryLabel: '' })).toEqual(NO_BRANCH_ROW)
+    expect(identity({ directoryLabel: '' })).toEqual({})
   })
 })
 

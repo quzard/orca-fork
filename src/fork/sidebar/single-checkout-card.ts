@@ -33,9 +33,6 @@ export function singleCheckoutCardIdentity(
   if (input.worktree.isMainWorktree && label && hasAutomaticTitle(input, title)) {
     return mainCheckoutIdentity(input.branch, label)
   }
-  if (input.branch && title === input.branch) {
-    return { forkCardIdentity: { facts: NO_BRANCH_ROW } }
-  }
   return UNCHANGED
 }
 

@@ -220,9 +220,17 @@ describe('host-directory card identity in the default card template', () => {
 
   it('leaves the upstream card unchanged while nothing is registered', () => {
     unregister()
-    expect(drawnParts(MAIN_CHECKOUT)).toEqual(expect.arrayContaining(['PrimaryBadge', 'Branch']))
+    const distinctTitle = {
+      ...MAIN_CHECKOUT,
+      displayName: 'login fix',
+      displayNameMode: 'fixed' as const
+    }
+    expect(drawnParts(MAIN_CHECKOUT)).toContain('PrimaryBadge')
+    expect(drawnParts(MAIN_CHECKOUT)).not.toContain('Branch')
     expect(drawnParts({ ...MAIN_CHECKOUT, style: 'compact' })).toContain('PrimaryStar')
-    expect(drawnParts({ ...MAIN_CHECKOUT, style: 'new' })).toContain('IdentityLabel')
+    expect(drawnParts({ ...MAIN_CHECKOUT, style: 'new' })).not.toContain('IdentityLabel')
+    expect(drawnParts(distinctTitle)).toEqual(expect.arrayContaining(['PrimaryBadge', 'Branch']))
+    expect(drawnParts({ ...distinctTitle, style: 'new' })).toContain('IdentityLabel')
     expect(drawnTitle(MAIN_CHECKOUT)).toContain('<span data-prefix="">project</span>')
     expect(drawnTitle(MAIN_CHECKOUT)).toContain('<span data-card-title="">feature-x</span>')
   })
@@ -248,10 +256,11 @@ describe('host-directory card identity in the default card template', () => {
     expect(drawnTitle(MAIN_CHECKOUT, true)).not.toContain('feature-x')
   })
 
-  it('drops only the branch row of a linked worktree named after its branch', () => {
+  it('relies on upstream #76924 to hide a repeated branch row on linked worktrees', () => {
     registerCardIdentity()
     const linked = { ...MAIN_CHECKOUT, isMainWorktree: false, path: '/srv/wt/project-feature' }
     expect(drawnParts(linked)).not.toContain('Branch')
+    expect(drawnParts({ ...linked, style: 'new' })).not.toContain('IdentityLabel')
     expect(drawnTitle(linked)).toContain('<span data-card-title="">feature-x</span>')
     expect(drawnParts({ ...linked, displayName: 'login fix', displayNameMode: 'fixed' })).toContain(
       'Branch'
@@ -276,7 +285,12 @@ describe('host-directory card identity in the default card template', () => {
 
   it('keeps cards outside host-directory rows unchanged', () => {
     registerCardIdentity()
-    const plain = { ...MAIN_CHECKOUT, directoryLabel: undefined }
+    const plain = {
+      ...MAIN_CHECKOUT,
+      directoryLabel: undefined,
+      displayName: 'login fix',
+      displayNameMode: 'fixed' as const
+    }
     expect(drawnParts(plain)).toEqual(expect.arrayContaining(['PrimaryBadge', 'Branch']))
   })
 

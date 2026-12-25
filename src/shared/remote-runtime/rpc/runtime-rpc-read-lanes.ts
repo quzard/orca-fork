@@ -12,6 +12,16 @@ export function isLongWaitRuntimeMethod(method: string): boolean {
   )
 }
 
+// What a pane waits on before it can paint: a slow commit, search or create must not hold it.
+export function isTerminalAttachRuntimeMethod(method: string): boolean {
+  return (
+    method === 'session.tabs.activate' ||
+    method === 'session.tabs.list' ||
+    method === 'terminal.resolvePane' ||
+    method === 'agentSession.history'
+  )
+}
+
 export type LimitedRead = 'preview' | 'cloud' | undefined
 
 export function limitedRead(method: string): LimitedRead {
@@ -76,6 +86,7 @@ export function isBackgroundRuntimeMethod(method: string): boolean {
     method === 'hostedReview.forBranch' ||
     method === 'github.prForBranch' ||
     method === 'github.listWorkItems' ||
+    method === 'github.listWorkItemsBatch' ||
     method === 'github.countWorkItems' ||
     method === 'git.status' ||
     method === 'git.history' ||

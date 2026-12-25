@@ -2,6 +2,8 @@ import { access, chmod, constants as fsConstants, mkdir, rename, rm, stat } from
 import { dirname, isAbsolute, join } from 'node:path'
 import process from 'node:process'
 import { FORK_UPSTREAM_RELEASE_BLOCKED, isForkBuild } from '../../shared/fork-hooks/update-feed'
+import type { BunAotStagedHelper } from '../../shared/runtime/bun-aot-rollout-policy'
+import { bunAotSqliteLibraryPath } from '../../shared/runtime/bun-aot-sqlite-library'
 import {
   getReleaseRepoForChannel,
   getVersionChannel,
@@ -15,15 +17,12 @@ import {
   syncBunAotCliMarker,
   type BunAotCliRevokeScope
 } from './bun-aot-runtime-cli-marker'
-import { mainSessionFetch } from '../network/main-session-fetch'
+import { fetchRequiredSha256 } from './bun-aot-runtime-checksum'
 import {
   BunAotDownloadError,
   DEFAULT_READ_IDLE_TIMEOUT_MS,
-  isRetriableHttpStatus,
-  RETRY_BACKOFF_MS,
   streamBinaryWithRetries,
   throwIfAborted,
-  waitForRetryDelay,
   type BunAotDownloadErrorCode
 } from './bun-aot-runtime-stream'
 
@@ -81,13 +80,18 @@ export function bunAotRuntimeBundledPath(
 
 export function bunAotDisabledAfterFailureMarkerPath(
   userDataPath: string,
-  appVersion: string
+  appVersion: string,
+  stagedHelper?: BunAotStagedHelper
 ): string {
   // Stored outside `runtime/bun-aot/<version>` so pruning superseded binaries preserves rollback protection.
-  return join(userDataPath, 'runtime', 'bun-aot-failures', `${appVersion}.marker`)
+  const name = stagedHelper ? `${appVersion}.${stagedHelper}` : appVersion
+  return join(userDataPath, 'runtime', 'bun-aot-failures', `${name}.marker`)
 }
 
-async function isUsableBinaryFile(filePath: string, platform: NodeJS.Platform): Promise<boolean> {
+export async function isUsableBunAotBinary(
+  filePath: string,
+  platform: NodeJS.Platform = process.platform
+): Promise<boolean> {
   try {
     const info = await stat(filePath)
     if (!info.isFile()) {
@@ -95,6 +99,9 @@ async function isUsableBinaryFile(filePath: string, platform: NodeJS.Platform): 
     }
     if (platform !== 'win32') {
       await access(filePath, fsConstants.X_OK)
+    }
+    if (platform === 'darwin') {
+      await access(bunAotSqliteLibraryPath(filePath))
     }
     return true
   } catch {
@@ -107,7 +114,7 @@ export async function isUsableBundledBunAotBinary(
   platform: NodeJS.Platform = process.platform
 ): Promise<boolean> {
   const bundledPath = bunAotRuntimeBundledPath(resourcesPath, platform)
-  return bundledPath !== null && isUsableBinaryFile(bundledPath, platform)
+  return bundledPath !== null && isUsableBunAotBinary(bundledPath, platform)
 }
 
 export async function resolveAvailableBunAotBinary(options: {
@@ -118,11 +125,11 @@ export async function resolveAvailableBunAotBinary(options: {
 }): Promise<{ path: string; bundled: boolean } | null> {
   const platform = options.platform ?? process.platform
   const bundledPath = bunAotRuntimeBundledPath(options.resourcesPath, platform)
-  if (bundledPath && (await isUsableBinaryFile(bundledPath, platform))) {
+  if (bundledPath && (await isUsableBunAotBinary(bundledPath, platform))) {
     return { path: bundledPath, bundled: true }
   }
   const installPath = bunAotRuntimeInstallPath(options.userDataPath, options.appVersion, platform)
-  return (await isUsableBinaryFile(installPath, platform))
+  return (await isUsableBunAotBinary(installPath, platform))
     ? { path: installPath, bundled: false }
     : null
 }
@@ -149,6 +156,12 @@ export function createBunAotCliMarkerSync(options: {
   })
 }
 
+export function releaseAssetUrl(appVersion: string, assetName: string): string {
+  const channel = getVersionChannel(appVersion)
+  const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
+  return `https://github.com/${repo}/releases/download/v${normalizeTagToVersion(appVersion)}/${assetName}`
+}
+
 export function bunAotRuntimeDownloadUrl(
   appVersion: string,
   platform: SupportedBunAotPlatform,
@@ -162,14 +175,11 @@ export function bunAotRuntimeDownloadUrl(
   if (isForkBuild()) {
     return ''
   }
-  const channel = getVersionChannel(appVersion)
-  const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
-  const normalizedVersion = normalizeTagToVersion(appVersion)
   const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return `https://github.com/${repo}/releases/download/v${normalizedVersion}/orca-runtime-${platform}-${arch}${exeSuffix}`
+  return releaseAssetUrl(appVersion, `orca-runtime-${platform}-${arch}${exeSuffix}`)
 }
 
-export async function downloadAndVerifyBunAotBinary(options: {
+type BunAotFileDownload = {
   url: string
   installPath: string
   signal: AbortSignal
@@ -177,7 +187,30 @@ export async function downloadAndVerifyBunAotBinary(options: {
   onVerifying: (downloadedBytes: number, totalBytes: number | null) => void
   readIdleTimeoutMs?: number
   retryDelayMs?: number
-}): Promise<{ downloadedBytes: number; totalBytes: number }> {
+}
+
+export async function downloadAndVerifyBunAotBinary(
+  options: BunAotFileDownload & { platform: SupportedBunAotPlatform }
+): Promise<{ downloadedBytes: number; totalBytes: number }> {
+  if (options.url === '') {
+    throw new Error(FORK_UPSTREAM_RELEASE_BLOCKED)
+  }
+  if (options.platform === 'darwin') {
+    // First, so an installed binary always has its library.
+    await downloadAndVerifyFile({
+      ...options,
+      url: bunAotSqliteLibraryPath(options.url),
+      installPath: bunAotSqliteLibraryPath(options.installPath),
+      onProgress: () => options.onProgress(0, null),
+      onVerifying: () => {}
+    })
+  }
+  return downloadAndVerifyFile(options)
+}
+
+async function downloadAndVerifyFile(
+  options: BunAotFileDownload
+): Promise<{ downloadedBytes: number; totalBytes: number }> {
   const { url, installPath, signal, onProgress, onVerifying } = options
   if (url === '') {
     throw new Error(FORK_UPSTREAM_RELEASE_BLOCKED)
@@ -248,54 +281,4 @@ export async function downloadAndVerifyBunAotBinary(options: {
     await rm(tmpPath, { force: true }).catch(() => {})
     throw error
   }
-}
-
-async function fetchRequiredSha256(
-  url: string,
-  signal: AbortSignal,
-  retryDelayMs?: number
-): Promise<string> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    throwIfAborted(signal)
-    try {
-      let res: Response
-      try {
-        res = await mainSessionFetch(url, { signal, redirect: 'follow' })
-      } catch (error: unknown) {
-        throwIfAborted(signal)
-        throw new BunAotDownloadError(
-          'checksum_missing',
-          error instanceof Error
-            ? `Checksum unavailable: ${error.message}`
-            : 'Checksum unavailable.'
-        )
-      }
-      throwIfAborted(signal)
-      if (!res.ok) {
-        throw new BunAotDownloadError(
-          'checksum_missing',
-          `Checksum unavailable (HTTP ${String(res.status)}).`,
-          res.status
-        )
-      }
-      const text = (await res.text()).trim()
-      throwIfAborted(signal)
-      const match = /^([a-fA-F0-9]{64})(?:\s|$)/.exec(text)
-      if (!match) {
-        throw new BunAotDownloadError('checksum_invalid', 'Invalid SHA-256 checksum format.')
-      }
-      return match[1].toLowerCase()
-    } catch (error: unknown) {
-      const retriable =
-        attempt === 0 &&
-        error instanceof BunAotDownloadError &&
-        error.code === 'checksum_missing' &&
-        isRetriableHttpStatus(error.httpStatus)
-      if (!retriable) {
-        throw error
-      }
-      await waitForRetryDelay(retryDelayMs ?? RETRY_BACKOFF_MS[0], signal)
-    }
-  }
-  throw new BunAotDownloadError('checksum_missing', 'Checksum unavailable.')
 }

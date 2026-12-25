@@ -20,8 +20,11 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
+import { getProjectGroupMoveTargets } from '../../../../../../shared/project/groups/project-group-move-targets'
 import { worktreeMenuGroups } from '../../../../../../shared/fork-hooks/worktree-menu-groups'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
+import { getProjectGroupMoveTargetHosts } from '@/store/project-groups/project-group-owner-routing'
+import { ProjectGroupMoveTargetName } from '../../worktree-list/rows/ProjectGroupMoveTargetName'
 import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'
 import {
   getWorktreeParentPickerLabel,
@@ -122,20 +125,23 @@ export function WorktreeProjectGroupSubMenu({ model }: { model: WorktreeContextM
   if (!repo) {
     return null
   }
+  const moveChoices = getProjectGroupMoveTargets(projectGroups, repo)
   const menuGroups = worktreeMenuGroups({
     worktree: model.worktree,
     repo,
     projectGroups,
+    moveChoices,
     handleMoveProjectToGroup: model.handleMoveProjectToGroup,
     handleRemoveProjectFromGroup: model.handleRemoveProjectFromGroup
   })
+  const moveChoiceHosts = getProjectGroupMoveTargetHosts(projectGroups, menuGroups.groups, repo)
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger disabled={isDeleting}>
         <Folders className="size-3.5" />
         {t('auto.components.sidebar.WorktreeContextMenu.projectGroupSubmenu', 'Project Group')}
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent>
+      <DropdownMenuSubContent scrollable>
         <DropdownMenuItem onSelect={model.handleCreateGroupFromRepo} disabled={isDeleting}>
           <FolderPlus className="size-3.5" />
           {t('auto.components.sidebar.WorktreeContextMenu.503ec0f8e6', 'New group from project')}
@@ -163,7 +169,10 @@ export function WorktreeProjectGroupSubMenu({ model }: { model: WorktreeContextM
                   textValue={group.name}
                   disabled={isDeleting || menuGroups.currentGroupId === group.id}
                 >
-                  <span className="max-w-48 truncate">{group.name}</span>
+                  <ProjectGroupMoveTargetName
+                    name={group.name}
+                    hostId={moveChoiceHosts.get(group.id)}
+                  />
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>

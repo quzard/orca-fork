@@ -14,7 +14,7 @@ vi.mock('electron', () => ({
 
 import { RpcDispatcher } from '../../main/runtime/rpc/dispatcher'
 import type { RpcResponse } from '../../main/runtime/rpc/core'
-import { ALL_RPC_METHODS } from '../../main/runtime/rpc/methods/rpc-method-registry'
+import { loadAllRpcMethods } from '../../main/runtime/rpc/methods/rpc-method-registry'
 import type { OrcaRuntimeService } from '../../main/runtime/orca-runtime'
 import { HOST_FILE_METHODS } from './host-file-methods'
 
@@ -92,8 +92,9 @@ afterAll(() => {
 })
 
 describe('host file methods', () => {
-  it('are served by every host', () => {
-    expect(ALL_RPC_METHODS.map((method) => method.name)).toEqual(
+  it('are served by every host', async () => {
+    const allRpcMethods = await loadAllRpcMethods()
+    expect(allRpcMethods.map((method) => method.name)).toEqual(
       expect.arrayContaining(HOST_FILE_METHODS.map((method) => method.name))
     )
   })

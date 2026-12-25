@@ -9,6 +9,7 @@ type RepoRmSpec = {
   path: string[]
   destructive: boolean
   summary: string
+  rootHelp: { section: 'Repos' }
   usage: string
   allowedFlags: string[]
   notes: string[]
@@ -31,7 +32,7 @@ const SUMMARY = 'Remove a repo from Orca without deleting its files'
 const USAGE = 'orca repo rm --repo <selector> [--json]'
 
 export const FORK_REPO_HANDLER_KEYS: readonly string[] = ['repo rm']
-export const FORK_REPO_HELP_SUMMARY = `  ${'repo rm'.padEnd(26)}${SUMMARY}`
+export const FORK_REPO_HELP_SUMMARY = `  ${'repo rm'.padEnd(25)} ${SUMMARY}`
 export const FORK_REPO_HELP_USAGE = `  ${USAGE}`
 
 export function forkRepoCommandSpecs(globalFlags: readonly string[]): RepoRmSpec[] {
@@ -40,6 +41,7 @@ export function forkRepoCommandSpecs(globalFlags: readonly string[]): RepoRmSpec
       path: ['repo', 'rm'],
       destructive: true,
       summary: SUMMARY,
+      rootHelp: { section: 'Repos' },
       usage: USAGE,
       allowedFlags: [...globalFlags, 'repo'],
       // 只注销：repo.rm 走设置页同一条移除路径（RuntimeRepositorySettingsController.remove），不删磁盘上的任何东西。

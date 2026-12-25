@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PublicKnownRuntimeEnvironment } from '../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { Worktree } from '../../shared/worktree/types'
 import { getExternalEditorOpenCapability } from '@/lib/files/os-open/external-editor-open-capability'
-import { getWorkspaceEditorSshHost } from '@/components/file-actions/workspace-editor-ssh-target'
+import { getWorkspaceEditorSshHost } from '@/lib/files/os-open/workspace-editor-ssh-target'
 import {
   WorktreeOpenInMenuItems,
   openWorktreePath

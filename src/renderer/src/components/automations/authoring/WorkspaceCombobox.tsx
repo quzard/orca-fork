@@ -17,7 +17,11 @@ import {
   formatRegisteredWorkspaceChoice
 } from '../../../../../shared/fork-hooks/sidebar-chrome'
 import { useTranslate } from '@/i18n/use-translate'
-import { filterWorkspaceComboboxOptions } from './automation-picker-search'
+import {
+  filterWorkspaceComboboxOptions,
+  sharedWorkspaceNames,
+  shownWorkspaceBranch
+} from './automation-picker-search'
 
 // Why: `py-1.5` around a 20px text line; fixed so rows never need measuring.
 const WORKSPACE_OPTION_HEIGHT = 32
@@ -29,13 +33,31 @@ function estimateWorkspaceOptionSize(): number {
   return WORKSPACE_OPTION_HEIGHT
 }
 
+function WorkspaceName({
+  worktree,
+  sharedNames
+}: {
+  worktree: Worktree
+  sharedNames: ReadonlySet<string>
+}): React.JSX.Element {
+  const branch = shownWorkspaceBranch(worktree, sharedNames)
+  return (
+    <>
+      {worktree.displayName}
+      {branch ? <span className="text-muted-foreground"> · {branch}</span> : null}
+    </>
+  )
+}
+
 function WorkspaceComboboxList({
   worktrees,
+  sharedNames,
   value,
   setInputNode,
   onSelect
 }: {
   worktrees: Worktree[]
+  sharedNames: ReadonlySet<string>
   value: string
   setInputNode: (node: HTMLInputElement | null) => void
   onSelect: (workspaceId: string) => void
@@ -48,8 +70,11 @@ function WorkspaceComboboxList({
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
 
   const filtered = React.useMemo(
-    () => filterRegisteredWorkspaceChoices(worktrees, query, filterWorkspaceComboboxOptions),
-    [worktrees, query]
+    () =>
+      filterRegisteredWorkspaceChoices(worktrees, query, (items, rawQuery) =>
+        filterWorkspaceComboboxOptions(items, rawQuery, sharedNames)
+      ),
+    [worktrees, query, sharedNames]
   )
   const itemIds = React.useMemo(() => filtered.map((worktree) => worktree.id), [filtered])
   const indexById = React.useMemo(() => new Map(itemIds.map((id, index) => [id, index])), [itemIds])
@@ -145,7 +170,9 @@ function WorkspaceComboboxList({
                     className={cn('size-4', value === worktree.id ? 'opacity-100' : 'opacity-0')}
                   />
                   <span className="truncate">
-                    {formatRegisteredWorkspaceChoice(worktree)?.label ?? worktree.displayName}
+                    {formatRegisteredWorkspaceChoice(worktree)?.label ?? (
+                      <WorkspaceName worktree={worktree} sharedNames={sharedNames} />
+                    )}
                   </span>
                 </CommandOption>
               )
@@ -185,6 +212,7 @@ export function WorkspaceCombobox({
   const [open, setOpen] = React.useState(false)
   const inputRef = React.useRef<HTMLInputElement | null>(null)
   const focusFrameRef = React.useRef<number | null>(null)
+  const sharedNames = React.useMemo(() => sharedWorkspaceNames(worktrees), [worktrees])
   const selected = worktrees.find((worktree) => worktree.id === value) ?? null
 
   const cancelFocusFrame = React.useCallback((): void => {
@@ -243,7 +271,11 @@ export function WorkspaceCombobox({
           className={cn('h-9 w-full justify-between', triggerClassName)}
         >
           <span className={cn('truncate', !selected && 'text-muted-foreground')}>
-            {selected?.displayName ?? selectWorkspaceLabel}
+            {selected ? (
+              <WorkspaceName worktree={selected} sharedNames={sharedNames} />
+            ) : (
+              selectWorkspaceLabel
+            )}
           </span>
           <ChevronsUpDown className="size-4 opacity-50" />
         </Button>
@@ -259,6 +291,7 @@ export function WorkspaceCombobox({
       >
         <WorkspaceComboboxList
           worktrees={worktrees}
+          sharedNames={sharedNames}
           value={value}
           setInputNode={setInputNode}
           onSelect={handleSelect}

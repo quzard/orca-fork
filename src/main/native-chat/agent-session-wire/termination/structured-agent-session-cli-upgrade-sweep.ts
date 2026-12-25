@@ -2,7 +2,7 @@ import type { StructuredAgentSessionHostSession } from '../host/structured-agent
 import type { StructuredAgentSessionLogger } from '../host/structured-agent-session-logger'
 import type { StructuredAgentSessionCurrentWorkHost } from '../observations/structured-agent-session-host-current-work'
 import type { AgentSessionIdleConfirmation } from '../providers/structured-agent-session-adapter'
-import type { JournalWorkAnswer } from '../../agent-session-journal/journal-work-read'
+import type { JournalWorkAnswer } from '../../agent-session-journal/current-work/journal-work-read'
 
 type RunningChild = NonNullable<StructuredAgentSessionHostSession['child']>
 export type IdleEviction =

@@ -1,4 +1,5 @@
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { useTranslate } from '@/i18n/use-translate'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import { GROUP_BY_OPTIONS } from './sidebar-workspace-option-items'
 import { useSidebarGroupByOptions } from '../../../../../../fork/sidebar/mode-labels'
@@ -9,10 +10,12 @@ type SidebarGroupByToggleProps = {
 }
 
 export function SidebarGroupByToggle({ groupBy, setGroupBy }: SidebarGroupByToggleProps) {
+  const t = useTranslate()
   const groupByOptions = useSidebarGroupByOptions(GROUP_BY_OPTIONS)
   return (
     <ToggleGroup
       type="single"
+      aria-label={t('auto.components.sidebar.SidebarWorkspaceOptionsMenu.dc0bb670bc', 'Group by')}
       value={groupBy}
       onValueChange={(value) => {
         if (value) {

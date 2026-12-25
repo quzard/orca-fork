@@ -37,12 +37,13 @@ import { runtimeTargetForWorkspaceOwner } from '@/lib/workspace/ownership/resolv
 import { hasUniqueIndexedRepositoryHost } from '@/lib/workspace/ownership/repository-owner-index'
 import { resolveReviewRepository } from '@/lib/source-control/review/review-owner'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
-import type { WorktreeSliceGet, WorktreeSliceSet } from '../listing/worktree-slice-types'
+import { errorMessage } from '../../../../../../shared/errors/error-message'
 import type { WorktreeSlice } from '../worktree-slice-contract'
+import type { AppState, AppStoreGet, AppStoreSet } from '../../../types'
 
 export function createUpdateWorktreeMeta(
-  set: WorktreeSliceSet,
-  get: WorktreeSliceGet
+  set: AppStoreSet,
+  get: AppStoreGet
 ): WorktreeSlice['updateWorktreeMeta'] {
   const update: WorktreeSlice['updateWorktreeMeta'] = async (worktreeId, updates, options) => {
     const shouldApplyUpdate = options?.shouldApply
@@ -89,7 +90,7 @@ export function createUpdateWorktreeMeta(
             }
       } catch (err) {
         console.error('Failed to update folder workspace meta:', err)
-        return { ok: false, error: err instanceof Error ? err.message : String(err) }
+        return { ok: false, error: errorMessage(err) }
       }
     }
     let normalizedUpdates = normalizeWorkspaceAttachmentUpdate(existingWorktree, mutationUpdates)
@@ -194,7 +195,7 @@ export function createUpdateWorktreeMeta(
       mutationUpdates.firstAgentMessageRenameError === null &&
       mutationUpdates.displayName === undefined
     let didApply = false
-    const buildUpdate = (s: ReturnType<WorktreeSliceGet>) => {
+    const buildUpdate = (s: AppState) => {
       if (
         shouldApplyUpdate &&
         !shouldApplyUpdate(findKnownWorktreeById(s, worktreeId, executionHostId))

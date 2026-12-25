@@ -9,14 +9,15 @@ import {
 import { resolveWorkspaceKanbanCardDropCommitTarget } from '../../workspace-board/drag/workspace-kanban-card-pointer-drag-dom'
 import { getFullDropIndexForWorktreeDragUnit } from './worktree-drag-units'
 import { resolveWorktreeSidebarStatusDropCommitTarget } from './worktree-sidebar-drop-preview'
-import { getPointerDropStatusTarget, shouldPreferSidebarStatusDropTarget } from './status-target'
+import { getPointerDragTarget, shouldPreferSidebarStatusDropTarget } from './status-target'
+import { isBackAtDragStart } from './worktree-sidebar-drag-autoscroll'
 import type {
   WorktreeDropCommitContext,
   WorktreeStatusDropAtIndexArgs
 } from './drop-commit-context'
 import type { WorktreeSidebarStatusDropTarget } from './worktree-sidebar-drop-preview'
 import { commitRegisteredWorkspaceGroupDrop } from '../../../../../../shared/fork-hooks/sidebar-chrome'
-import { NO_WORKTREE_SIDEBAR_DROP_TARGET, type WorktreePointerDrag } from './row-state'
+import type { WorktreePointerDrag } from './row-state'
 
 type PointerDropCommitArgs = {
   event: PointerEvent
@@ -53,12 +54,9 @@ function commitStatusOrPinDrop(
 
 export function commitWorktreePointerDrop(args: PointerDropCommitArgs): void {
   const { event, drag, ctx } = args
-  if (
-    dropWorkspacesOutsideWindow(event, drag.pickedCopies) ||
-    drag.windowOnly ||
-    !ctx.refreshWorktreeDragSession()
-  ) {
-    ctx.clearWorktreeDrag()
+  const windowDrop = dropWorkspacesOutsideWindow(event, drag.pickedCopies)
+  if (windowDrop || drag.windowOnly || !ctx.refreshWorktreeDragSession()) {
+    ctx.clearWorktreeDrag(windowDrop || undefined)
     return
   }
   const boardDropTarget = resolveWorkspaceKanbanCardDropCommitTarget({
@@ -89,22 +87,13 @@ export function commitWorktreePointerDrop(args: PointerDropCommitArgs): void {
       ),
       groups: getWorkspaceKanbanSidebarDropGroups()
     })
-  } else {
+  } else if (!isBackAtDragStart(drag.start, event.clientY, ctx.scrollRef.current)) {
     // fork: a cross-group drop wins over lineage and status targets (no accidental parenting).
     if (commitRegisteredWorkspaceGroupDrop(event, drag, ctx)) {
       ctx.clearWorktreeDrag()
       return
     }
-    const preferredStatusTarget = ctx.getEligibleLineageDropTarget(
-      ctx.scrollRef.current
-        ? getPointerDropStatusTarget({
-            container: ctx.scrollRef.current,
-            x: event.clientX,
-            y: event.clientY
-          })
-        : NO_WORKTREE_SIDEBAR_DROP_TARGET,
-      drag.pickedCopies
-    )
+    const preferredStatusTarget = getPointerDragTarget(drag, ctx, event.clientX, event.clientY)
     if (preferredStatusTarget.lineageParentIdentity) {
       ctx.commitWorktreeLineageParentDrop(
         drag.pickedCopies,

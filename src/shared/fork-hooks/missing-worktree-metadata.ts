@@ -78,13 +78,24 @@ export function selectRegisteredProbeableMetadataCandidates<
   TScan extends { metadata: readonly TMetadata[] },
   TMetadata
 >(
-  store: { selectProbeableLocalWorktreeMetadataCandidates?: (scan: TScan) => readonly TMetadata[] },
+  store: {
+    selectProbeableLocalWorktreeMetadataCandidates?: (scan: TScan) => readonly TMetadata[]
+    parts?: {
+      metadata?: {
+        selectProbeableLocalWorktreeMetadataCandidates?: (scan: TScan) => readonly TMetadata[]
+      }
+    }
+  },
   scan: TScan
 ): readonly TMetadata[] {
   if (registeredHooks) {
     return scan.metadata
   }
-  return store.selectProbeableLocalWorktreeMetadataCandidates?.(scan) ?? scan.metadata
+  return (
+    store.parts?.metadata?.selectProbeableLocalWorktreeMetadataCandidates?.(scan) ??
+    store.selectProbeableLocalWorktreeMetadataCandidates?.(scan) ??
+    scan.metadata
+  )
 }
 
 export function prepareRegisteredMissingLocalWorktreeMetadataPrune(

@@ -26,6 +26,8 @@ export type ShellApi = {
   ) => Promise<ShellOpenExternalEditorResult>
   forkEditorSshHost?: ForkEditorSshHostApi
   openUrl: (url: string) => Promise<void>
+  /** Desktop only: hands a validated mailto: URL to the mail app. */
+  openMailto?: (url: string) => Promise<void>
   /** Desktop only: opens a forward's local URL, choosing 127.0.0.1 when another app holds [::1]. */
   openForwardedUrl?: (request: ForwardedUrlOpenRequest) => Promise<ForwardedUrlOpenResult>
   openFilePath: (

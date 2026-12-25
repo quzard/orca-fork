@@ -11,6 +11,7 @@ import {
   getWorktreeIdFromHostIdentity
 } from '../../shared/worktree/host-qualified-identity'
 import { buildGroupDropOrder } from './group-drop-order'
+import { findDragGroupWorktreeIds, workspaceGroupInsertionIndex } from './workspace-group-drop'
 import { planGroupDropItems, type GroupDropState } from './workspace-group-drop-plan'
 
 const HOST = normalizeExecutionHostId('ssh:devbox') as ExecutionHostId
@@ -378,5 +379,36 @@ describe('group drop order with a same-id workspace on another host', () => {
     // Between this host's a (800) and b (500): the twin's 2000 must not stand in for a.
     expect(rank).toBeLessThan(800)
     expect(rank).toBeGreaterThan(500)
+  })
+
+  it('matches host-prefixed drag group keys when dropping onto trailing whitespace', () => {
+    const a = worktree('a', { manualOrder: 800 })
+    const b = worktree('b', { manualOrder: 500 })
+    const moved = worktree('moved', { manualOrder: 900 })
+    const hostScopedGroups = [
+      { key: `host:${HOST}|${GROUP}`, worktreeIds: keys(['moved']) },
+      { key: `host:${HOST}|${LOOSE}`, worktreeIds: keys(['a', 'b']) }
+    ]
+    const visible = findDragGroupWorktreeIds(hostScopedGroups, LOOSE)
+    expect(visible).toEqual(keys(['a', 'b']))
+    const dropIndex = workspaceGroupInsertionIndex(
+      [
+        { top: 0, bottom: 40, groupIndex: 0 },
+        { top: 40, bottom: 80, groupIndex: 1 }
+      ],
+      120,
+      visible.length
+    )
+    expect(dropIndex).toBe(2)
+    const updates = buildGroupDropOrder(
+      state([a, b, moved]),
+      hostScopedGroups,
+      { groupId: null, key: LOOSE },
+      ['moved'],
+      dropIndex,
+      () => false,
+      10_000
+    )
+    expect(updates.get('moved')!.manualOrder).toBeLessThan(500)
   })
 })

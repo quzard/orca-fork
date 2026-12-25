@@ -20,6 +20,7 @@ import { runProcess } from '@orca/process-host'
 import { DAEMON_JIT_RUNTIME_NAME } from '../../shared/runtime/desktop-bun-aot-runtime'
 import { buildOrcaInternalChildArgs } from '../../shared/runtime/orcad-internal-child'
 import { normalizeTagToVersion } from '../../shared/updater/release-channel'
+import { FORK_UPSTREAM_RELEASE_BLOCKED, isForkBuild } from '../../shared/fork-hooks/update-feed'
 import {
   pickAllowedEnv,
   RUNTIME_ENV_ALLOWLIST
@@ -52,12 +53,16 @@ export function daemonJitInstallPath(userDataPath: string, appVersion: string): 
 }
 
 export function daemonJitDownloadUrl(appVersion: string): string {
-  return (
-    process.env.ORCA_DAEMON_JIT_RUNTIME_URL?.trim() ||
-    releaseAssetUrl(
-      appVersion,
-      `${DAEMON_JIT_RUNTIME_NAME}-${process.platform}-${process.arch}.zst`
-    )
+  const override = process.env.ORCA_DAEMON_JIT_RUNTIME_URL?.trim()
+  if (override) {
+    return override
+  }
+  if (isForkBuild()) {
+    return ''
+  }
+  return releaseAssetUrl(
+    appVersion,
+    `${DAEMON_JIT_RUNTIME_NAME}-${process.platform}-${process.arch}.zst`
   )
 }
 
@@ -204,6 +209,9 @@ export async function withDownloadedDaemonJit(
   publish: (unpackedPath: string, signal: AbortSignal) => Promise<void>
 ): Promise<{ downloadedBytes: number }> {
   const { url, retryDelayMs } = options
+  if (url === '') {
+    throw new Error(FORK_UPSTREAM_RELEASE_BLOCKED)
+  }
   const packedPath = `${attempt}.zst.download.tmp`
   const unpackedPath = `${attempt}.download.tmp`
   const refusal = new AbortController()

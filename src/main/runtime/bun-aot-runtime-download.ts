@@ -157,6 +157,9 @@ export function createBunAotCliMarkerSync(options: {
 }
 
 export function releaseAssetUrl(appVersion: string, assetName: string): string {
+  if (isForkBuild()) {
+    return ''
+  }
   const channel = getVersionChannel(appVersion)
   const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
   return `https://github.com/${repo}/releases/download/v${normalizeTagToVersion(appVersion)}/${assetName}`

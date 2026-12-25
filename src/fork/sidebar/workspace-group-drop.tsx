@@ -91,13 +91,14 @@ export function elementGroupKey(container: HTMLElement, x: number, y: number): s
 }
 
 function tryCommitWorkspaceGroupDrop(args: DropArgs): boolean {
-  const source = parseHostDirectorySectionKey(args.sourceGroupKey)
+  const sourceSectionKey = getDragGroupSectionKey(args.sourceGroupKey)
+  const source = parseHostDirectorySectionKey(sourceSectionKey)
   if (!source || !args.container) {
     return false
   }
   const key = elementGroupKey(args.container, args.x, args.y)
   const target = key ? parseHostDirectorySectionKey(key) : null
-  if (!key || !target || key === args.sourceGroupKey) {
+  if (!key || !target || key === sourceSectionKey) {
     return false
   }
   const sourceHostId = normalizeExecutionHostId(source.hostId)
@@ -109,7 +110,7 @@ function tryCommitWorkspaceGroupDrop(args: DropArgs): boolean {
     toast.error(workspaceGroupLabels.hostMismatch)
     return true
   }
-  if (looseTargetOfSource(target.groupId, targetHostId, args.sourceGroupKey)) {
+  if (looseTargetOfSource(target.groupId, targetHostId, sourceSectionKey)) {
     return false
   }
   const pointerY = args.y - args.container.getBoundingClientRect().top + args.container.scrollTop
@@ -192,15 +193,23 @@ function workspaceBelongsToGroup(
   )
 }
 
+export function findDragGroupWorktreeIds(
+  groups: readonly WorktreeDragGroup[],
+  sectionKey: string
+): readonly string[] {
+  return (
+    groups.find(
+      (group) => group.key === sectionKey || getDragGroupSectionKey(group.key) === sectionKey
+    )?.worktreeIds ?? []
+  )
+}
+
 function measureGroupDropRects(
   container: HTMLElement,
   sectionKey: string,
   groups: readonly WorktreeDragGroup[]
 ): { top: number; bottom: number; groupIndex: number }[] {
-  const visible =
-    groups.find(
-      (group) => group.key === sectionKey || getDragGroupSectionKey(group.key) === sectionKey
-    )?.worktreeIds ?? []
+  const visible = findDragGroupWorktreeIds(groups, sectionKey)
   const indexByIdentity = new Map(visible.map((id, index) => [id, index]))
   const containerRect = container.getBoundingClientRect()
   const rects: { top: number; bottom: number; groupIndex: number }[] = []
@@ -241,7 +250,7 @@ function writeGroupDrop(
       toast.error(target.error)
       return
     }
-    const visible = groups.find((group) => group.key === target.key)?.worktreeIds ?? []
+    const visible = findDragGroupWorktreeIds(groups, target.key)
     const dropIndex = workspaceGroupInsertionIndex(rects, pointerY, visible.length)
     // A drop keeps the user's sort: only manual sort has a position to keep, and then the moved
     // rows get a new rank (the target section is renumbered only when there is no room between

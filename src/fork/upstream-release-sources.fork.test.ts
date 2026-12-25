@@ -12,6 +12,7 @@ const GATED_SOURCES = [
   'src/main/runtime/bun-aot-rollout-policy-live-update.ts',
   'src/main/runtime/bun-aot-runtime-download.ts',
   'src/main/runtime/bun-aot-staged-rollout.ts',
+  'src/main/runtime/daemon-jit-download.ts',
   'src/main/updater/lifecycle/updater-setup.ts',
   'src/main/updater/nudges/nudge-campaign.ts',
   'src/main/updater/releases/updater-changelog.ts',
@@ -23,7 +24,7 @@ const GATED_SOURCES = [
 ]
 
 const UPSTREAM_RELEASE_SOURCE =
-  /stablyai\/orca[\w-]*\/releases|stablyai\\\/orca\\\/releases|(?:on)?orca\.dev\/whats-new|\b\w*RELEASE_REPO\b|getReleaseRepoForChannel\(/
+  /stablyai\/orca[\w-]*\/releases|stablyai\\\/orca\\\/releases|(?:on)?orca\.dev\/whats-new|\b\w*RELEASE_REPO\b|getReleaseRepoForChannel\(|\breleaseAssetUrl\(/
 
 const ROOTS = ['src/main', 'src/shared', 'src/renderer/src', 'src/preload', 'src/cli', 'src/fork']
 const SKIP = /\.(test|spec)\.tsx?$|__fixtures__|\/i18n\/locales\/|updater-test-harness\.ts$/

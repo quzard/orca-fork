@@ -2,6 +2,7 @@ import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { isValidAppVersion } from '../../shared/app-lifecycle/identity/app-version'
 import { unrefTimer } from '../../shared/timers/unref-timer'
 import { normalizeTagToVersion } from '../../shared/updater/release-channel'
+import { isForkBuild } from '../../shared/fork-hooks/update-feed'
 import {
   isMacDaemonJitUsable,
   onMacDaemonJitUsable
@@ -42,6 +43,9 @@ export async function prestageDaemonJitRuntime(nextVersion: string): Promise<voi
 
 /** Fetches the JIT daemon only for installs its switch selects, away from startup. */
 export function startDaemonJitDelivery(): void {
+  if (isForkBuild()) {
+    return
+  }
   const environment = getAppEnvironment()
   const userDataPath = environment.getPath('userData')
   const appVersion = environment.getVersion()

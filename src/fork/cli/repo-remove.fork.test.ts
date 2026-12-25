@@ -117,7 +117,8 @@ describe('orca repo rm', () => {
   })
 
   it('is wired into the CLI registry, handler manifest, root help and agent-context', async () => {
-    const { args, commandSpec, specs, manifest, rootHelp, secondary, agentContext } = await loadCli()
+    const { args, commandSpec, specs, manifest, rootHelp, secondary, agentContext } =
+      await loadCli()
     expect(specs.COMMAND_SPECS).toContainEqual(forkRepoCommandSpecs(CLI_GLOBAL_FLAGS)[0])
 
     const repoGroup = manifest.HANDLER_GROUPS.find((group) => group.name === 'repo')

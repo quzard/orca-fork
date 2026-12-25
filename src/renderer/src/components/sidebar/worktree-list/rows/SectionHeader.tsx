@@ -53,8 +53,7 @@ export function renderWorktreeSectionHeaderRow(
 ): React.JSX.Element {
   const { ctx, row, vItem, isActiveStickyHeader } = args
   const isRepoHeader = hasProjectHeaderChrome(ctx.groupBy) && row.repo !== undefined
-  const isProjectGroupHeader =
-    hasProjectHeaderChrome(ctx.groupBy) && row.projectGroup !== undefined
+  const isProjectGroupHeader = hasProjectHeaderChrome(ctx.groupBy) && row.projectGroup !== undefined
   const projectGroupId =
     isProjectGroupHeader && !row.repo && typeof row.projectGroup?.id === 'string'
       ? row.projectGroup.id

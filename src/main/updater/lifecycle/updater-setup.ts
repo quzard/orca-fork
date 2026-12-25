@@ -325,7 +325,7 @@ export class UpdaterSetup extends ForkBackgroundUpdates {
         this.userInitiatedCheck = value
       },
       beginForkBackgroundDownload: (version) => this.downloadForkBackgroundUpdate(version),
-      finishActiveUpdateCheckAttempt: () => this.finishActiveUpdateCheckAttempt(),
+      finishActiveUpdateCheckAttempt: () => this.checkAttempts.finish(),
       recoverForkStagedCheckFailure: (userInitiated) => this.keepForkStagedUpdate(userInitiated)
     })
 

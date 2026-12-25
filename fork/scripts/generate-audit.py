@@ -132,6 +132,7 @@ FEATURES = [
     ('release-reads', 'UPD 应用内更新'),
     ('release-sources', 'UPD 应用内更新'),
     ('live-update', 'UPD 应用内更新'),
+    ('bun-aot-staged-rollout', 'UPD 应用内更新'),
     ('i18n', 'I18N 界面中文'),
     ('Ssh', 'SSH 状态'),
     ('ssh', 'SSH 状态'),
@@ -185,12 +186,12 @@ REASONS = {
     'config/electron-builder.config.cjs': 'F002：本机 sign.env 设了 Developer ID 身份时，发布签名下仍保留 -local. 版本号，终端宿主的团队 ID 从身份名里取，公证改在 afterSign 里做（mac-notary.cjs，轮询遇网络错误会重试）；未设置时与上游一致',
     'config/scripts/desktop-distribution/macos/build-mac-local.mjs': 'F002：打包前核对基线版本（上游 #74837 已原生支持向 --mac 透传额外参数）',
     'src/main/runtime/bun-aot-rollout-policy-live-update.ts': 'UPD：fork 构建在 startBunAotPolicyLiveUpdates 开头提前返回，不拉取上游 Bun AOT 灰度策略',
+    'src/main/runtime/bun-aot-staged-rollout.ts': 'UPD：fork 构建在 startStagedBunAotHelperPolicyLiveUpdates 开头提前返回，不拉取上游 Bun AOT 分阶段辅助进程灰度策略',
     'src/renderer/src/components/settings/advanced/BunAotRuntimeDownloadDialog.tsx': 'UPD：下载对话框将 FORK_UPSTREAM_RELEASE_BLOCKED 转为本地化说明',
     'native/computer-use-macos/Sources/OrcaComputerUseMacOS/main.swift': 'F006：DraggableAppTile 不再 private（fork 子类）、一行 install、带参数时保持窗口显示',
     'package.json': 'fork 基线版本跟随上游稳定版',
     '.gitattributes': '末尾一行：RPC 目录 merge=ours，合并不冲突；daily-sync 合并后重新生成并提交',
     'src/main/runtime/rpc/methods/lazy-rpc-method-groups.ts': 'fork 的 RPC 方法组 FORK_LAZY_RPC_METHOD_GROUP 排在最前，上游 files. 组不会接走 files.hostFile.* / files.hostDocPreview.*',
-    'src/main/runtime/rpc/methods/rpc-method-registry.ts': 'fork 的 RPC 方法（F046 主机读取）经 src/fork/main/rpc-methods.ts 一行摊进 ALL_RPC_METHODS',
     'src/main/runtime/rpc/dispatch/rpc-params-type-parity.ts': '类型对齐检查跳过 ForkRpcMethodName（schema 在 src/fork）',
     'src/main/ipc/doc-preview-grant-ipc.ts': 'F051：铸 grant 后一行 openDocPreviewAccess，整个请求根放行，不弹文件夹提示',
     'src/shared/remote-runtime/rpc/runtime-rpc-read-lanes.ts': 'F046：分段读 files.hostDocPreview.readChunk、files.hostFile.readChunk 和上游 files.readDocPreviewChunk 一样走 bulk 通道',
@@ -208,7 +209,7 @@ REASONS = {
     'src/cli/runtime/pairing/environment-pairing-exchange.ts': 'F058：CLI 配对码交换前调用 ensureCliRemoteRuntimeProxy()',
     'src/preload/api/terminal/shell-api.ts': 'F059：ShellApi 新增可选 forkEditorSshHost 桌面桥接类型',
     'src/preload/api/terminal/shell-bridge.ts': 'F059：暴露 createForkEditorSshHostBridge(ipcRenderer) IPC 桥',
-    'src/renderer/src/components/file-actions/workspace-editor-ssh-target.ts': 'F059：无上游 SSH 访问时经 resolveRegisteredEditorSshHost 查绑定主机，保留 resolveOwner 与上游优先级',
+    'src/renderer/src/lib/files/os-open/workspace-editor-ssh-target.ts': 'F059：无上游 SSH 访问时经 resolveRegisteredEditorSshHost 查绑定主机，保留 resolveOwner 与上游优先级',
     'src/renderer/src/components/sidebar/workspace-actions/open/WorktreeOpenInMenu.tsx': 'F059：订阅 useEditorSshHostBindingsVersion()，绑定变化后即时刷新 Open in 菜单',
     'src/renderer/src/components/file-actions/OpenInContextSubmenu.tsx': 'F059：订阅 useEditorSshHostBindingsVersion()，绑定变化后即时刷新右键 Open in 菜单',
     'src/main/ipc/shell/shell-editor-ssh-host.ts': 'F059：无上游 SSH 链接时经 isRegisteredEditorSshHostForOwner 核对磁盘持久化绑定与代次',
@@ -422,6 +423,10 @@ HISTORY = {
     'src/shared/remote-runtime/rpc/runtime-rpc-call-queue.ts': (
         'revert-to-upstream',
         'F046 上游 #76306 将 isBulkReadRuntimeMethod 拆至 runtime-rpc-read-lanes.ts，分段读通道钩子随迁过去',
+    ),
+    'src/main/runtime/rpc/methods/rpc-method-registry.ts': (
+        'revert-to-upstream',
+        'INFRA 上游重构为 loadAllRpcMethods()，FORK_LAZY_RPC_METHOD_GROUP 已由 DEFAULT_LAZY_RPC_METHOD_GROUPS 纳入，不再改动 rpc-method-registry.ts',
     ),
 }
 

@@ -258,6 +258,7 @@ export function WorktreeContextMenuPopup({
                     // Why: the repo header's menu shows only when grouped by project (#53572).
                     <WslMoveProjectMenuItem repo={repo} />
                   ) : null}
+                  {renderSidebarContextMenu(worktree)}
                 </>
               )}
               {isMultiContext && hasAnyContextLineage ? (
@@ -278,7 +279,6 @@ export function WorktreeContextMenuPopup({
                   <WorktreeDeveloperMenu worktreeId={worktree.id} disabled={isDeleting} />
                 </>
               ) : null}
-              {renderSidebarContextMenu(worktree)}
             </>
           )}
         </AgentRowAwareMenuContent>

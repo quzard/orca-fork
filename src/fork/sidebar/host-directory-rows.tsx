@@ -1,7 +1,10 @@
 // Row plan for the host-directory sidebar. Built-in group modes never call this.
 import type { SidebarPlanArgs, SidebarRowPlan } from '../../shared/fork-hooks/sidebar-group-mode'
 import type { WorktreeGroupEntry } from '../../shared/sidebar-list/sections/worktree-group-entry'
-import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
+import {
+  getWorktreeExecutionHostId,
+  type ExecutionHostId
+} from '../../shared/execution-host/execution-host'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
 import type { Repo } from '../../shared/repository/repo-types'
@@ -12,7 +15,7 @@ import { buildWorktreeOccurrencePlan } from '../../shared/sidebar-list/lineage/w
 import type { WorkspaceSortBy } from '../../shared/workspace-view/workspace-row-sort'
 import { getSidebarLineageChildren } from '../../shared/sidebar-list/lineage/pinned-section-worktrees'
 import type { Row } from '../../shared/sidebar-list/row-types'
-import { sectionKeyForWorkspace } from './membership'
+import { folderWorkspaceHostId, sectionKeyForWorkspace } from './membership'
 import {
   PINNED_SECTION_KEY,
   resolveHostDirectorySortBy,
@@ -156,5 +159,16 @@ export function buildHostDirectoryRowPlan(input: SidebarPlanArgs): SidebarRowPla
     projectGroups,
     defaultHostId
   )
-  return { occurrencePlan, render, getProjectGroupHostIds }
+  const groupsById = new Map(projectGroups.map((group) => [group.id, group]))
+  const folderById = new Map(
+    (input.folderWorkspaces ?? []).map((folder) => [folder.id, folder] as const)
+  )
+  const hostIdOf = (row: Worktree): ExecutionHostId => {
+    const folder = folderById.get(row.id)
+    if (folder) {
+      return folderWorkspaceHostId(folder, groupsById.get(folder.projectGroupId), defaultHostId)
+    }
+    return getWorktreeExecutionHostId(row, repoOf(row), defaultHostId)
+  }
+  return { occurrencePlan: { ...occurrencePlan, hostIdOf }, render, getProjectGroupHostIds }
 }

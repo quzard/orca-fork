@@ -9,7 +9,6 @@ import type { Repo } from '../../shared/repository/repo-types'
 import type { Worktree } from '../../shared/worktree/types'
 import { getDefaultUIState } from '../../shared/orca-profiles/constants'
 import { hydrateSidebarGroupBy } from '../../shared/fork-hooks/sidebar-group-mode'
-import { buildRows } from '../../renderer/src/components/sidebar/worktree-list/grouping/build-rows.test-fixture'
 import { addHostSectionRows } from '../../shared/sidebar-list/hosts/host-section-rows'
 import type { WorktreeGroupBy } from '../../shared/sidebar-list/row-types'
 import { registerForkModules } from '../register'
@@ -404,13 +403,30 @@ describe('host-directory sidebar rows', () => {
 
   it('still emits repo headers for the built-in project mode', () => {
     const entry = repo('web', '/srv/wt/web', 'web')
-    const rows = buildRows(
-      'repo',
-      [workspace('wt-web', 'web', '/srv/wt/web', 'main')],
-      new Map([[entry.id, entry]]),
-      null,
-      new Set()
-    )
+    const wt = workspace('wt-web', 'web', '/srv/wt/web', 'main')
+    const repos = new Map([[entry.id, entry]])
+    const rows = planSidebarRows({
+      groupBy: 'repo',
+      sortBy: 'smart',
+      worktrees: [wt],
+      repoMap: repos,
+      repos: [entry],
+      prGroupOf: createSidebarPRGroupReader(repos, null),
+      workspaceStatuses: cloneDefaultWorkspaceStatuses(),
+      projectOrderBy: 'manual',
+      lineageById: {},
+      worktreeMap: new Map([[wt.id, wt]]),
+      nestLineage: false,
+      projectGroups: [],
+      placeholderRepoIds: new Set(),
+      importedWorktreesByRepo: new Map(),
+      newExternalWorktreesInboxByRepo: new Map(),
+      pendingCreations: [],
+      folderWorkspaces: [],
+      defaultHostId: 'local',
+      pinnedDisplayPolicy: 'single-location',
+      filterRepoIds: []
+    }).render(new Set())
     expect(rows.some((row) => row.type === 'header' && row.repo?.id === 'web')).toBe(true)
   })
 

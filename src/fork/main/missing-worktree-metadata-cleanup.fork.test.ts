@@ -115,13 +115,13 @@ describe('missing worktree directory metadata cleanup', () => {
     store.setWorktreeMeta(hostWorktreeTarget({ id: prunableMissingId, hostId: 'local' }), {
       displayName: 'PrunableGone'
     })
-    store.patchWorkspaceSession({
+    store.parts.sessionSnapshots.patchWorkspaceSession({
       activeFileIdByWorktree: { [sessionOwnedMissingId]: null },
       activeBrowserTabIdByWorktree: { [sessionOwnedMissingId]: null },
       defaultTerminalTabsAppliedByWorktreeId: { [sessionOwnedMissingId]: true }
     })
     store.updateUI({ lastActiveWorktreeId: sessionOwnedMissingId })
-    store.setMobileClientTabSelections({
+    store.parts.mobileTabSelections.setMobileClientTabSelections({
       'device-1': {
         [sessionOwnedMissingId]: {
           activeTabId: 'tab-1',
@@ -148,7 +148,9 @@ describe('missing worktree directory metadata cleanup', () => {
       store.getWorkspaceSession().activeFileIdByWorktree?.[sessionOwnedMissingId]
     ).toBeUndefined()
     expect(store.getUI().lastActiveWorktreeId).toBeNull()
-    expect(store.getMobileClientTabSelections()['device-1']).toBeUndefined()
+    expect(
+      store.parts.mobileTabSelections.getMobileClientTabSelections()['device-1']
+    ).toBeUndefined()
   })
 
   it('returns an authoritative empty listing and prunes metadata when the repo root directory itself is gone', async () => {
@@ -161,7 +163,7 @@ describe('missing worktree directory metadata cleanup', () => {
     store.setWorktreeMeta(hostWorktreeTarget({ id: mainWorktreeId, hostId: 'local' }), {
       displayName: 'agy-merge-gate'
     })
-    store.patchWorkspaceSession({
+    store.parts.sessionSnapshots.patchWorkspaceSession({
       activeFileIdByWorktree: { [mainWorktreeId]: null }
     })
 
@@ -197,7 +199,7 @@ describe('missing worktree directory metadata cleanup', () => {
       language: 'markdown',
       dirtyDraftContent: 'unsaved'
     }
-    store.patchWorkspaceSession({
+    store.parts.sessionSnapshots.patchWorkspaceSession({
       openFilesByWorktree: { [draftedId]: [draft] },
       activeFileIdByWorktree: { [draftedId]: null, [cleanId]: null }
     })

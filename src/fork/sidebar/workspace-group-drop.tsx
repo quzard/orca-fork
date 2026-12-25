@@ -14,7 +14,7 @@ import {
 } from '../../shared/fork-hooks/sidebar-chrome'
 import { useAppStore } from '../../renderer/src/store'
 import type { WorktreeDragGroup } from '../../renderer/src/components/sidebar/worktree-list/drag/worktree-manual-order'
-import { getWorktreeSidebarDragRectsForGroup } from '../../renderer/src/components/sidebar/worktree-list/drag/worktree-sidebar-drag-autoscroll'
+import { getDragGroupSectionKey } from '../../renderer/src/components/sidebar/worktree-list/drag/groups'
 import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '../../shared/project/groups/project-group-types'
 import type { Repo } from '../../shared/repository/repo-types'
@@ -192,6 +192,35 @@ function workspaceBelongsToGroup(
   )
 }
 
+function measureGroupDropRects(
+  container: HTMLElement,
+  sectionKey: string,
+  groups: readonly WorktreeDragGroup[]
+): { top: number; bottom: number; groupIndex: number }[] {
+  const visible =
+    groups.find(
+      (group) => group.key === sectionKey || getDragGroupSectionKey(group.key) === sectionKey
+    )?.worktreeIds ?? []
+  const indexByIdentity = new Map(visible.map((id, index) => [id, index]))
+  const containerRect = container.getBoundingClientRect()
+  const rects: { top: number; bottom: number; groupIndex: number }[] = []
+  container.querySelectorAll<HTMLElement>('[data-worktree-drag-id]').forEach((element) => {
+    if (element.getAttribute('data-worktree-section-key') !== sectionKey) {
+      return
+    }
+    const worktreeId = element.getAttribute('data-worktree-host-identity')
+    const groupIndex = worktreeId ? indexByIdentity.get(worktreeId) : undefined
+    if (groupIndex === undefined) {
+      return
+    }
+    const rect = element.getBoundingClientRect()
+    const top = rect.top - containerRect.top + container.scrollTop
+    rects.push({ top, bottom: top + rect.height, groupIndex })
+  })
+  rects.sort((a, b) => a.top - b.top)
+  return rects
+}
+
 function writeGroupDrop(
   hostId: ExecutionHostId,
   groupId: string | null,
@@ -203,7 +232,7 @@ function writeGroupDrop(
 ): Promise<void> {
   // The insertion point is read now, from the rows the user dropped on; the rest waits its turn.
   const early = resolveGroupDropTarget(useAppStore.getState(), hostId, groupId, targetKey)
-  const rects = 'error' in early ? [] : getWorktreeSidebarDragRectsForGroup(container, early.key)
+  const rects = 'error' in early ? [] : measureGroupDropRects(container, early.key, groups)
   return enqueueGroupDrop(async () => {
     // Planned from the state after any earlier drop, so two drops never rank from one snapshot.
     const state = useAppStore.getState()

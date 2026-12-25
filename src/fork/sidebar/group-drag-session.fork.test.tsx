@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { HostSectionRow } from '../../shared/sidebar-list/hosts/host-section-rows'
 import {
-  getWorktreeDragGroups,
-  getWorktreeDragIndexes
+  getWorktreeDragGroupKeys,
+  getWorktreeDragGroups
 } from '../../renderer/src/components/sidebar/worktree-list/drag/groups'
 import { getWorktreeDragUnitGroups } from '../../renderer/src/components/sidebar/worktree-list/drag/worktree-drag-units'
 import {
@@ -42,7 +42,7 @@ function rows(looseFirst: boolean): HostSectionRow[] {
 }
 
 function startDrag(list: HostSectionRow[], id: string): WorktreeSidebarDragSession | null {
-  const sourceGroupKey = getWorktreeDragIndexes(list).groupKeyByRowKey.get(`${LOOSE}:${id}`)!
+  const sourceGroupKey = getWorktreeDragGroupKeys(list).get(`${LOOSE}:${id}`)!
   const key = cardKey(id)
   const session: WorktreeSidebarDragSession = {
     draggingWorktreeId: key,

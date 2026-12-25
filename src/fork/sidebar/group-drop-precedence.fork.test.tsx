@@ -18,6 +18,11 @@ vi.mock(
   })
 )
 vi.mock('../../renderer/src/components/sidebar/worktree-list/drag/status-target', () => ({
+  getPointerDragTarget: () => ({
+    status: null,
+    isPinDrop: false,
+    lineageParentIdentity: 'card'
+  }),
   getPointerDropStatusTarget: () => ({
     status: null,
     isPinDrop: false,
@@ -59,6 +64,7 @@ const drag = {
   draggedIds: ['moved'],
   reorderDraggedIds: ['moved'],
   pickedCopies,
+  start: { y: 0, scrollTop: 0, scrolled: 0 },
   latestBoardDropTarget: null,
   latestStatusDropTarget: null
 } as unknown as WorktreePointerDrag

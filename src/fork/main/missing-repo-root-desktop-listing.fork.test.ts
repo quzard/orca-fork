@@ -114,7 +114,9 @@ describe('F056 desktop listing when the repo root goes away', () => {
     store.setWorktreeMeta(hostWorktreeTarget({ id: mainId, hostId: 'local' }), {
       displayName: 'Doomed'
     })
-    store.patchWorkspaceSession({ activeFileIdByWorktree: { [mainId]: null } })
+    store.parts.sessionSnapshots.patchWorkspaceSession({
+      activeFileIdByWorktree: { [mainId]: null }
+    })
     const live = await listDetectedWorktreesForCapturedRepo(store, repo, () => true)
     expect(live).toMatchObject({ authoritative: true, source: 'git' })
     expect(rows(live)).toEqual([repoPath])

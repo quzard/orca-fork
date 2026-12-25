@@ -30,6 +30,7 @@ import {
 } from './bun-aot-runtime-boot'
 import { findReadyDaemonJitRuntime } from './daemon-jit-store'
 import { resolveAvailableBunAotBinary } from './bun-aot-runtime-download'
+import { isForkBuild } from '../../shared/fork-hooks/update-feed'
 import {
   setBunAotHelperSwitch,
   setBunAotStagedRoleHealth,
@@ -227,6 +228,9 @@ export async function clearStagedBunAotHelperFailures(
 }
 
 export function startStagedBunAotHelperPolicyLiveUpdates(): void {
+  if (isForkBuild()) {
+    return
+  }
   const environment = getAppEnvironment()
   const updater = new ReleaseAssetPolicyLiveUpdater(STAGED_HELPER_POLICY_SPEC, {
     userDataPath: environment.getPath('userData'),

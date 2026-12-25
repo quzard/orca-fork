@@ -81,43 +81,41 @@ describe('fork builds never read upstream releases or orca.dev', () => {
     )
   })
 
-  {
-    it('blocks every upstream read once a fork build registers', async () => {
-      registerForkBuild()
-      const feed = await fetchNewerReleaseTagsWithReadiness('1.4.228-local.1.aaa', 2)
-      await expect(listReleaseBuilds('stable')).resolves.toEqual([])
-      await expect(listReleaseBuilds('hourly')).resolves.toEqual([])
-      await expect(listReleaseBuilds('rc')).resolves.toEqual([])
-      await expect(listReleaseBuilds('adhoc')).resolves.toEqual([])
-      expect(() => resolveTargetBuild('rc', 'v1.4.228')).toThrow(FORK_UPSTREAM_RELEASE_BLOCKED)
-      const notes = [
-        getReleaseNotesUrlForVersion('1.4.228'),
-        getReleaseNotesUrlForVersion('1.4.160-hourly.202607281400'),
-        getReleaseNotesUrlForVersion('1.4.160-daily.202607281300'),
-        getReleaseNotesUrlForVersion(null)
-      ]
-      for (const url of notes) {
-        expect(url).not.toContain('stablyai')
-        expect(url).toContain('github.com/quzard/orca-fork')
-      }
-      expect(feed).toEqual({ tags: [], state: 'no-newer' })
-      await expect(fetchChangelog('1.4.229', '1.4.228')).resolves.toBeNull()
-      await expect(fetchNudge()).resolves.toBeNull()
-      await expect(fetchLatestStableReleaseTag('1.4.228-local.1.aaa')).resolves.toEqual({
-        tag: null
-      })
-      const orcadFetcher = vi.fn()
-      await expect(
-        resolveOrcadReleaseTarget({ arch: 'x64', fetcher: orcadFetcher })
-      ).resolves.toEqual({ available: false, reason: 'not-published' })
-      expect(orcadFetcher).not.toHaveBeenCalled()
-      const policyFetch = vi.fn()
-      await expect(fetchOrcadReleasePublishedAtMs('v1.4.229', policyFetch)).resolves.toBeNull()
-      expect(policyFetch).not.toHaveBeenCalled()
-      expect(await agentRulesFetches()).not.toHaveBeenCalled()
-      expect(netFetch).not.toHaveBeenCalled()
-      expect(netRequest).not.toHaveBeenCalled()
-      expect(resolveReleaseApiToken).not.toHaveBeenCalled()
+  it('blocks every upstream read once a fork build registers', async () => {
+    registerForkBuild()
+    const feed = await fetchNewerReleaseTagsWithReadiness('1.4.228-local.1.aaa', 2)
+    await expect(listReleaseBuilds('stable')).resolves.toEqual([])
+    await expect(listReleaseBuilds('hourly')).resolves.toEqual([])
+    await expect(listReleaseBuilds('rc')).resolves.toEqual([])
+    await expect(listReleaseBuilds('adhoc')).resolves.toEqual([])
+    expect(() => resolveTargetBuild('rc', 'v1.4.228')).toThrow(FORK_UPSTREAM_RELEASE_BLOCKED)
+    const notes = [
+      getReleaseNotesUrlForVersion('1.4.228'),
+      getReleaseNotesUrlForVersion('1.4.160-hourly.202607281400'),
+      getReleaseNotesUrlForVersion('1.4.160-daily.202607281300'),
+      getReleaseNotesUrlForVersion(null)
+    ]
+    for (const url of notes) {
+      expect(url).not.toContain('stablyai')
+      expect(url).toContain('github.com/quzard/orca-fork')
+    }
+    expect(feed).toEqual({ tags: [], state: 'no-newer' })
+    await expect(fetchChangelog('1.4.229', '1.4.228')).resolves.toBeNull()
+    await expect(fetchNudge()).resolves.toBeNull()
+    await expect(fetchLatestStableReleaseTag('1.4.228-local.1.aaa')).resolves.toEqual({
+      tag: null
     })
-  }
+    const orcadFetcher = vi.fn()
+    await expect(
+      resolveOrcadReleaseTarget({ arch: 'x64', fetcher: orcadFetcher })
+    ).resolves.toEqual({ available: false, reason: 'not-published' })
+    expect(orcadFetcher).not.toHaveBeenCalled()
+    const policyFetch = vi.fn()
+    await expect(fetchOrcadReleasePublishedAtMs('v1.4.229', policyFetch)).resolves.toBeNull()
+    expect(policyFetch).not.toHaveBeenCalled()
+    expect(await agentRulesFetches()).not.toHaveBeenCalled()
+    expect(netFetch).not.toHaveBeenCalled()
+    expect(netRequest).not.toHaveBeenCalled()
+    expect(resolveReleaseApiToken).not.toHaveBeenCalled()
+  })
 })

@@ -18,3 +18,8 @@ inline src/renderer/src/components/sidebar/worktree-list/listing/use-section-row
 inline src/renderer/src/components/sidebar/worktree-list/listing/use-main-list-model.ts
 inline src/renderer/src/store/slices/ui/ui-slice-hydration-actions.ts
 inline src/main/persistence/restoring-sessions/folder-workspace-operations.ts
+inline electron.vite.config.ts
+inline src/renderer/src/components/sidebar/workspace-card/template/card-identity-parts.tsx
+inline src/renderer/src/lib/workspace/creation/pending-worktree-creation.ts
+inline src/main/native-chat/agent-session-wire/termination/structured-agent-session-conversation-lifetime.ts
+inline src/main/native-chat/agent-session-wire/providers/structured-agent-session-adapter-router.ts

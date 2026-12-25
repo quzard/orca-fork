@@ -181,10 +181,11 @@ export function startDockerSshHostTarget(
   options: { sharedHomeVolume?: string } = {}
 ): DockerSshHostTarget {
   const host = process.env.ORCA_E2E_SSH_TARGET_HOST?.trim() || '127.0.0.1'
-  if (host === 'localhost' || host === '::1' || host.startsWith('127.')) {
-    if (process.env.ORCA_E2E_SSH_TARGET_HOST) {
-      throw new Error(`ORCA_E2E_SSH_TARGET_HOST must be non-loopback: ${host}`)
-    }
+  if (
+    process.env.ORCA_E2E_SSH_TARGET_HOST &&
+    (host === 'localhost' || host === '::1' || host.startsWith('127.'))
+  ) {
+    throw new Error(`ORCA_E2E_SSH_TARGET_HOST must be non-loopback: ${host}`)
   }
   const bindHost = host === '127.0.0.1' ? host : '0.0.0.0'
   const tempDir = mkdtempSync(path.join(os.tmpdir(), 'orca-ssh-docker-'))

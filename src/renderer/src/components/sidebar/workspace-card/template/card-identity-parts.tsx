@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- fork: hook call only */
 import React from 'react'
 import { renderWorktreeDirectoryPrefix } from '../../../../../../shared/fork-hooks/sidebar-chrome'
 import { renderRegisteredCardTitleTrailing } from '../../../../../../shared/fork-hooks/sidebar-card-identity'

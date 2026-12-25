@@ -6,6 +6,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { default as AiVaultPanelComponent } from '../../renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanel'
+import type { TooltipProvider as TooltipProviderComponent } from '../../renderer/src/components/ui/tooltip'
 import {
   connectedRuntimeStatus,
   publicRuntimeEnvironment
@@ -102,6 +103,7 @@ class NoopResizeObserver {
 }
 
 let AiVaultPanel: typeof AiVaultPanelComponent
+let TooltipProvider: typeof TooltipProviderComponent
 
 beforeEach(async () => {
   // Fresh modules, so the sidebar's remembered groups and hosts from one test do not reach the next.
@@ -112,6 +114,7 @@ beforeEach(async () => {
   AiVaultPanel = (
     await import('../../renderer/src/components/right-sidebar/ai-vault/panel/AiVaultPanel')
   ).default
+  TooltipProvider = (await import('../../renderer/src/components/ui/tooltip')).TooltipProvider
   useAppStore.setState({
     runtimeEnvironments: [
       publicRuntimeEnvironment({ id: BUILD_ENV, name: 'build-linux' }),
@@ -169,7 +172,11 @@ function groupHeaders(): string[] {
 }
 
 function renderPanel(): void {
-  render(<AiVaultPanel />)
+  render(
+    <TooltipProvider>
+      <AiVaultPanel />
+    </TooltipProvider>
+  )
 }
 
 it('lists each host under its own row, named after the saved server, collapsed until opened', async () => {

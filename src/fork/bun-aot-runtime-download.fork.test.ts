@@ -17,17 +17,20 @@ describe('Bun AOT runtime download in a fork build', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     registerForkBuild(true)
-    const url = bunAotRuntimeDownloadUrl('1.4.304', 'linux', 'x64')
-    expect(url).toBe('')
-    await expect(
-      downloadAndVerifyBunAotBinary({
-        url,
-        installPath: '/nonexistent/orca-runtime',
-        signal: new AbortController().signal,
-        onProgress: () => {},
-        onVerifying: () => {}
-      })
-    ).rejects.toThrow(FORK_UPSTREAM_RELEASE_BLOCKED)
+    for (const platform of ['linux', 'darwin'] as const) {
+      const url = bunAotRuntimeDownloadUrl('1.4.304', platform, 'arm64')
+      expect(url).toBe('')
+      await expect(
+        downloadAndVerifyBunAotBinary({
+          url,
+          platform,
+          installPath: '/nonexistent/orca-runtime',
+          signal: new AbortController().signal,
+          onProgress: () => {},
+          onVerifying: () => {}
+        })
+      ).rejects.toThrow(FORK_UPSTREAM_RELEASE_BLOCKED)
+    }
     expect(fetchMock).not.toHaveBeenCalled()
   })
 

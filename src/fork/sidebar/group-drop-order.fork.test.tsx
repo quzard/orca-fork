@@ -382,26 +382,24 @@ describe('group drop order with a same-id workspace on another host', () => {
   })
 
   it('matches host-prefixed drag group keys when dropping onto trailing whitespace', () => {
-    const a = worktree('a', { manualOrder: 800 })
-    const b = worktree('b', { manualOrder: 500 })
-    const moved = worktree('moved', { manualOrder: 900 })
     const hostScopedGroups = [
       { key: `host:${HOST}|${GROUP}`, worktreeIds: keys(['moved']) },
-      { key: `host:${HOST}|${LOOSE}`, worktreeIds: keys(['a', 'b']) }
+      { key: `host:${HOST}|${LOOSE}`, worktreeIds: keys(['a', 'b', 'c']) }
     ]
     const visible = findDragGroupWorktreeIds(hostScopedGroups, LOOSE)
-    expect(visible).toEqual(keys(['a', 'b']))
+    expect(visible).toEqual(keys(['a', 'b', 'c']))
     const dropIndex = workspaceGroupInsertionIndex(
       [
         { top: 0, bottom: 40, groupIndex: 0 },
-        { top: 40, bottom: 80, groupIndex: 1 }
+        { top: 40, bottom: 80, groupIndex: 1 },
+        { top: 80, bottom: 120, groupIndex: 2 }
       ],
-      120,
+      160,
       visible.length
     )
-    expect(dropIndex).toBe(2)
+    expect(dropIndex).toBe(3)
     const updates = buildGroupDropOrder(
-      state([a, b, moved]),
+      state,
       hostScopedGroups,
       { groupId: null, key: LOOSE },
       ['moved'],
@@ -409,6 +407,6 @@ describe('group drop order with a same-id workspace on another host', () => {
       () => false,
       10_000
     )
-    expect(updates.get('moved')!.manualOrder).toBeLessThan(500)
+    expect(updates.get('moved')!.manualOrder).toBeLessThan(300)
   })
 })

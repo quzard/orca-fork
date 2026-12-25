@@ -51,6 +51,7 @@ import {
   assertAcpStartingSession,
   type AcpStructuredChild
 } from '../children/acp-structured-child'
+import { observeAcpLaunchedCliInitialize } from '../../launch/acp-launched-cli-freshness'
 
 type AcpHandshakeInput = {
   acquire: StructuredAgentSessionAcquireInput
@@ -92,6 +93,7 @@ export async function initializeAcpStructuredSession(
   assertStarting()
   const initialized = await connection.initialize()
   assertStarting()
+  observeAcpLaunchedCliInitialize(child.launchedCli, initialized)
   observeAcpForkSupport(spec.agent, initialized)
   const sessionMetaRefused = Boolean(
     launch.sessionMeta && launch.takesSessionMeta && !launch.takesSessionMeta(initialized)
@@ -273,9 +275,7 @@ export async function initializeAcpStructuredSession(
     reading.apply(warnings)
   }
   assertStarting()
-  child.resumed = started.kind !== 'new'
-  child.childStops = childStops
-  child.lane = liveLane
+  Object.assign(child, { resumed: started.kind !== 'new', childStops, lane: liveLane })
   cursorSync.bindAcpResumeCursor(child, deps, resumeCursor)
   const steering = spec.dialect.sessionSteering
   const steeringSupported = steering?.supported(initialized) === true

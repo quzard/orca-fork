@@ -93,8 +93,9 @@ export function moveWorkspaceToGroup(
 }
 
 function projectMenuGroups(args: WorktreeMenuGroupsArgs): WorktreeMenuGroups {
+  const candidates = args.moveChoices ?? args.projectGroups
   const upstream = {
-    groups: args.projectGroups,
+    groups: candidates,
     currentGroupId: args.repo?.projectGroupId ?? null,
     onMove: args.handleMoveProjectToGroup,
     onRemove: args.handleRemoveProjectFromGroup
@@ -104,7 +105,7 @@ function projectMenuGroups(args: WorktreeMenuGroupsArgs): WorktreeMenuGroups {
     return upstream
   }
   // The same test moveProjectToGroup applies after the pick, so a listed group never fails it.
-  const groups = args.projectGroups.filter((group) =>
+  const groups = candidates.filter((group) =>
     isProjectGroupJoinableFromCatalog(args.projectGroups, group.id, target)
   )
   return { ...upstream, groups }

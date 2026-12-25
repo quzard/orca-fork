@@ -8,6 +8,7 @@ import {
 import type { Worktree } from '../../shared/worktree/types'
 import { folderWorkspaceKey } from '../../shared/workspace/identity/workspace-scope'
 import type { WorktreeDragGroup } from '../../renderer/src/components/sidebar/worktree-list/drag/worktree-manual-order'
+import { getDragGroupSectionKey } from '../../renderer/src/components/sidebar/worktree-list/drag/groups'
 import { manualOrderKey, manualOrderedRows } from './manual-order'
 import { parseHostDirectorySectionKey } from './section-keys'
 import type { GroupDropState, GroupDropTarget } from './workspace-group-drop-plan'
@@ -247,7 +248,9 @@ export function buildGroupDropOrder(
   const draggedKeys = draggedIds.flatMap((id) => draggedRowKey(state, id, hostId) ?? [])
   const byKey = buildGroupDropOrderByKey(
     state,
-    groups.find((group) => group.key === target.key)?.worktreeIds ?? [],
+    groups.find(
+      (group) => group.key === target.key || getDragGroupSectionKey(group.key) === target.key
+    )?.worktreeIds ?? [],
     groups.flatMap((group) => group.worktreeIds),
     draggedKeys,
     dropIndex,

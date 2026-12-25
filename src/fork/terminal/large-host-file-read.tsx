@@ -24,6 +24,7 @@ import type {
   RuntimeFilePreviewResult,
   RuntimeFileReadChunkResult
 } from '../../shared/file-content/runtime-file-read'
+import type { RpcMethodName } from '../../shared/rpc-contract/rpc-params-catalog.generated'
 import {
   HOST_FILE_READ_CHUNK_METHOD,
   HOST_FILE_STAT_METHOD,
@@ -45,15 +46,18 @@ export type HostFile = Pick<
   'target' | 'worktreeId' | 'absolutePath' | 'expectedEnvironmentPairingRevision'
 >
 
+type HostFileRpcMethod = typeof HOST_FILE_STAT_METHOD | typeof HOST_FILE_READ_CHUNK_METHOD
+
 function callHost<TResult>(
   file: HostFile,
-  method: string,
+  method: HostFileRpcMethod,
   timeoutMs: number,
   range?: { offset: number; length: number }
 ): Promise<TResult> {
   return callRuntimeRpc<TResult>(
     file.target,
-    method,
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: fork host-file methods are served by FORK_LAZY_RPC_METHOD_GROUP and listed in RPC_METHODS_WITHOUT_SHARED_PARAMS outside RpcMethodName.
+    method as RpcMethodName,
     { worktree: toRuntimeWorktreeSelector(file.worktreeId), path: file.absolutePath, ...range },
     { timeoutMs, expectedEnvironmentPairingRevision: file.expectedEnvironmentPairingRevision }
   )

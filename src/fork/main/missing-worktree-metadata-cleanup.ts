@@ -34,6 +34,15 @@ type PruneSessionStore = {
   setMobileClientTabSelections?: (next: PersistedMobileClientTabSelections) => void
   getWorkspaceSession?: (hostId?: string | null) => PersistedState['workspaceSession']
   getWorkspaceSessionHostIds?: () => ExecutionHostId[]
+  parts?: {
+    sessions?: {
+      removeWorkspaceSessionStateForWorktree?: (target: HostWorktreeTarget) => void
+    }
+    mobileTabSelections?: {
+      getMobileClientTabSelections?: () => PersistedMobileClientTabSelections
+      setMobileClientTabSelections?: (next: PersistedMobileClientTabSelections) => void
+    }
+  }
 }
 
 /** 上游 #42580 的草稿保护：任一主机分区里还有未保存草稿的工作区不释放会话，元数据也就留着。 */
@@ -131,11 +140,12 @@ export function prepareMissingLocalWorktreeMetadataPrune(
     return
   }
   const removableSet = new Set(removableIds)
-  if (typeof store.removeWorkspaceSessionStateForWorktree === 'function') {
+  const removeSessionState = store.parts?.sessions?.removeWorkspaceSessionStateForWorktree
+    ? store.parts.sessions.removeWorkspaceSessionStateForWorktree.bind(store.parts.sessions)
+    : store.removeWorkspaceSessionStateForWorktree?.bind(store)
+  if (removeSessionState) {
     for (const worktreeId of removableIds) {
-      store.removeWorkspaceSessionStateForWorktree(
-        hostWorktreeTarget({ id: worktreeId, hostId: LOCAL_EXECUTION_HOST_ID })
-      )
+      removeSessionState(hostWorktreeTarget({ id: worktreeId, hostId: LOCAL_EXECUTION_HOST_ID }))
     }
   }
   if (typeof store.getUI === 'function' && typeof store.updateUI === 'function') {
@@ -144,11 +154,15 @@ export function prepareMissingLocalWorktreeMetadataPrune(
       store.updateUI({ lastActiveWorktreeId: null })
     }
   }
-  if (
-    typeof store.getMobileClientTabSelections === 'function' &&
-    typeof store.setMobileClientTabSelections === 'function'
-  ) {
-    const current = store.getMobileClientTabSelections()
+  const mobilePart = store.parts?.mobileTabSelections
+  const getMobileTabs = mobilePart?.getMobileClientTabSelections
+    ? mobilePart.getMobileClientTabSelections.bind(mobilePart)
+    : store.getMobileClientTabSelections?.bind(store)
+  const setMobileTabs = mobilePart?.setMobileClientTabSelections
+    ? mobilePart.setMobileClientTabSelections.bind(mobilePart)
+    : store.setMobileClientTabSelections?.bind(store)
+  if (getMobileTabs && setMobileTabs) {
+    const current = getMobileTabs()
     let mutated = false
     const next: PersistedMobileClientTabSelections = {}
     for (const [deviceId, selections] of Object.entries(current)) {
@@ -163,7 +177,7 @@ export function prepareMissingLocalWorktreeMetadataPrune(
       }
     }
     if (mutated) {
-      store.setMobileClientTabSelections(next)
+      setMobileTabs(next)
     }
   }
 }

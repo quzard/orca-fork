@@ -7,6 +7,7 @@ import {
   bunAotRuntimeInstallPath
 } from '../main/runtime/bun-aot-runtime-manager'
 import type { BunAotRuntimeStatus } from '../shared/runtime/bun-aot-runtime-contract'
+import { bunAotSqliteLibraryPath } from '../shared/runtime/bun-aot-sqlite-library'
 import { FORK_UPSTREAM_RELEASE_BLOCKED, registerForkBuild } from '../shared/fork-hooks/update-feed'
 
 vi.mock('../main/telemetry/client', () => ({ track: vi.fn() }))
@@ -64,6 +65,9 @@ describe('Bun AOT runtime install failure in a fork build', () => {
     const installPath = bunAotRuntimeInstallPath(userData, '1.4.304')
     await mkdir(dirname(installPath), { recursive: true })
     await writeFile(installPath, '', { mode: 0o755 })
+    if (process.platform === 'darwin') {
+      await writeFile(bunAotSqliteLibraryPath(installPath), '')
+    }
     const polled = await manager.getStatus()
     expect(polled.state).toBe('ready')
     expect(polled.error).toBeNull()

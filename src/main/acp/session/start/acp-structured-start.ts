@@ -63,7 +63,7 @@ export async function startAcpStructuredSession(
     const freshnessSnapshot = cliFreshness?.snapshot()
     const { acquisition, session } = await acquireAcpStructuredSession({
       acquire: input,
-      deps: deps,
+      deps,
       generation,
       ...(sharedServers ? { sharedServers } : {}),
       abandoned: () => attempt.signal.aborted,

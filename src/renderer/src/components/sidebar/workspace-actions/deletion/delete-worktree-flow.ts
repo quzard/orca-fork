@@ -26,6 +26,7 @@ import {
   wslOfflineWorkspaceDistro
 } from './wsl-offline-workspace-forget'
 import { collectRemovalUnsavedFiles } from '@/components/editor/save/flush/removal-unsaved-editor-files'
+import { runUnlessUnsavedInOtherWindow } from './other-window-unsaved-files'
 import { skipConfirmHardDeletes } from '../../../../../../shared/fork-hooks/workspace-folder-delete'
 
 /** Standard Git-worktree deletion funnel; stale record/instance guards precede confirmation preferences. */
@@ -109,11 +110,16 @@ export function runWorktreeDelete(worktreeId: string, options: WorktreeDeleteOpt
     (state.settings?.skipDeleteWorktreeConfirm ?? false) &&
     collectRemovalUnsavedFiles(useAppStore.getState, [target]).length === 0
   if (skipConfirm && !hasLineageChildren) {
-    const hardDeletes = skipConfirmHardDeletes([target])
-    if (hardDeletes.length === 0) {
-      return
-    }
-    void runWorktreeDeletesInParallel(hardDeletes)
+    runUnlessUnsavedInOtherWindow(
+      [target],
+      () => {
+        const hardDeletes = skipConfirmHardDeletes([target])
+        if (hardDeletes.length > 0) {
+          void runWorktreeDeletesInParallel(hardDeletes)
+        }
+      },
+      () => runWorktreeBatchDelete(toWorktreeDeleteIdentities([target]), { forceConfirm: true })
+    )
     return
   }
   state.openModal('delete-worktree', {
@@ -184,13 +190,22 @@ export function runWorktreeBatchDelete(
     (state.settings?.skipDeleteWorktreeConfirm ?? false) &&
     collectRemovalUnsavedFiles(useAppStore.getState, targets).length === 0
   if (skipConfirm) {
-    void runWorktreeDeletesInParallel(skipConfirmHardDeletes(targets, options.onDeleted), {
-      onForceDeleted: (deletedTarget) => options.onDeleted?.([deletedTarget])
-    }).then((deletedTargets) => {
-      if (deletedTargets.length > 0) {
-        options.onDeleted?.(deletedTargets)
+    const deleteNow = (): void => {
+      const hardDeletes = skipConfirmHardDeletes(targets, options.onDeleted)
+      if (hardDeletes.length === 0) {
+        return
       }
-    })
+      void runWorktreeDeletesInParallel(hardDeletes, {
+        onForceDeleted: (deletedTarget) => options.onDeleted?.([deletedTarget])
+      }).then((deletedTargets) => {
+        if (deletedTargets.length > 0) {
+          options.onDeleted?.(deletedTargets)
+        }
+      })
+    }
+    runUnlessUnsavedInOtherWindow(targets, deleteNow, () =>
+      runWorktreeBatchDelete(requestedWorktrees, { ...options, forceConfirm: true })
+    )
     return true
   }
 

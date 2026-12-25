@@ -335,7 +335,7 @@ function verifyPackagedOrcadTemplate(
   }
 
   const manifestTargets = requireRecord(manifest.targets, 'targets')
-  // Compat targets (design D6 rung B) are optional: a build without the compat slot omits them.
+  // Compat targets are optional: a build without the compat slot omits them.
   const compatTargets = COMPAT_SERVER_TARGETS.filter((target) =>
     Object.hasOwn(manifestTargets, target)
   )

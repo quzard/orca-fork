@@ -8,6 +8,13 @@ export type WorktreeRuntimeStub = {
   getOrStartRemoteTrackingBaseRefresh: ReturnType<typeof vi.fn>
   getOrStartRemoteFetch: ReturnType<typeof vi.fn>
   fetchRemoteWithCache: ReturnType<typeof vi.fn>
+  remoteFetches: {
+    resolveRemoteTrackingBase: ReturnType<typeof vi.fn>
+    hasRemoteTrackingRef: ReturnType<typeof vi.fn>
+    getOrStartRemoteTrackingBaseRefresh: ReturnType<typeof vi.fn>
+    getOrStartRemoteFetch: ReturnType<typeof vi.fn>
+    fetchRemoteWithCache: ReturnType<typeof vi.fn>
+  }
   emitWorktreeBaseStatus: ReturnType<typeof vi.fn>
   recordOptimisticReconcileToken: ReturnType<typeof vi.fn>
   reconcileWorktreeBaseStatus: ReturnType<typeof vi.fn>
@@ -34,13 +41,25 @@ export type WorktreeRuntimeStub = {
 export function createWorktreeRuntimeStub(mainWindow?: {
   webContents: { send: (channel: string, ...args: unknown[]) => unknown }
 }): WorktreeRuntimeStub {
+  const resolveRemoteTrackingBase = vi.fn().mockResolvedValue(null)
+  const hasRemoteTrackingRef = vi.fn().mockResolvedValue(false)
+  const getOrStartRemoteTrackingBaseRefresh = vi.fn().mockResolvedValue({ ok: true })
+  const getOrStartRemoteFetch = vi.fn().mockResolvedValue({ ok: true })
+  const fetchRemoteWithCache = vi.fn().mockResolvedValue(undefined)
   const runtimeStub: WorktreeRuntimeStub = {
     workspaceLifecycle: ORCA_SIDEBAR_INPUTS_IS_MAIN ? new WorkspaceLifecycleQueue() : null,
-    resolveRemoteTrackingBase: vi.fn().mockResolvedValue(null),
-    hasRemoteTrackingRef: vi.fn().mockResolvedValue(false),
-    getOrStartRemoteTrackingBaseRefresh: vi.fn().mockResolvedValue({ ok: true }),
-    getOrStartRemoteFetch: vi.fn().mockResolvedValue({ ok: true }),
-    fetchRemoteWithCache: vi.fn().mockResolvedValue(undefined),
+    resolveRemoteTrackingBase,
+    hasRemoteTrackingRef,
+    getOrStartRemoteTrackingBaseRefresh,
+    getOrStartRemoteFetch,
+    fetchRemoteWithCache,
+    remoteFetches: {
+      resolveRemoteTrackingBase,
+      hasRemoteTrackingRef,
+      getOrStartRemoteTrackingBaseRefresh,
+      getOrStartRemoteFetch,
+      fetchRemoteWithCache
+    },
     emitWorktreeBaseStatus: vi.fn(),
     recordOptimisticReconcileToken: vi.fn().mockReturnValue('token-1'),
     reconcileWorktreeBaseStatus: vi.fn(),

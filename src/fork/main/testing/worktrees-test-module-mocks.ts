@@ -1,6 +1,6 @@
 import { type Mock, vi } from 'vitest'
 import type { describeCreatedWorktree } from '../../../main/git/worktrees/catalog/worktree-listing'
-import type { computeWorktreePath } from '../../../main/ipc/worktrees/paths/worktree-logic'
+import type { computeWorktreePath } from '../../../main/workspaces/paths/worktree-logic'
 import type { HandlerMap } from './worktrees-test-ipc-surface'
 
 /** One loose mock type covers unrelated module exports. */

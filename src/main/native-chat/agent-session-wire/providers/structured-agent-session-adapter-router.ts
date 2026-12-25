@@ -1,3 +1,4 @@
+/* oxlint-disable max-lines -- fork: hook call only */
 import type { StructuredAgentSessionAtRestCommands } from '../options/structured-agent-session-at-rest-commands'
 import type { AgentChatPermissionChoice } from '../../../../shared/agent-launch/permissions/agent-chat-permission-mode'
 import type { AgentSessionJournalIdentity } from '../../../../shared/agent-session/journal/agent-session-journal-identity'
@@ -67,8 +68,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
   permissionPickedWhileStarting: NonNullable<Adapter['permissionPickedWhileStarting']> = (input) =>
     this.liveOwnerOrNull(input.sessionId)?.permissionPickedWhileStarting?.(input)
 
-  runningPermissionMode: NonNullable<Adapter['runningPermissionMode']> = (id) =>
-    this.liveOwnerOrNull(id)?.runningPermissionMode?.(id)
+  runningPermissionMode = (id: string) => this.liveOwnerOrNull(id)?.runningPermissionMode?.(id)
 
   permissionModeRefusedByPolicy: NonNullable<Adapter['permissionModeRefusedByPolicy']> = (id, m) =>
     this.liveOwnerOrNull(id)?.permissionModeRefusedByPolicy?.(id, m)
@@ -156,6 +156,7 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
   private live = (id: string) => this.liveOwnerOrNull(id)
   holdsDispatch = (id: string) => this.live(id)?.holdsDispatch?.(id) ?? false
   confirmIdle = (id: string) => this.live(id)?.confirmIdle?.(id)
+  awaitsSchedule = (id: string, now: number) => !!this.live(id)?.awaitsSchedule?.(id, now)
   reconcileStaleChildWork = (id: string) => !!this.live(id)?.reconcileStaleChildWork?.(id)
   relayOpenWork = (id: string, run: boolean) => this.live(id)?.relayOpenWork?.(id, run) ?? null
   liveTurnId = (id: string) => this.live(id)?.liveTurnId?.(id)
@@ -221,12 +222,16 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   setOption: Adapter['setOption'] = (input) => this.owner(input.sessionId).setOption(input)
 
-  canSetOptionWhileIdle: Adapter['canSetOptionWhileIdle'] = (i) =>
-    this.live(i.sessionId)?.canSetOptionWhileIdle?.(i) === true
+  canSetOptionWhileIdle: Adapter['canSetOptionWhileIdle'] = (input) =>
+    this.liveOwnerOrNull(input.sessionId)?.canSetOptionWhileIdle?.(input) === true
   noteModelPick: Adapter['noteModelPick'] = (i) => this.live(i.sessionId)?.noteModelPick?.(i)
-  captureMessageSteeringInputs: Adapter['captureMessageSteeringInputs'] = (i) =>
-    this.live(i.sessionId)?.captureMessageSteeringInputs?.(i) ?? { kind: 'codex-unavailable' }
-  projectOptions: Adapter['projectOptions'] = (id, o) => this.live(id)?.projectOptions?.(id, o)
+  captureMessageSteeringInputs: Adapter['captureMessageSteeringInputs'] = (input) =>
+    this.liveOwnerOrNull(input.sessionId)?.captureMessageSteeringInputs?.(input) ?? {
+      kind: 'codex-unavailable'
+    }
+
+  projectOptions: Adapter['projectOptions'] = (sessionId, options) =>
+    this.liveOwnerOrNull(sessionId)?.projectOptions?.(sessionId, options)
 
   readOptions = (input: { sessionId: string; fence: number }) => {
     const reader = this.owner(input.sessionId).readOptions
@@ -254,6 +259,8 @@ export class StructuredAgentSessionAdapterRouter implements Adapter {
 
   prepareChatDelete: NonNullable<Adapter['prepareChatDelete']> = async (id, roots) =>
     this.liveOwnerOrNull(id)?.prepareChatDelete?.(id, roots)
+
+  readOwnTitle = async (id: string) => (await this.liveOwnerOrNull(id)?.readOwnTitle?.(id)) ?? null
 
   closeSession: NonNullable<Adapter['closeSession']> = (...args) =>
     this.stopSession(args[0], (adapter) => adapter.closeSession?.(...args))

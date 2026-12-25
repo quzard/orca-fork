@@ -80,6 +80,7 @@ describe('pinned header label on a language switch', () => {
         pinnedDisplayPolicy: 'single-location',
         defaultHostId: 'local',
         worktrees,
+        doneLaneOrder: [],
         repos: [repo],
         repoMap,
         worktreeMap,

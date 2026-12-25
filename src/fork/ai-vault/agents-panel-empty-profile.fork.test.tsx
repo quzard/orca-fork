@@ -7,6 +7,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import { Component, type ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
+import { TooltipProvider } from '../../renderer/src/components/ui/tooltip'
 import { registerForkModules } from '../register'
 import { registerForkRendererModules } from '../register-renderer'
 
@@ -75,7 +76,9 @@ it('opens the Agents panel of an empty profile without an update loop', async ()
   await act(async () => {
     render(
       <Boundary>
-        <AiVaultPanel />
+        <TooltipProvider>
+          <AiVaultPanel />
+        </TooltipProvider>
       </Boundary>
     )
   })

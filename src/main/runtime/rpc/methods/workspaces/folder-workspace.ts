@@ -4,7 +4,7 @@ import { defineMethod, type RpcContext } from '../../core'
 import { resolveRpcWorkspaceCreatorProvenance } from '../../callers/workspace-creator-context'
 import { decodeSidebarFieldClears } from '../../../../../shared/fork-hooks/sidebar-field-clear'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
-import { assertNotBotGroupHomeFolderWorkspace } from '../../../../bots/bot-group-runtime'
+import { assertNotBotGroupHomeFolderWorkspace } from '../../../../bots/groups/bot-group-runtime'
 import {
   removeAnsweringCallerFirst,
   type BeforeCallerStop

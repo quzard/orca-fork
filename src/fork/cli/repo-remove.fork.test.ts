@@ -26,7 +26,7 @@ type CliModules = {
     }[]
   }
   help: { formatCommandHelp: (spec: CliSpec) => string }
-  primary: { ROOT_HELP_TEXT_PRIMARY: string }
+  rootHelp: { formatRootHelp: (specs: CliSpec[]) => string }
   secondary: { ROOT_HELP_TEXT_SECONDARY: string }
   agentContext: {
     buildAgentContext: (specs: CliSpec[]) => { commands: { command: string; flags: string[] }[] }
@@ -38,7 +38,7 @@ type CliModules = {
 // 路径在运行时拼出来，tsc 不跟进去，vitest 照常转译。
 async function loadCli(): Promise<CliModules> {
   const load = (path: string): Promise<unknown> => import(/* @vite-ignore */ `../../cli/${path}`)
-  const [args, commandSpec, specs, manifest, help, primary, secondary, agentContext, flags] =
+  const [args, commandSpec, specs, manifest, help, rootHelp, secondary, agentContext, flags] =
     await Promise.all(
       [
         'arguments/args.ts',
@@ -46,7 +46,7 @@ async function loadCli(): Promise<CliModules> {
         'specs/index.ts',
         'dispatch/handler-group-manifest.ts',
         'discovery/help.ts',
-        'discovery/root-help-text-primary.ts',
+        'discovery/root-help.ts',
         'discovery/root-help-text-secondary.ts',
         'discovery/agent-context.ts',
         'arguments/flags.ts'
@@ -59,7 +59,7 @@ async function loadCli(): Promise<CliModules> {
     specs,
     manifest,
     help,
-    primary,
+    rootHelp,
     secondary,
     agentContext,
     flags
@@ -117,14 +117,15 @@ describe('orca repo rm', () => {
   })
 
   it('is wired into the CLI registry, handler manifest, root help and agent-context', async () => {
-    const { args, commandSpec, specs, manifest, primary, secondary, agentContext } = await loadCli()
+    const { args, commandSpec, specs, manifest, rootHelp, secondary, agentContext } =
+      await loadCli()
     expect(specs.COMMAND_SPECS).toContainEqual(forkRepoCommandSpecs(CLI_GLOBAL_FLAGS)[0])
 
     const repoGroup = manifest.HANDLER_GROUPS.find((group) => group.name === 'repo')
     expect(repoGroup?.keys).toContain('repo rm')
     expect(Object.keys(await repoGroup!.load())).toContain('repo rm')
 
-    const primaryLines = primary.ROOT_HELP_TEXT_PRIMARY.split('\n')
+    const primaryLines = rootHelp.formatRootHelp(specs.COMMAND_SPECS).split('\n')
     expect(primaryLines).toContain(FORK_REPO_HELP_SUMMARY)
     expect(secondary.ROOT_HELP_TEXT_SECONDARY.split('\n')).toContain(FORK_REPO_HELP_USAGE)
     const showLine = primaryLines.find((line) => line.startsWith('  repo show '))

@@ -7,6 +7,6 @@ import {
   type ForkWorkspaceExecMethodName
 } from './workspace-exec-method'
 
-export const FORK_RPC_METHODS = [...HOST_FILE_METHODS, ...FORK_WORKSPACE_EXEC_METHODS]
+export const FORK_RPC_METHODS = [...HOST_FILE_METHODS, ...FORK_WORKSPACE_EXEC_METHODS] as const
 
 export type ForkRpcMethodName = HostFileMethodName | ForkWorkspaceExecMethodName

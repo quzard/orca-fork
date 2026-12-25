@@ -34,7 +34,7 @@ export abstract class ForkBackgroundUpdates extends UpdaterDownloadInstall {
     console.info(FORK_BACKGROUND_CHECK_FAILURE_LOG)
     this.backgroundCheckLaunchPending = false
     this.userInitiatedCheck = false
-    this.finishActiveUpdateCheckAttempt()
+    this.checkAttempts.finish()
     this.availableVersion = plan.version
     if (plan.kind === 'restart') {
       this.sendStatus({

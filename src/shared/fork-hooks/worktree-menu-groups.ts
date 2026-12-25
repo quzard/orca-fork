@@ -19,6 +19,7 @@ export type WorktreeMenuGroupsArgs = {
   worktree: Worktree
   repo: Repo | null | undefined
   projectGroups: readonly ProjectGroup[]
+  moveChoices?: readonly ProjectGroup[]
   handleMoveProjectToGroup: (groupId: string) => void
   handleRemoveProjectFromGroup: () => void
 }
@@ -36,7 +37,7 @@ export function worktreeMenuGroups(args: WorktreeMenuGroupsArgs): WorktreeMenuGr
     return menuGroupsHook(args)
   }
   return {
-    groups: args.projectGroups,
+    groups: args.moveChoices ?? args.projectGroups,
     currentGroupId: args.repo?.projectGroupId ?? null,
     onMove: args.handleMoveProjectToGroup,
     onRemove: args.handleRemoveProjectFromGroup

@@ -1,7 +1,6 @@
 import { invalidateAuthorizedRootsCache } from '../../../main/ipc/worktrees/removal/registered-worktree-roots-cache'
 import { registerWorktreeHandlers } from '../../../main/ipc/desktop-worktrees'
 import { setWindowOwnershipReader } from '../../../main/runtime/window-ownership/window-ownership-reader'
-import { resetSshProviderAuthorities } from '../../../main/ssh/connection/authority/ssh-provider-authority'
 import { MAIN_WINDOW_KEY } from '../../../shared/window-ownership/window-claims'
 import { createWorktreeRuntimeStub, type WorktreeRuntimeStub } from './worktrees-test-runtime-stub'
 import { handlers, mainWindow, store } from './worktrees-test-ipc-surface'
@@ -81,7 +80,6 @@ export function setupWorktreeHandlers(): WorktreeRuntimeStub {
   setPlatform(ORIGINAL_PLATFORM)
   // Upstream dropped its module-cache resets (#46786); vitest gives each test file fresh modules,
   // so keep one create flow per file that uses this harness.
-  resetSshProviderAuthorities()
   invalidateAuthorizedRootsCache()
   for (const m of [
     handleMock,
@@ -165,6 +163,8 @@ export function setupWorktreeHandlers(): WorktreeRuntimeStub {
     registryStopped: 0
   })
   assertWorktreeCleanForRemovalMock.mockResolvedValue(undefined)
+  addWorktreeMock.mockResolvedValue({})
+  addSparseWorktreeMock.mockResolvedValue({})
   findExistingWorktreeSymlinkPathsMock.mockResolvedValue([])
   getLocalPtyProviderMock.mockReturnValue({} as never)
 

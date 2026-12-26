@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { notifyAgentCliUpdateFinished } from '../../agent-cli-update/agent-cli-update-events'
-import { AGY_HOST_SELECTION } from '../../antigravity/agy-account-selection'
+import { AGY_HOST_SELECTION } from '../../antigravity/accounts/agy-account-selection'
 import type { StructuredAgentSessionHost } from '../../native-chat/agent-session-wire/host/structured-agent-session-host'
 import {
   HOST_TEST_NOW,
@@ -17,7 +17,7 @@ import { FakeAcpChild } from '../process/testing/acp-scripted-connection.test-fi
 import { acpStructuredAgentDefinition } from '../session/acp-structured-agent-definitions'
 import { AcpStructuredSessionAdapter } from '../session/acp-structured-session-adapter'
 import type { AcpStructuredChild } from '../session/children/acp-structured-child'
-import { acpLaunchSpecFor } from './acp-launch-registry'
+import { acpLaunchSpecFor } from '../../agent-acp/acp-launch-registry'
 import {
   AcpCliFreshnessTracker,
   observeAcpLaunchedCliInitialize
@@ -346,7 +346,7 @@ describe('AcpStructuredSessionAdapter CLI upgrade retirement', () => {
         agents.push(next)
         return new FakeAcpChild(input, options, next)
       },
-      onDispatchSettledLate: (settlement) => host?.settleLateDispatch(settlement),
+      onDispatchSettledLate: (settlement) => host?.mutations.settleLateDispatch(settlement),
       onEvent: (event) => host?.handleAdapterEvent(event)
     })
     const registry = new StructuredAgentRegistry([

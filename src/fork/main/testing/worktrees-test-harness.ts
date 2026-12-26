@@ -1,4 +1,4 @@
-import { invalidateAuthorizedRootsCache } from '../../../main/ipc/worktrees/removal/registered-worktree-roots-cache'
+import { invalidateAuthorizedRootsCache } from '../../../main/workspaces/authorized-roots/registered-worktree-roots-cache'
 import { registerWorktreeHandlers } from '../../../main/ipc/desktop-worktrees'
 import { setWindowOwnershipReader } from '../../../main/runtime/window-ownership/window-ownership-reader'
 import { MAIN_WINDOW_KEY } from '../../../shared/window-ownership/window-claims'

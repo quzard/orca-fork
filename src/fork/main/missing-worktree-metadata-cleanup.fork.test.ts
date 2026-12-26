@@ -51,6 +51,7 @@ function createQueries(
     resolveRepo: async () => repo,
     selectRepos: () => [repo],
     scanRepo,
+    events: () => ({ notifyWorktreesChanged: () => {} }),
     listKnownHostIds: () => []
   })
 }

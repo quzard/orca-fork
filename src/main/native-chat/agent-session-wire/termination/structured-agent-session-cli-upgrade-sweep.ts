@@ -24,13 +24,13 @@ export type StructuredAgentSessionIdleSweepDeps = {
   deliveryActive: (sessionId: string) => boolean
   /** Includes provider work not yet recorded. */
   childWorkOpen: (sessionId: string) => boolean
-  hasOpenDispatch: (sessionId: string) => boolean
+  hasOpenDispatch: (sessionId: string, pastDecidedRests?: boolean) => boolean
   /** Provider-retained, unanswered sends. */
   providerHoldsDispatch: (sessionId: string) => boolean
-  /** Provider-declared background work, asked fresh before a running child's idle stop. */
-  confirmIdle: (sessionId: string) => Promise<AgentSessionIdleConfirmation> | undefined
-  /** A provider schedule soon starts a turn, which stopping the child would lose. */
-  awaitsSchedule?: (sessionId: string, now: number) => boolean
+  /** Agent-declared work and jobs it left running, asked fresh before a running child's idle stop. */
+  confirmIdle: (sessionId: string, agentOnly?: boolean) => Promise<AgentSessionIdleConfirmation>
+  /** A provider schedule soon, or at `anyTime`, starts a turn, which stopping the child would lose. */
+  awaitsSchedule?: (sessionId: string, now: number, anyTime?: boolean) => boolean
   /** Settle provider child work whose process exited or idle hold elapsed, before checking childWorkOpen. */
   reconcileStaleChildWork?: (sessionId: string) => boolean
   /** Lightweight stat-only check for whether a live child's CLI binary was replaced on disk; never spawns subprocesses. */

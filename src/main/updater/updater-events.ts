@@ -21,7 +21,7 @@ import * as linuxPackageRecovery from './linux-package/linux-package-update-reco
 import { preExtractDownloadedAppImageUpdate } from '../cli/appimage/appimage-copy-pre-extraction'
 import { bindForkBackgroundUpdates } from '../../fork/main/updater-background-wiring'
 import type { ForkUpdateAdapter } from '../../fork/main/updater-background-wiring'
-import { prestageBunAotRuntimeForUpdate } from '../runtime/bun-aot-runtime-lifecycle'
+import { prestageBunAotRuntimeForUpdate } from '../bun-runtime/bun-aot-runtime-lifecycle'
 
 const AUTO_UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000
 const AUTO_UPDATE_RETRY_INTERVAL_MS = 60 * 60 * 1000
@@ -72,9 +72,8 @@ function registerUpstreamAutoUpdaterHandlers({
   scheduleAutomaticUpdateCheck,
   shouldSuppressMissingManifestPrereleaseFallbackEvent,
   suppressMissingManifestPrereleaseFallbackPromiseFailure,
-  setAvailableReleaseUrl,
-  setAvailableVersion,
-  setUserInitiatedCheck,
+  offerAvailableVersion,
+  clearUserInitiatedCheck,
   forkUpdate
 }: UpdaterHandlerContext & { forkUpdate: ForkUpdateAdapter }): void {
   registerMacUpdaterEvents({
@@ -115,7 +114,7 @@ function registerUpstreamAutoUpdaterHandlers({
     const publishingWindowLastGoodCheck = getPublishingWindowLastGoodCheck()
     const wasUserInitiated = missingManifestFallback?.userInitiated ?? getUserInitiatedCheck()
     const forkRetrySoon = Boolean(missingManifestFallback || publishingWindowLastGoodCheck)
-    setUserInitiatedCheck(false)
+    clearUserInitiatedCheck()
 
     // Local builds check live daemon protocols before their feed starts.
     const daemonProtocolError = isLocalBuildCheck() ? null : updateInfoDaemonProtocolError(info)
@@ -176,8 +175,7 @@ function registerUpstreamAutoUpdaterHandlers({
         }
 
         // A concurrent error during the fetch must not leave stale available state.
-        setAvailableVersion(info.version)
-        setAvailableReleaseUrl(null)
+        offerAvailableVersion(info.version)
         // Dev jumps must not suppress real background checks by persisting lastUpdateCheckAt.
         if (!isLocalBuildCheck() && !isPinnedBuildCheck()) {
           if (missingManifestFallback || publishingWindowLastGoodCheck) {
@@ -235,7 +233,7 @@ function registerUpstreamAutoUpdaterHandlers({
     const localBuildCheck = isLocalBuildCheck()
     // Release the pin after unpinned outcomes so later background checks can change feeds.
     const pinnedBuildCheck = isPinnedBuildCheck()
-    setUserInitiatedCheck(false)
+    clearUserInitiatedCheck()
     clearAvailableUpdateContext()
     if (!localBuildCheck && !pinnedBuildCheck) {
       if (missingManifestFallback || publishingWindowLastGoodCheck) {
@@ -342,7 +340,7 @@ function registerUpstreamAutoUpdaterHandlers({
     suppressMissingManifestPrereleaseFallbackPromiseFailure(message)
     const missingManifestFallback = consumeMissingManifestPrereleaseFallbackResult()
     const wasUserInitiated = missingManifestFallback?.userInitiated ?? getUserInitiatedCheck()
-    setUserInitiatedCheck(false)
+    clearUserInitiatedCheck()
     if (forkUpdate.onUpdaterError(getPendingInstallVersion(), wasUserInitiated || undefined)) {
       return
     }

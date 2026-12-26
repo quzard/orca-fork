@@ -33,6 +33,7 @@ export const FORK_WORKSPACE_EXEC_METHODS = [
     name: FORK_WORKSPACE_EXEC_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: ForkWorkspaceExecParams,
     handler: async (params, { runtime, signal }) => {
       const target = await runtime.resolveRuntimeFileTarget(params.worktree)

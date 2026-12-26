@@ -169,6 +169,19 @@ function defaultMainDeps(): EditorSshHostMainDeps {
   }
 }
 
+export function createDefaultEditorSshHostService() {
+  return createEditorSshHostService(defaultMainDeps())
+}
+
+export function checkDefaultRegisteredEditorSshHostForOwner(
+  environment: EditorSshHostOwnerEnvironment,
+  target: SshTarget
+): Promise<boolean> {
+  return checkRegisteredEditorSshHostForOwner(environment, target, () =>
+    getAppEnvironment().getPath('userData')
+  )
+}
+
 export function registerForkEditorSshHostInElectronMain(): void {
   const deps = defaultMainDeps()
   registerEditorSshHostOwnerCheck((environment, target) =>

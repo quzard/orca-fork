@@ -190,7 +190,8 @@ describe('durable archive on placeholder rows', () => {
     await runKnownSshWorktreeFetch(
       (updater) => {
         if (typeof updater === 'function') {
-          Object.assign(state, updater(state))
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test fixture supplies only the store fields read by runKnownSshWorktreeFetch.
+          Object.assign(state, updater(state as unknown as Parameters<typeof updater>[0]))
         }
       },
       'repo-1',

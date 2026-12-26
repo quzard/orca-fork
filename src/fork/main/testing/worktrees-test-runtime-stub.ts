@@ -35,6 +35,11 @@ export type WorktreeRuntimeStub = {
   }
   resolveWorkspaceIdentity: ReturnType<typeof vi.fn>
   workspaceLifecycle: WorkspaceLifecycleQueue | null
+  parts: {
+    workspaceCreation: {
+      noteWorkspaceCreated: ReturnType<typeof vi.fn>
+    }
+  }
 }
 
 /** Minimal create-flow runtime. */
@@ -92,7 +97,12 @@ export function createWorktreeRuntimeStub(mainWindow?: {
     resolveWorkspaceIdentity: vi.fn((workspaceKey: string, hostId: string) => ({
       hostId,
       workspaceKey
-    }))
+    })),
+    parts: {
+      workspaceCreation: {
+        noteWorkspaceCreated: vi.fn().mockResolvedValue(undefined)
+      }
+    }
   }
   runtimeStub.acquireFileWatcherRemoval.mockImplementation(
     async (worktreePath: string, connectionId?: string) => {

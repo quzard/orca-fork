@@ -22,7 +22,7 @@ describe('group-by menu labels follow the UI language', () => {
     registerForkModeLabels()
   })
   beforeEach(() => {
-    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   })
   afterEach(async () => {
     act(() => root?.unmount())

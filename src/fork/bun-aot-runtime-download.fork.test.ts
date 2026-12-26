@@ -3,9 +3,12 @@ import {
   bunAotRuntimeDownloadUrl,
   downloadAndVerifyBunAotBinary,
   releaseAssetUrl
-} from '../main/runtime/bun-aot-runtime-download'
-import { daemonJitDownloadUrl, withDownloadedDaemonJit } from '../main/runtime/daemon-jit-download'
-import { startDaemonJitDelivery } from '../main/runtime/daemon-jit-delivery'
+} from '../main/bun-runtime/bun-aot-runtime-download'
+import {
+  daemonJitDownloadUrl,
+  withDownloadedDaemonJit
+} from '../main/bun-runtime/daemon-jit-download'
+import { startDaemonJitDelivery } from '../main/bun-runtime/daemon-jit-delivery'
 import { FORK_UPSTREAM_RELEASE_BLOCKED, registerForkBuild } from '../shared/fork-hooks/update-feed'
 
 describe('Bun AOT runtime download in a fork build', () => {
@@ -57,7 +60,6 @@ describe('Bun AOT runtime download in a fork build', () => {
       withDownloadedDaemonJit(
         {
           url,
-          appVersion: '1.4.323',
           signal: new AbortController().signal,
           isWanted: () => true
         },

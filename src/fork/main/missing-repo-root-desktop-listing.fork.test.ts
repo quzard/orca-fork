@@ -18,7 +18,7 @@ import {
   testState
 } from '../../main/persistence/persistence-test-harness'
 import { listDetectedWorktreesForCapturedRepo } from '../../main/ipc/worktrees/listing/detected-provider-listing'
-import { invalidateDetectedWorktreeScanCache } from '../../main/ipc/worktrees/listing/detected-worktree-scan-cache'
+import { invalidateDetectedWorktreeScanCache } from '../../main/workspaces/catalog/detected-worktree-scan-cache'
 import { setWorktreeCatalogRouteResolver } from '../../main/workspaces/catalog/repo-worktree-catalog-route'
 import { installRealWorkerThreadChildProcesses } from '../../main/worker-thread-child-process/worker-thread-child-process-real.test-fixtures'
 import {

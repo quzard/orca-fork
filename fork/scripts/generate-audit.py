@@ -180,7 +180,7 @@ FEATURES = [
 # Optional notes for rows whose generic reason says too little. Keys must differ from the base.
 REASONS = {
     'src/main/orcad/host-runtime/orcad-entry.ts': '一行 installForkOrcadHost()（在上游 host adapters 之前）；上游 #42537 拆分后文件变短，不再需要 max-lines 豁免',
-    'src/main/updater/lifecycle/updater-setup.ts': 'UPD：不先钉上游地址；退出即装 ||= fork 判断（上游重构为 collaborator 组合，不再继承 ForkBackgroundUpdates，也不再需要 max-lines 豁免）',
+    'src/main/updater/lifecycle/updater-setup.ts': 'UPD：不先钉上游地址；退出即装合并 fork 判断（上游重构为 collaborator 组合，不再继承 ForkBackgroundUpdates，也不再需要 max-lines 豁免）',
     'src/main/updater/updater-events.ts': 'UPD：后台下载适配器挂在上游事件上；checking 时的两次清理由适配器决定是否保留已下载版本',
     'src/main/updater/releases/release-feed-pin.ts': 'UPD：pinDefault 开头调用 pinForkUpdateFeed，fork 构建直接钉到 quzard/orca-fork',
     'src/main/updater/lifecycle/update-downloads.ts': 'UPD：后台下载失败时不把请求错误写进状态，改回手动下载卡片',

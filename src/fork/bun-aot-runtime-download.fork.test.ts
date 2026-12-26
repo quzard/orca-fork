@@ -4,7 +4,10 @@ import {
   downloadAndVerifyBunAotBinary,
   releaseAssetUrl
 } from '../main/bun-runtime/bun-aot-runtime-download'
-import { daemonJitDownloadUrl, withDownloadedDaemonJit } from '../main/bun-runtime/daemon-jit-download'
+import {
+  daemonJitDownloadUrl,
+  withDownloadedDaemonJit
+} from '../main/bun-runtime/daemon-jit-download'
 import { startDaemonJitDelivery } from '../main/bun-runtime/daemon-jit-delivery'
 import { FORK_UPSTREAM_RELEASE_BLOCKED, registerForkBuild } from '../shared/fork-hooks/update-feed'
 

@@ -92,7 +92,8 @@ export function createReleaseFileStore(options: {
     download: () => {
       if (
         (!running && Date.now() < retryAt) ||
-        (!urlOverride() && (isForkBuild() || isPrereleaseAppVersion(getAppEnvironment().getVersion())))
+        (!urlOverride() &&
+          (isForkBuild() || isPrereleaseAppVersion(getAppEnvironment().getVersion())))
       ) {
         return null
       }

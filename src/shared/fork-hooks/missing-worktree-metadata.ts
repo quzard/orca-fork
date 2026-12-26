@@ -11,7 +11,7 @@ export type FilterLiveGitWorktrees = (gitWorktrees: readonly GitWorktreeInfo[]) 
 export type PrepareMissingLocalWorktreeMetadataPrune = (
   store: unknown,
   missingMetadata: readonly { worktreeId: string }[]
-) => void
+) => Promise<void> | void
 
 type MissingWorktreeMetadataCleanupHooks = {
   resolveMissingRepoScan: MissingRepoWorktreeScanFallback
@@ -101,6 +101,6 @@ export function selectRegisteredProbeableMetadataCandidates<
 export function prepareRegisteredMissingLocalWorktreeMetadataPrune(
   store: unknown,
   missingMetadata: readonly { worktreeId: string }[]
-): void {
-  registeredHooks?.prepareMissingMetadataPrune(store, missingMetadata)
+): Promise<void> | void {
+  return registeredHooks?.prepareMissingMetadataPrune(store, missingMetadata)
 }

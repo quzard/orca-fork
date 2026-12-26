@@ -231,7 +231,10 @@ export async function pruneMetadataMissingFromAuthoritativeLocalScan({
       )
     ]
   }
-  prepareRegisteredMissingLocalWorktreeMetadataPrune(store, missingMetadata)
+  const forkPrunePrep = prepareRegisteredMissingLocalWorktreeMetadataPrune(store, missingMetadata)
+  if (forkPrunePrep) {
+    await forkPrunePrep
+  }
   const removedIds =
     missingMetadata.length > 0
       ? store.pruneSessionlessMissingLocalWorktreeMetadataForRepo(scan, missingMetadata)

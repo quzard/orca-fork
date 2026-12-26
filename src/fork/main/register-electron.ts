@@ -1,5 +1,6 @@
 // fork: Electron main only (permission helper, host doc preview, plugin bridge). orcad must not import this file.
 
+import { ipcMain } from 'electron'
 import { registerForkModules } from '../register'
 import { registerForkMainModules } from './register-main'
 import { registerComputerUsePermissionHelperArgs } from '../../shared/fork-hooks/computer-use-permission'
@@ -8,9 +9,15 @@ import { registerHostFileDocPreviewRead } from '../../shared/fork-hooks/host-fil
 import { registerDocPreviewOpenAccess } from '../../shared/fork-hooks/doc-preview-access'
 import { openWholeRequestBase } from './doc-preview-open-access'
 import { registerRemoteRuntimeProxySettingsChangeHandler } from '../../shared/fork-hooks/remote-runtime-proxy'
+import {
+  FORK_EDITOR_SSH_HOST_CLEAR_CHANNEL,
+  FORK_EDITOR_SSH_HOST_LIST_CHANNEL,
+  FORK_EDITOR_SSH_HOST_SET_CHANNEL,
+  registerEditorSshHostOwnerCheck
+} from '../../shared/fork-hooks/editor-ssh-host'
 import { registerForkPluginHostBridge, type ForkPluginHostBridge } from './plugin-host-bridge'
 import { clearRemoteRuntimeProxyCache } from './remote-runtime-proxy'
-import { registerForkEditorSshHostInElectronMain } from './editor-ssh-host-ipc'
+import type { createDefaultEditorSshHostService } from './editor-ssh-host-ipc'
 
 let desktopPluginBridge: ForkPluginHostBridge | null = null
 
@@ -65,6 +72,40 @@ function registerForkElectronModules(): void {
         console.warn('[remote-runtime-proxy] failed to refresh desktop connections:', error)
       })
   })
-  // F059：已配对远端服务器的外部编辑器 SSH 主机绑定与所有权校验。
-  registerForkEditorSshHostInElectronMain()
+  // F059：已配对远端服务器的外部编辑器 SSH 主机绑定与所有权校验。延迟加载避免启动时拉入远端环境存储。
+  registerLazyForkEditorSshHost()
+}
+
+function registerLazyForkEditorSshHost(): void {
+  let servicePromise: Promise<ReturnType<typeof createDefaultEditorSshHostService>> | null = null
+  const loadService = () =>
+    (servicePromise ??= import('./editor-ssh-host-ipc').then((mod) =>
+      mod.createDefaultEditorSshHostService()
+    ))
+  registerEditorSshHostOwnerCheck(async (environment, target) => {
+    const mod = await import('./editor-ssh-host-ipc')
+    return mod.checkDefaultRegisteredEditorSshHostForOwner(environment, target)
+  })
+  if (typeof ipcMain?.handle !== 'function') {
+    return
+  }
+  const registerChannel = (
+    channel: string,
+    handler: (
+      _event: Electron.IpcMainInvokeEvent,
+      args?: unknown
+    ) => ReturnType<Awaited<ReturnType<typeof loadService>>['list']>
+  ): void => {
+    if (typeof ipcMain.removeHandler === 'function') {
+      ipcMain.removeHandler(channel)
+    }
+    ipcMain.handle(channel, handler)
+  }
+  registerChannel(FORK_EDITOR_SSH_HOST_LIST_CHANNEL, async () => (await loadService()).list())
+  registerChannel(FORK_EDITOR_SSH_HOST_SET_CHANNEL, async (_event, args) =>
+    (await loadService()).set(args)
+  )
+  registerChannel(FORK_EDITOR_SSH_HOST_CLEAR_CHANNEL, async (_event, args) =>
+    (await loadService()).clear(args)
+  )
 }

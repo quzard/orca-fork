@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import { markdownParserAliases } from './config/build-plugins/markdown-parser-exports'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'

@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import React, { useCallback, useMemo, useState } from 'react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { DeleteWorktreeError } from './DeleteWorktreeError'

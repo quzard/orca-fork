@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import WebSocket from 'ws'
 import { abortSignalReason, throwIfSignalAborted } from '../../concurrency/abort-signal-reason'
 import type { PairedRuntimeConnection } from '../pairing/paired-runtime-connection'

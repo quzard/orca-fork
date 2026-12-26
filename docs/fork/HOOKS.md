@@ -73,7 +73,7 @@ Registries refuse built-in ids, so a registration cannot replace Project, Status
 - `startup-ui-hydration.ts`: the error fallback uses the registered default `groupBy`.
 - `updater-handler-context.ts`: three optional fork callbacks wired from `createUpdaterHandlerContext`.
 - `build-mac-local.mjs`: runs `fork/scripts/upstream-aligned-version.mjs --check` before invoking `electron-builder` (upstream #74837 now forwards extra CLI arguments after `--mac` natively).
-- `config/max-lines-baseline.txt`: the fork block at the end, after `# fork: hook lines in upstream files at the cap`, lists the upstream files whose first line is the `max-lines` disable.
+- `config/max-lines-baseline.txt`: currently matches upstream (0 active `# fork:` entries after upstream raised the `max-lines` cap to 500); if a future hook pushes an upstream file past 500 lines, add the `# fork:` block at the end.
 - `runtime-server-row-menu.tsx`: optional `editorSshHostMenuItem` prop rendered under the SSH route item (inert when omitted).
 - `plugin-protocol.ts`, `child-runtime/plugin-host-runtime.ts`, `orca-host.d.ts` (rendered by `plugin-host-typings.ts`): an optional `reason` on plugin errors, passed through to the worker.
 - Types and generated output: `sidebarGroupId` on `Worktree`, `WorktreeMeta`, `FolderWorkspace` and `FolderWorkspaceUpdates`; `directoryLabel` on `WorktreeRow`, `WorktreeCard` and its model; `worktreePath` on `ProjectGroupImportProjectResult`; `sidebarGroupId` on `WorktreeCreationRequest`; `code` on the `updateWorktreeMeta` failure; `'ego-lite'` in `BrowserSessionProfileSource`; the fork RPC names in `rpc-params-catalog.generated.ts`; the version in `package.json`.

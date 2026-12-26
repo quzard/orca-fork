@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import { takeRegisteredSidebarRowPlan } from '../fork-hooks/sidebar-group-mode'
 import { groupedBy } from '../collections/grouped-by'
 import type { FolderWorkspace } from '../folder-workspaces/folder-workspace-types'

@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { appStoreActions } from '@/store/actions'
 import { useShallow } from '@/store/shallow'

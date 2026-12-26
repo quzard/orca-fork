@@ -210,7 +210,7 @@ REASONS = {
     'src/main/runtime/rpc/methods/bots/roster/agent-choices.ts': 'F057：proposedName 预检的 accountReady 经 resolveBotOfferAccountReady 解析；未登记时与上游一致，登记后仅在 OS 托管认证门禁阻断时为 false',
     'src/shared/remote-runtime/remote-runtime-connect-bound.ts': 'F058：可选 endpoint 参数展开 remoteRuntimeProxyConnectOptions(endpoint)，未登记返回空对象',
     'src/shared/remote-runtime/requests/remote-runtime-request-websocket.ts': 'F058：把 connection.endpoint 传给 remoteRuntimeConnectOptions',
-    'src/shared/remote-runtime/requests/remote-runtime-request-own-socket.ts': 'F058：把 connection.endpoint 传给 remoteRuntimeConnectOptions；首行加 max-lines 豁免',
+    'src/shared/remote-runtime/requests/remote-runtime-request-own-socket.ts': 'F058：把 connection.endpoint 传给 remoteRuntimeConnectOptions',
     'src/shared/remote-runtime/requests/remote-runtime-subscription-dial.ts': 'F058：把 connection.endpoint 传给 remoteRuntimeConnectOptions',
     'src/shared/remote-runtime/relay/client/node/node-relay-client-platform.ts': 'F058：把 url 传给 remoteRuntimeConnectOptions',
     'src/main/ipc/settings/settings-update-side-effects.ts': 'F058：代理设置变更后一行 notifyRemoteRuntimeProxySettingsChanged(before, result)',
@@ -440,6 +440,10 @@ HISTORY = {
     'src/main/runtime/workspaces/metadata/managed-worktree-metadata-updates.ts': (
         'revert-to-upstream',
         'SB 上游将 RequestedWorktreeMetadata 抽至 requested-worktree-metadata.ts，clearFields 类型随迁过去',
+    ),
+    'config/max-lines-baseline.txt': (
+        'revert-to-upstream',
+        'INFRA 上游将 max-lines 上限提升至 500 行，15 个 fork 豁免均已移除，文件恢复与上游一致',
     ),
 }
 

@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import {
   admitClosingStructuredAgentSession,
   type StructuredAgentSessionCloseWork,

@@ -79,9 +79,12 @@ function registerForkElectronModules(): void {
 function registerLazyForkEditorSshHost(): void {
   let servicePromise: Promise<ReturnType<typeof createDefaultEditorSshHostService>> | null = null
   const loadService = () =>
-    (servicePromise ??= import('./editor-ssh-host-ipc').then((mod) =>
-      mod.createDefaultEditorSshHostService()
-    ))
+    (servicePromise ??= import('./editor-ssh-host-ipc')
+      .then((mod) => mod.createDefaultEditorSshHostService())
+      .catch((error) => {
+        servicePromise = null
+        throw error
+      }))
   registerEditorSshHostOwnerCheck(async (environment, target) => {
     const mod = await import('./editor-ssh-host-ipc')
     return mod.checkDefaultRegisteredEditorSshHostForOwner(environment, target)

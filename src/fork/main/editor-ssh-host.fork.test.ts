@@ -419,25 +419,24 @@ describe('F059 isEditorSshHostForOwner & shell:openInExternalEditor', () => {
 
     type IpcHandler = (...args: unknown[]) => Promise<unknown>
     const handlers = new Map<string, IpcHandler>()
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub provides only store methods used by registerShellHandlers.
-    const store = {
-      getSettings: () => ({
-        openInApplications: [
-          { id: 'vscode', label: 'VS Code', command: '/usr/local/bin/code' },
-          { id: 'cursor', label: 'Cursor', command: '/usr/local/bin/cursor' },
-          { id: 'zed', label: 'Zed', command: '/usr/local/bin/zed' }
-        ]
-      }),
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub provides only ShellCorePort methods used by registerShellHandlers.
+    const core = {
+      getOpenInApplications: () => [
+        { id: 'vscode', label: 'VS Code', command: '/usr/local/bin/code' },
+        { id: 'cursor', label: 'Cursor', command: '/usr/local/bin/cursor' },
+        { id: 'zed', label: 'Zed', command: '/usr/local/bin/zed' }
+      ],
+      permitNetworkPaths: async (paths: readonly string[]) => paths.map(() => true),
       getSshTarget: (id: string) =>
         id === boundTarget.id ? boundTarget : id === spoofedTarget.id ? spoofedTarget : undefined,
-      getRepos: () => []
+      approveUncHost: () => true
     } as unknown as Parameters<typeof registerShellHandlers>[0]
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: registrar stub captures handle registrations.
     const registrar = {
       handle: (channel: string, handler: IpcHandler) => handlers.set(channel, handler)
     } as unknown as Parameters<typeof registerShellHandlers>[2]
 
-    registerShellHandlers(store, async () => [makePairedEnv({ id: 'env-paired' })], registrar)
+    registerShellHandlers(core, async () => [makePairedEnv({ id: 'env-paired' })], registrar)
     const openInExternalEditor = handlers.get('shell:openInExternalEditor')!
 
     // VS Code

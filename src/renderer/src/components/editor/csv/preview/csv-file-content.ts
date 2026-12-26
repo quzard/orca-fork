@@ -1,5 +1,5 @@
 import type { RuntimeFileReadArgs } from '@/runtime/files/runtime-file-client-types'
-import { readRuntimeFileContent } from '@/runtime/files/reads/runtime-file-read-client'
+import { readEditorRuntimeFileContent } from '@/runtime/files/reads/runtime-file-read-client'
 import {
   statRuntimeReadTarget,
   type RuntimeFileSnapshot
@@ -7,7 +7,7 @@ import {
 import type { FileContent } from '../../loading/editor-panel-content-types'
 import { readHostCsv } from '../../../../../../shared/fork-hooks/host-file-ranges'
 
-import { CSV_PAGED_PREVIEW_BYTES } from '../csv-file-limits'
+import { CSV_PAGED_PREVIEW_BYTES } from '@/lib/editor/csv/csv-file-limits'
 
 export type CsvFilePreview = { readArgs: RuntimeFileReadArgs; snapshot: RuntimeFileSnapshot }
 
@@ -49,7 +49,7 @@ export async function readEditorCsvFileContent(
   args: RuntimeFileReadArgs,
   allowPagedPreview = true
 ): Promise<FileContent> {
-  const hostCsv = readHostCsv(args, allowPagedPreview, () => readRuntimeFileContent(args))
+  const hostCsv = readHostCsv(args, allowPagedPreview, () => readEditorRuntimeFileContent(args))
   if (hostCsv) {
     return hostCsv
   }
@@ -60,5 +60,5 @@ export async function readEditorCsvFileContent(
       return { content: '', isBinary: false, csvPreview: { readArgs: args, snapshot } }
     }
   }
-  return readRuntimeFileContent(args)
+  return readEditorRuntimeFileContent(args)
 }

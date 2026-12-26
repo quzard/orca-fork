@@ -19,6 +19,7 @@
     "../src/shared/fork-hooks/node/**"
   ],
   "compilerOptions": {
+    "noImplicitAny": true,
     "composite": true,
     "jsx": "react-jsx",
     "paths": {

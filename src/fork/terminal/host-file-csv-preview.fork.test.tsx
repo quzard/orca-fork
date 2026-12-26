@@ -3,7 +3,7 @@
 // older host reads whole as before.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { readEditorCsvFileContent } from '@/components/editor/csv/preview/csv-file-content'
-import { CSV_PAGED_PREVIEW_BYTES } from '@/components/editor/csv/csv-file-limits'
+import { CSV_PAGED_PREVIEW_BYTES } from '@/lib/editor/csv/csv-file-limits'
 import {
   readRuntimeFileRange,
   statRuntimeReadTarget

@@ -5,14 +5,15 @@ import { describe, expect, it } from 'vitest'
 // 这些地方会拼出上游发布地址或上游站点地址。每一处都必须在 fork 构建里被 isForkBuild() 挡住。
 // 上游新加了一处时这个测试会失败：先加门，再把文件加进清单。
 const GATED_SOURCES = [
+  'src/main/bun-runtime/bun-aot-rollout-policy-live-update.ts',
+  'src/main/bun-runtime/bun-aot-runtime-download.ts',
+  'src/main/bun-runtime/bun-aot-staged-rollout.ts',
+  'src/main/bun-runtime/daemon-jit-download.ts',
+  'src/main/bun-runtime/release-file-store.ts',
   'src/main/orcad/updates/orcad-release-age-policy.ts',
   'src/main/orcad/updates/orcad-release-source.ts',
   'src/main/remote-policies/release-asset-policy-live-update.ts',
   'src/main/runtime/agent-state-rules/agent-state-rules-live-update.ts',
-  'src/main/runtime/bun-aot-rollout-policy-live-update.ts',
-  'src/main/runtime/bun-aot-runtime-download.ts',
-  'src/main/runtime/bun-aot-staged-rollout.ts',
-  'src/main/runtime/daemon-jit-download.ts',
   'src/main/updater/lifecycle/updater-setup.ts',
   'src/main/updater/nudges/nudge-campaign.ts',
   'src/main/updater/releases/updater-changelog.ts',

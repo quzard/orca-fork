@@ -66,6 +66,7 @@ export const HOST_FILE_METHODS = [
     name: HOST_DOC_PREVIEW_READ_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: HostDocPreviewRead,
     handler: async ({ worktree, ...target }, { runtime, clientKind, requestId }) => {
       await requireLocalHost(runtime, worktree)
@@ -87,6 +88,7 @@ export const HOST_FILE_METHODS = [
     name: HOST_DOC_PREVIEW_READ_CHUNK_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: HostDocPreviewRead.extend(ChunkRange),
     handler: async ({ worktree, offset, length, ...target }, { runtime }) => {
       await requireLocalHost(runtime, worktree)
@@ -97,6 +99,7 @@ export const HOST_FILE_METHODS = [
     name: HOST_FILE_STAT_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: HostFilePath,
     handler: async (params, { runtime }) => {
       await requireLocalHost(runtime, params.worktree)
@@ -116,6 +119,7 @@ export const HOST_FILE_METHODS = [
     name: HOST_FILE_READ_CHUNK_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: HostFilePath.extend(ChunkRange),
     handler: async (params, { runtime }) => {
       await requireLocalHost(runtime, params.worktree)

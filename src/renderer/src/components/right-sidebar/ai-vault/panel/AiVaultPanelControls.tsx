@@ -44,7 +44,7 @@ import {
   forkOtherVaultHostsMenu,
   forkVaultGroupHeaders
 } from '../../../../../../fork/ai-vault/panel-controls'
-import type { AiVaultSessionLimit } from '../session-list/ai-vault-session-limit'
+import type { AiVaultSessionLimit } from '@/lib/agent-session/history/ai-vault-session-limit'
 
 const VAULT_HEADER_CONTROL_CLASS = 'size-6 shrink-0'
 

@@ -2,7 +2,6 @@
 # This is a RATCHET: the list may only SHRINK. Do NOT add entries to get CI green —
 # split the oversized file instead.
 # Regenerate/prune: pnpm check:max-lines-ratchet --prune   (removes stale entries only)
-inline src/main/ipc/worktrees/worktree-remote.ts
 inline src/renderer/src/components/terminal-pane/pty-transport/remote-runtime/remote-runtime-pty-transport.ts
 # fork: hook lines in upstream files at the cap
 inline src/renderer/src/components/sidebar/workspace-actions/deletion/DeleteWorktreeDialog.tsx
@@ -12,7 +11,6 @@ inline src/shared/plugins/workers/plugin-host-api.ts
 inline src/main/computer/macos-permissions/macos-computer-use-permissions.ts
 inline src/main/runtime/workspaces/metadata/runtime-managed-worktree-metadata.ts
 inline src/main/updater/updater-events.ts
-inline src/main/updater/lifecycle/updater-setup.ts
 inline src/shared/remote-runtime/requests/remote-runtime-request-own-socket.ts
 inline src/renderer/src/components/sidebar/worktree-list/listing/use-main-list-model.ts
 inline src/main/persistence/restoring-sessions/folder-workspace-operations.ts

@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { installFakeAppEnvironment } from '../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import { BOTS_CREATE_RUNTIME_CAPABILITY } from '../../shared/bot-runtime-capabilities'
-import { makeTestBot } from '../../shared/bots/bot.test-fixture'
+import { makeTestBot } from '../../shared/bots/core/bot.test-fixture'
 import { BotCreateOfferSchema, proposalCreateParams } from '../../shared/bots/create/bot-proposal'
 import { registerBotOfferAccountReady } from '../../shared/fork-hooks/bot-offer-account-ready'
 import { ORCA_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
@@ -20,7 +20,7 @@ import { resolveEnvironmentFromStore } from '../../shared/remote-runtime/host-st
 import { PAIRING_OFFER_VERSION } from '../../shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { pairedRuntimeConnectionIdentity } from '../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { BotRemoteOfferReservation } from '../../shared/rpc-contract/bot-remote-offer-params'
-import { BotController } from '../../main/bots/bot-controller'
+import { BotController } from '../../main/bots/core/bot-controller'
 import { deleteAutomationsOfBot } from '../../main/bots/automations/bot-automations-removal'
 import { type botHomeFolder, localBotHomeFilesystem } from '../../main/bots/workspaces/bot-home'
 import { runtimeEnvironmentRevisionFailure } from '../../main/ipc/runtime-environments/requests/runtime-environment-revision-guard'
@@ -53,9 +53,9 @@ import {
 import { defineMethod } from '../../main/runtime/rpc/core'
 import type { RpcDispatchStreamingOptions } from '../../main/runtime/rpc/dispatch/dispatcher-stream-options'
 import { RpcDispatcher } from '../../main/runtime/rpc/dispatcher'
-import { BOT_AGENT_CHOICES_METHOD } from '../../main/runtime/rpc/methods/bots-agent-choices'
-import { BOT_CREATE_OFFER_METHOD } from '../../main/runtime/rpc/methods/bots-create-offer'
-import { BOT_REMOTE_OFFER_METHODS } from '../../main/runtime/rpc/methods/bots-remote-offers'
+import { BOT_AGENT_CHOICES_METHOD } from '../../main/runtime/rpc/methods/bots/roster/agent-choices'
+import { BOT_CREATE_OFFER_METHOD } from '../../main/runtime/rpc/methods/bots/requests/create-offer'
+import { BOT_REMOTE_OFFER_METHODS } from '../../main/runtime/rpc/methods/bots/requests/remote-offers'
 import { installForkOrcadHost } from './register-main'
 
 const { appendAgentStart, sendToChat, admitted } = vi.hoisted(() => ({
@@ -214,6 +214,7 @@ function createHost(
         name: 'bots.agentChoices',
         permission: 'workspace',
         share: 'not-shared',
+        callers: BOT_AGENT_CHOICES_METHOD.callers,
         params: BOT_AGENT_CHOICES_METHOD.params,
         handler: ({ proposedName }) =>
           proposedName === undefined
@@ -231,6 +232,7 @@ function createHost(
         name: 'status.get',
         permission: 'workspace',
         share: 'not-shared',
+        callers: { phone: 'execution-host', teammate: 'refused' },
         params: null,
         handler: () => ({
           capabilities: [BOTS_CREATE_RUNTIME_CAPABILITY],

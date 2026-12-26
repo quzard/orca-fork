@@ -72,15 +72,24 @@ beforeEach(() => {
 })
 
 async function execHandler(
-  method: string,
+  method: keyof typeof FORK_PLUGIN_HOST_HANDLERS | string,
   params: unknown,
   services: PluginHostServices
 ): Promise<unknown> {
-  const prepared = FORK_PLUGIN_HOST_HANDLERS[method]?.prepare(params)
+  const handlers: Record<
+    string,
+    (typeof FORK_PLUGIN_HOST_HANDLERS)[keyof typeof FORK_PLUGIN_HOST_HANDLERS]
+  > = FORK_PLUGIN_HOST_HANDLERS
+  const prepared = handlers[method]?.prepare(params)
   if (!prepared?.ok) {
     throw new Error(prepared && !prepared.ok ? prepared.issue : 'missing handler')
   }
-  const executed = await prepared.execute({ pluginId: 'pub.plug', services, scope })
+  const executed = await prepared.execute({
+    pluginId: 'pub.plug',
+    surface: 'worker',
+    services,
+    scope
+  })
   return executed?.value
 }
 

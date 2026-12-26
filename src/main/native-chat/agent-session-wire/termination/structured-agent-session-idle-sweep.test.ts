@@ -18,7 +18,7 @@ function createIdleSweepHarness(
     childWorkOpen?: boolean
     deliveryActive?: boolean
     awaitsSchedule?: boolean
-    confirmIdle?: () => Promise<AgentSessionIdleConfirmation> | undefined
+    confirmIdle?: () => Promise<AgentSessionIdleConfirmation>
     isCliBinaryOutdated?: () => Promise<boolean> | boolean
   } = {}
 ) {

@@ -1,7 +1,7 @@
 import React from 'react'
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
-import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { ConfirmationDialogContext } from '@/lib/confirmation/confirmation-dialog-context'
 import type { Repo } from '../../shared/repository/repo-types'
 import type { Worktree } from '../../shared/worktree/types'
 

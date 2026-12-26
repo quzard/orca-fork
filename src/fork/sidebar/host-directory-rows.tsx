@@ -170,5 +170,10 @@ export function buildHostDirectoryRowPlan(input: SidebarPlanArgs): SidebarRowPla
     }
     return getWorktreeExecutionHostId(row, repoOf(row), defaultHostId)
   }
-  return { occurrencePlan: { ...occurrencePlan, hostIdOf }, render, getProjectGroupHostIds }
+  return {
+    occurrencePlan: { ...occurrencePlan, hostIdOf },
+    render,
+    getProjectGroupHostIds,
+    getProjectIconRepo: () => undefined
+  }
 }

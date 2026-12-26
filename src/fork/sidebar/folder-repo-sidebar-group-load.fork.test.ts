@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { listFolderWorkspaces } from '../../main/ipc/worktrees/listing/folder-workspace-catalog'
-import { getFolderWorkspaceRootId } from '../../main/ipc/worktrees/folder-workspace-model'
+import { getFolderWorkspaceRootId } from '../../main/workspaces/catalog/folder-workspace-model'
 import { hostWorktreeTargetForRepo } from '../../main/persistence/host-qualified-worktree-meta'
 import {
   closeTestStores,

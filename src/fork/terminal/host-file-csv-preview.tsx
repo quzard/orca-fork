@@ -4,7 +4,7 @@
 // through a grant (renewed for a restored tab). .tsx because it imports renderer aliases.
 import { decodeBase64Bytes } from '@/lib/base64-bytes'
 import { isHostFileOutsideWorkspaces } from '@/runtime/files/grants/runtime-terminal-artifact-read'
-import { CSV_PAGED_PREVIEW_BYTES } from '@/components/editor/csv/csv-file-limits'
+import { CSV_PAGED_PREVIEW_BYTES } from '@/lib/editor/csv/csv-file-limits'
 import {
   registerHostFileRanges,
   type HostCsvPreview,

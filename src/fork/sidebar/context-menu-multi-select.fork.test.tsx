@@ -12,9 +12,9 @@ import { TooltipProvider } from '../../renderer/src/components/ui/tooltip'
 import WorktreeContextMenu from '../../renderer/src/components/sidebar/workspace-actions/context-menu/WorktreeContextMenu'
 import { registerSidebarContextMenu } from '../../shared/fork-hooks/sidebar-chrome'
 import { registerWorktreeMenuGroups } from '../../shared/fork-hooks/worktree-menu-groups'
-import { ConfirmationDialogContext } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { ConfirmationDialogContext } from '@/lib/confirmation/confirmation-dialog-context'
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
 const state = {
   updateWorktreeMeta: vi.fn(),

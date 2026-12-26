@@ -1,4 +1,3 @@
-/* oxlint-disable max-lines -- fork: hook call only */
 import React from 'react'
 import { renderWorktreeDirectoryPrefix } from '../../../../../../shared/fork-hooks/sidebar-chrome'
 import { renderRegisteredCardTitleTrailing } from '../../../../../../shared/fork-hooks/sidebar-card-identity'
@@ -366,7 +365,11 @@ export const CARD_IDENTITY_PARTS = {
     <WorktreeCardNotificationsMutedBadge worktreeId={card.worktree.id} />
   )),
   WslBridgeOffline: part([], (_props, _children, card) => (
-    <WorktreeCardWslBridgeOfflineBadge repo={card.repo} path={card.worktree.path} />
+    <WorktreeCardWslBridgeOfflineBadge
+      repo={card.repo}
+      worktree={card.worktree}
+      markInHeader={card.offlineMarkInHeader === true}
+    />
   )),
   DeleteQuickAction: part([], (_props, _children, card) => (
     <WorktreeCardDeleteQuickAction

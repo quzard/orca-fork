@@ -66,6 +66,7 @@ export function SectionHeaderActions({
       {row.repo && hasProjectHeaderChrome(ctx.groupBy) ? (
         <RepoHeaderRepoButtons
           repo={row.repo}
+          iconRepo={row.iconRepo}
           hostRepos={row.hostRepos}
           label={label}
           pinHost={isSingleHostProjectHeader(row)}

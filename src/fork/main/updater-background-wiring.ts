@@ -28,7 +28,7 @@ export function bindForkBackgroundUpdates(ctx: UpdaterHandlerContext): ForkUpdat
     schedule: ctx.scheduleAutomaticUpdateCheck,
     record: ctx.recordCompletedUpdateCheck,
     finish: () => ctx.finishActiveUpdateCheckAttempt?.(),
-    setVersion: ctx.setAvailableVersion,
+    setVersion: ctx.offerAvailableVersion,
     sendStatus: ctx.sendStatus,
     sendDownloaded: (version) => {
       ctx.sendStatus({ state: 'downloaded', version, releaseUrl: ctx.getKnownReleaseUrl() })
@@ -43,7 +43,7 @@ export function bindForkBackgroundUpdates(ctx: UpdaterHandlerContext): ForkUpdat
       resetMacInstallState()
       ctx.clearAvailableUpdateContext()
     },
-    setUserInitiated: ctx.setUserInitiatedCheck,
+    setUserInitiated: () => ctx.clearUserInitiatedCheck(),
     restore: ctx.restoreReleaseUpdateSource,
     recover: (userInitiated) => ctx.recoverForkStagedCheckFailure?.(userInitiated) ?? false
   })

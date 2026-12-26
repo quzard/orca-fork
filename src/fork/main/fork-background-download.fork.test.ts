@@ -409,9 +409,8 @@ describe('fork updater handler wiring', () => {
       scheduleAutomaticUpdateCheck: vi.fn(),
       shouldSuppressMissingManifestPrereleaseFallbackEvent: vi.fn(() => false),
       suppressMissingManifestPrereleaseFallbackPromiseFailure: vi.fn(),
-      setAvailableReleaseUrl: vi.fn(),
-      setAvailableVersion: vi.fn(),
-      setUserInitiatedCheck: vi.fn(),
+      offerAvailableVersion: vi.fn(),
+      clearUserInitiatedCheck: vi.fn(),
       beginForkBackgroundDownload,
       finishActiveUpdateCheckAttempt
     }
@@ -680,9 +679,8 @@ describe('fork updater handler wiring', () => {
       scheduleAutomaticUpdateCheck: vi.fn(),
       shouldSuppressMissingManifestPrereleaseFallbackEvent: vi.fn(() => false),
       suppressMissingManifestPrereleaseFallbackPromiseFailure: vi.fn(),
-      setAvailableReleaseUrl: vi.fn(),
-      setAvailableVersion: vi.fn(),
-      setUserInitiatedCheck: vi.fn()
+      offerAvailableVersion: vi.fn(),
+      clearUserInitiatedCheck: vi.fn()
     })
     emit('update-available', { version: '2.0.0' })
     await new Promise((resolve) => setTimeout(resolve, 0))

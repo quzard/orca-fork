@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   BunAotRuntimeManager,
   bunAotRuntimeInstallPath
-} from '../main/runtime/bun-aot-runtime-manager'
+} from '../main/bun-runtime/bun-aot-runtime-manager'
 import type { BunAotRuntimeStatus } from '../shared/runtime/bun-aot-runtime-contract'
 import { bunAotSqliteLibraryPath } from '../shared/runtime/bun-aot-sqlite-library'
 import { FORK_UPSTREAM_RELEASE_BLOCKED, registerForkBuild } from '../shared/fork-hooks/update-feed'

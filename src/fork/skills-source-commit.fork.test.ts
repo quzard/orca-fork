@@ -111,10 +111,13 @@ describe('fork skill source commit', () => {
       `https://github.com/stablyai/orca/tree/${FORK_SKILLS_SOURCE_COMMIT}`
     )
     // A new upstream renderer use of the define would silently read the upstream base: decide first.
-    const readers = rendererSources('src/renderer/src').filter((path) =>
-      /\bORCA_BUILD_COMMIT\b/.test(readFileSync(path, 'utf8'))
-    )
+    // lazy-chunk-recovery-guards.ts only namespaces a sessionStorage reload key per build; pinning to
+    // the upstream base advances on every sync and avoids touching agent-feature-install-commands.ts.
+    const readers = rendererSources('src/renderer/src')
+      .filter((path) => /\bORCA_BUILD_COMMIT\b/.test(readFileSync(path, 'utf8')))
+      .sort()
     expect(readers).toEqual([
+      'src/renderer/src/app-shell/startup/lazy-chunk-recovery-guards.ts',
       'src/renderer/src/env.d.ts',
       'src/renderer/src/lib/skills/installation/agent-feature-install-commands.ts'
     ])

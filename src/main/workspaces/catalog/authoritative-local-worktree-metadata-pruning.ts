@@ -110,6 +110,7 @@ export async function pruneMetadataMissingFromAuthoritativeLocalScan({
     !generationCurrent() ||
     !isCallerCurrent() ||
     (!allowRegisteredEmptyScanMetadataPrune() && gitWorktrees.length === 0) ||
+    gitWorktrees.some((worktree) => worktree.uncheckedInWslDistro) ||
     repoOwners.length !== 1 ||
     repo.id !== scan.repo.id ||
     repo.path !== scan.repo.path ||
@@ -230,7 +231,10 @@ export async function pruneMetadataMissingFromAuthoritativeLocalScan({
       )
     ]
   }
-  prepareRegisteredMissingLocalWorktreeMetadataPrune(store, missingMetadata)
+  const forkPrunePrep = prepareRegisteredMissingLocalWorktreeMetadataPrune(store, missingMetadata)
+  if (forkPrunePrep) {
+    await forkPrunePrep
+  }
   const removedIds =
     missingMetadata.length > 0
       ? store.pruneSessionlessMissingLocalWorktreeMetadataForRepo(scan, missingMetadata)

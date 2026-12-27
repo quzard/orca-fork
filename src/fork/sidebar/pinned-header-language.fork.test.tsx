@@ -97,7 +97,8 @@ describe('pinned header label on a language switch', () => {
         newExternalWorktreesInboxByRepo: empty,
         filterRepoIds: [],
         visibleWorkspaceHostIds: null,
-        workspaceHostScope: 'all'
+        workspaceHostScope: 'all',
+        sweepsSleepingMainWorktrees: false
       })
     )
     const first = result.current.sectionRows

@@ -25,7 +25,7 @@ import {
   openWslOfflineWorkspaceForget,
   wslOfflineWorkspaceDistro
 } from './wsl-offline-workspace-forget'
-import { collectRemovalUnsavedFiles } from '@/components/editor/save/flush/removal-unsaved-editor-files'
+import { collectRemovalUnsavedFiles } from '@/lib/editor/unsaved-files/removal-unsaved-editor-files'
 import { runUnlessUnsavedInOtherWindow } from './other-window-unsaved-files'
 import { skipConfirmHardDeletes } from '../../../../../../shared/fork-hooks/workspace-folder-delete'
 

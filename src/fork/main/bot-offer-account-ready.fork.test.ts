@@ -23,7 +23,7 @@ import { BotRemoteOfferReservation } from '../../shared/rpc-contract/bot-remote-
 import { BotController } from '../../main/bots/core/bot-controller'
 import { deleteAutomationsOfBot } from '../../main/bots/automations/bot-automations-removal'
 import { type botHomeFolder, localBotHomeFilesystem } from '../../main/bots/workspaces/bot-home'
-import { runtimeEnvironmentRevisionFailure } from '../../main/ipc/runtime-environments/requests/runtime-environment-revision-guard'
+import { runtimeEnvironmentRevisionFailure } from '../../main/runtime/environments/requests/runtime-environment-revision-guard'
 import { storedItemBody } from '../../main/native-chat/agent-session-journal/durable-rows/journal-storage-schema'
 import type { StructuredAgentSessionHost } from '../../main/native-chat/agent-session-wire/host/structured-agent-session-host'
 import {

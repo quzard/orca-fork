@@ -33,9 +33,6 @@ function captureLocalMetadataPruneExpectation(
   store: RuntimeStore,
   repo: Repo
 ): NativeLocalWorktreeMetadataScanExpectation | undefined {
-  if (typeof store.captureNativeLocalWorktreeMetadataScanExpectation !== 'function') {
-    return undefined
-  }
   try {
     if (getLocalProjectWorktreeGitOptions(store as unknown as Store, repo).wslDistro) {
       return undefined

@@ -54,10 +54,14 @@ export type HostDocPreviewReadParams = z.input<typeof HostDocPreviewRead>
 
 /** A workspace this host reaches over SSH names another machine's paths. */
 async function requireLocalHost(
-  runtime: Pick<OrcaRuntimeService, 'resolveRuntimeFileTarget'>,
+  runtime: {
+    parts: { commands: Pick<OrcaRuntimeService['parts']['commands'], 'resolveRuntimeFileTarget'> }
+  },
   worktreeSelector: string
 ): Promise<void> {
-  requireLocalRuntimeFileRoute(await runtime.resolveRuntimeFileTarget(worktreeSelector))
+  requireLocalRuntimeFileRoute(
+    await runtime.parts.commands.resolveRuntimeFileTarget(worktreeSelector)
+  )
 }
 
 // Desktop, orcad and `orca serve` share this table (src/fork/main/rpc-methods.ts).

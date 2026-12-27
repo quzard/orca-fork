@@ -5,13 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ callRuntimeEnvironment: vi.fn() }))
 
-vi.mock(
-  '../../main/ipc/runtime-environments/requests/runtime-environment-transport-routing',
-  () => ({
-    callRuntimeEnvironment: mocks.callRuntimeEnvironment
-  })
-)
-vi.mock('../../main/ipc/runtime-environments/catalog/runtime-environment-registry-root', () => ({
+vi.mock('../../main/runtime/environments/requests/runtime-environment-transport-routing', () => ({
+  callRuntimeEnvironment: mocks.callRuntimeEnvironment
+}))
+vi.mock('../../main/runtime/environments/catalog/runtime-environment-registry-root', () => ({
   getRuntimeEnvironmentRegistryRoot: () => '/user-data'
 }))
 

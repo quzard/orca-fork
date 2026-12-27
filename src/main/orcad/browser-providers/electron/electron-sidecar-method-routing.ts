@@ -1,11 +1,11 @@
 import {
   BROWSER_MOUSE_CLICK_EXPECT_URL_CAPABILITY,
   requiredBrowserExpectUrlCapability
-} from '../../../../shared/browser/runtime/browser-runtime-capabilities'
+} from '#shared/browser/runtime/browser-runtime-capabilities'
 import {
   BROWSER_EXPECT_URL_UNSUPPORTED_CODE,
   BrowserExpectedUrlMismatch
-} from '../../../../shared/browser/client-hosting/browser-expected-url'
+} from '#shared/browser/client-hosting/browser-expected-url'
 import { BrowserError } from '../../../browser/browser-error'
 import { getActiveRpcCaller } from '../../../runtime/rpc/callers/active-call'
 import { isAgentRpcCaller } from '../../../runtime/rpc/callers/rpc-caller-identity'
@@ -23,12 +23,18 @@ import {
 import { publishSidecarSwitchedTab } from './electron-sidecar-session-tabs'
 
 export function buildSidecarRequestParams(
+  method: string,
   original: Record<string, unknown>
 ): Record<string, unknown> {
   const params: Record<string, unknown> = {
     ...original,
     worktree: undefined,
     clipboardViewerId: undefined
+  }
+  // The engine sees a local CLI request even for a viewer's scroll. Only agents need page reports.
+  if (method === 'browserMouseMove' || method === 'browserMouseWheel') {
+    const caller = getActiveRpcCaller()
+    params.skipPointerEffects = caller && !isAgentRpcCaller(caller) ? true : undefined
   }
   if (params.captureClipboard === true) {
     const caller = getActiveRpcCaller()

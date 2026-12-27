@@ -1,6 +1,6 @@
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { isForkBuild } from '../../../shared/fork-hooks/update-feed'
-import type { ChangelogData } from '../../../shared/updater/update-status-types'
+import type { ChangelogData } from '#shared/updater/update-status-types'
 import { compareVersions } from './updater-fallback'
 
 type ChangelogEntry = {

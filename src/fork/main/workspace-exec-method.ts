@@ -36,7 +36,7 @@ export const FORK_WORKSPACE_EXEC_METHODS = [
     callers: { phone: 'refused', teammate: 'refused' },
     params: ForkWorkspaceExecParams,
     handler: async (params, { runtime, signal }) => {
-      const target = await runtime.resolveRuntimeFileTarget(params.worktree)
+      const target = await runtime.parts.commands.resolveRuntimeFileTarget(params.worktree)
       try {
         requireLocalRuntimeFileRoute(target)
       } catch (error) {

@@ -29,17 +29,21 @@ function call(
   params: Record<string, unknown>,
   executionHostId = 'local'
 ): Promise<RpcResponse> {
-  const runtime: Pick<OrcaRuntimeService, 'getRuntimeId' | 'resolveRuntimeFileTarget'> = {
+  const runtime = {
     getRuntimeId: () => 'runtime-1',
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these methods read only the worktree id and path and the execution host.
-    resolveRuntimeFileTarget: vi.fn(async () => ({
-      worktree: { id: 'wt-1', path: join(root, 'app'), repoId: 'repo-1' },
-      executionHostId
-    })) as never
+    parts: {
+      commands: {
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these methods read only the worktree id and path and the execution host.
+        resolveRuntimeFileTarget: vi.fn(async () => ({
+          worktree: { id: 'wt-1', path: join(root, 'app'), repoId: 'repo-1' },
+          executionHostId
+        })) as never
+      }
+    }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the dispatcher reads getRuntimeId; these methods only resolveRuntimeFileTarget.
   const dispatcher = new RpcDispatcher({
-    runtime: runtime as OrcaRuntimeService,
+    runtime: runtime as unknown as OrcaRuntimeService,
     methods: HOST_FILE_METHODS
   })
   return dispatcher.dispatch({
@@ -162,7 +166,8 @@ describe('host file methods', () => {
       eof: true,
       size: Buffer.byteLength(BUNDLE),
       mtime: expect.any(Number),
-      ctime: expect.any(Number)
+      ctime: expect.any(Number),
+      fileIdentity: stat.fileId
     })
     expect(
       (await call('files.hostFile.readChunk', { path: file, offset: 0, length: 600 * 1024 })).ok

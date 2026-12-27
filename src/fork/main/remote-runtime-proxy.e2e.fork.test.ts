@@ -8,7 +8,7 @@ import { setDefaultProxySessionResolver } from '../../main/network/electron-defa
 import {
   verifyAndAddRuntimeEnvironmentFromPairingCode,
   verifyAndRepairRuntimeEnvironmentFromPairingCode
-} from '../../main/ipc/runtime-environments/pairing/runtime-environment-pairing-verification'
+} from '../../main/runtime/environments/pairing/runtime-environment-pairing-verification'
 import {
   closeAdmittedEnvironmentStore,
   environmentStoreRunsInline,

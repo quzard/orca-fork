@@ -12,14 +12,14 @@ import {
 import {
   requestConnections,
   sharedControlConnections
-} from '../../main/ipc/runtime-environments/connections/runtime-environment-connection-caches'
-import { clearRelayDialHolds } from '../../main/ipc/runtime-environments/connections/runtime-environment-relay-link'
+} from '../../main/runtime/environments/connections/runtime-environment-connection-caches'
+import { clearRelayDialHolds } from '../../main/runtime/environments/connections/runtime-environment-relay-link'
 import {
   getOwnedRuntimeEnvironmentStatusOwner,
   listRuntimeEnvironmentStatusOwnerIds
-} from '../../main/ipc/runtime-environments/connections/runtime-environment-request-connections'
-import { isRuntimeEnvironmentManuallyDisconnected } from '../../main/ipc/runtime-environments/connectivity/runtime-environment-manual-disconnect'
-import { invalidateRuntimeEnvironmentTransport } from '../../main/ipc/runtime-environments/runtime-environments'
+} from '../../main/runtime/environments/connections/runtime-environment-request-connections'
+import { isRuntimeEnvironmentManuallyDisconnected } from '../../main/runtime/environments/connectivity/runtime-environment-manual-disconnect'
+import { invalidateRuntimeEnvironmentTransport } from '../../main/runtime/environments/saved-runtime-environments'
 import { clearRemoteRuntimeProxyCache } from './remote-runtime-proxy'
 
 function endpointFromPairingKey(pairingKey: string): string {

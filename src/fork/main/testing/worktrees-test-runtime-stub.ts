@@ -36,6 +36,9 @@ export type WorktreeRuntimeStub = {
   resolveWorkspaceIdentity: ReturnType<typeof vi.fn>
   workspaceLifecycle: WorkspaceLifecycleQueue | null
   parts: {
+    events: {
+      notifyWorktreesChangedForRemoteClients: ReturnType<typeof vi.fn>
+    }
     workspaceCreation: {
       noteWorkspaceCreated: ReturnType<typeof vi.fn>
     }
@@ -51,6 +54,7 @@ export function createWorktreeRuntimeStub(mainWindow?: {
   const getOrStartRemoteTrackingBaseRefresh = vi.fn().mockResolvedValue({ ok: true })
   const getOrStartRemoteFetch = vi.fn().mockResolvedValue({ ok: true })
   const fetchRemoteWithCache = vi.fn().mockResolvedValue(undefined)
+  const notifyWorktreesChangedForRemoteClients = vi.fn()
   const runtimeStub: WorktreeRuntimeStub = {
     workspaceLifecycle: ORCA_SIDEBAR_INPUTS_IS_MAIN ? new WorkspaceLifecycleQueue() : null,
     resolveRemoteTrackingBase,
@@ -84,7 +88,7 @@ export function createWorktreeRuntimeStub(mainWindow?: {
       tabId: 'tab-startup',
       paneRuntimeId: -1
     }),
-    notifyWorktreesChangedForRemoteClients: vi.fn(),
+    notifyWorktreesChangedForRemoteClients,
     closeFileWatchersForRemoval: vi.fn().mockResolvedValue(undefined),
     acquireFileWatcherRemoval: vi.fn(),
     publishWorktreeRemovalChange: vi.fn((repoId: string) => {
@@ -99,6 +103,9 @@ export function createWorktreeRuntimeStub(mainWindow?: {
       workspaceKey
     })),
     parts: {
+      events: {
+        notifyWorktreesChangedForRemoteClients
+      },
       workspaceCreation: {
         noteWorkspaceCreated: vi.fn().mockResolvedValue(undefined)
       }

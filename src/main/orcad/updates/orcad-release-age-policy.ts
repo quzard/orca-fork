@@ -1,6 +1,6 @@
-import { isPerfPrereleaseAppVersion } from '../../../shared/app-lifecycle/identity/app-version'
+import { isPerfPrereleaseAppVersion } from '#shared/app-lifecycle/identity/app-version'
 import { isForkBuild } from '../../../shared/fork-hooks/update-feed'
-import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel'
+import { MAIN_RELEASE_REPO, normalizeTagToVersion } from '#shared/updater/release-channel'
 import {
   compareVersions,
   isPrereleaseVersion,

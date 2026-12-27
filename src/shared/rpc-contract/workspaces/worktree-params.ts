@@ -65,7 +65,7 @@ export const WorktreeSet = lazyZodSchema(() =>
     sparseDirectories: z.array(z.string()).optional(),
     sparseBaseRef: OptionalString,
     sparsePresetId: OptionalString,
-    baseRef: OptionalString,
+    baseRef: OptionalString.nullable().optional(),
     workspaceStatus: OptionalString,
     pushTarget: z
       .object({

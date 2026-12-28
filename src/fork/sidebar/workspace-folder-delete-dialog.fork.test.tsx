@@ -42,6 +42,7 @@ const mocks = vi.hoisted(() => {
     runtimeEnvironments: [] as { id: string; name: string }[],
     runtimeStatusByEnvironmentId: new Map(),
     gitStatusByWorktree: {} as Record<string, { path: string; status: 'modified' }[]>,
+    gitStatusHostByWorktree: {} as Record<string, string>,
     gitStatusReadErrorByWorktree: {} as Record<string, string>,
     setGitStatus: vi.fn(),
     deleteStateByWorktreeId: {} as Record<
@@ -66,6 +67,7 @@ const mocks = vi.hoisted(() => {
     editorBufferViews: {} as Record<string, string[]>,
     activeWorktreeId: null as string | null,
     worktreesByRepo: {} as Record<string, Worktree[]>,
+    detectedWorktreesByRepo: {} as Record<string, Worktree[]>,
     updateWorktreeMeta: vi.fn(async () => ({ ok: true })),
     shutdownWorktreeBrowsers: vi.fn(async () => undefined),
     shutdownWorktreeTerminals: vi.fn(async () => undefined),
@@ -212,9 +214,11 @@ function resetState(): void {
   mocks.state.modalData = {}
   mocks.state.allWorktrees.mockReturnValue([])
   mocks.state.worktreesByRepo = {}
+  mocks.state.detectedWorktreesByRepo = {}
   mocks.state.repos = [gitRepo()]
   mocks.state.worktreeLineageById = {}
   mocks.state.gitStatusByWorktree = {}
+  mocks.state.gitStatusHostByWorktree = {}
   mocks.state.deleteStateByWorktreeId = {}
   mocks.state.openFiles = []
   mocks.state.updateWorktreeMeta.mockClear().mockResolvedValue({ ok: true })
@@ -238,6 +242,9 @@ function showWorktrees(worktrees: Worktree[], modalData: Record<string, unknown>
   }
   mocks.state.gitStatusByWorktree = Object.fromEntries(
     worktrees.map((worktree) => [worktree.id, []])
+  )
+  mocks.state.gitStatusHostByWorktree = Object.fromEntries(
+    worktrees.map((worktree) => [worktree.id, 'local'])
   )
   const identities = worktrees.map(identityOf)
   mocks.state.modalData = {

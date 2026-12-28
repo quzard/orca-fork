@@ -10,10 +10,8 @@ import { useAppStore } from '../../renderer/src/store'
 import { findRepoForHost } from '../../renderer/src/store/repos/repo-host-identity'
 import { isFolderRepo } from '../../shared/repository/repo-kind'
 import type { Worktree } from '../../shared/worktree/types'
-import {
-  toWorktreeRemovalTarget,
-  type WorktreeRemovalTarget
-} from '../../shared/worktree/removal/removal'
+import type { WorktreeRemovalTarget } from '../../shared/worktree/removal/removal'
+import { toWorktreeRemovalTarget } from '../../renderer/src/lib/workspace/ownership/worktree-operation-route'
 import {
   registerWorkspaceFolderDelete,
   workspaceFolderDeleteRegistered
@@ -90,7 +88,10 @@ async function removeKeepingFolders(
   const folders = targets.filter(isFolderWorkspace)
   const archived = await archiveFromOrca(targets.filter((target) => !folders.includes(target)))
   const deleted = folders.length > 0 ? await runWorktreeDeletesInParallel(folders) : []
-  const removed = [...archived.map((target) => toWorktreeRemovalTarget(target)), ...deleted]
+  const removed = [
+    ...archived.map((target) => toWorktreeRemovalTarget(useAppStore.getState(), target)),
+    ...deleted
+  ]
   if (removed.length > 0) {
     onDeleted?.(removed)
   }
@@ -107,7 +108,9 @@ function skipConfirmKeepingFolders<T extends Worktree>(
     void archiveFromOrca(git)
       .then((archived) => {
         if (archived.length > 0) {
-          onDeleted?.(archived.map((target) => toWorktreeRemovalTarget(target)))
+          onDeleted?.(
+            archived.map((target) => toWorktreeRemovalTarget(useAppStore.getState(), target))
+          )
         }
       })
       .catch((error: unknown) => console.error('Failed to remove workspace from Orca:', error))

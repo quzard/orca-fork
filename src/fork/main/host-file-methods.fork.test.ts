@@ -15,6 +15,7 @@ vi.mock('electron', () => ({
 import { RpcDispatcher } from '../../main/runtime/rpc/dispatcher'
 import type { RpcResponse } from '../../main/runtime/rpc/core'
 import { loadAllRpcMethods } from '../../main/runtime/rpc/methods/rpc-method-registry'
+import { noClientBrowserPages } from '../../main/runtime/rpc/testing/no-client-browser-pages.test-fixtures'
 import type { OrcaRuntimeService } from '../../main/runtime/orca-runtime'
 import { HOST_FILE_METHODS } from './host-file-methods'
 
@@ -32,6 +33,7 @@ function call(
   const runtime = {
     getRuntimeId: () => 'runtime-1',
     parts: {
+      browser: noClientBrowserPages,
       commands: {
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these methods read only the worktree id and path and the execution host.
         resolveRuntimeFileTarget: vi.fn(async () => ({

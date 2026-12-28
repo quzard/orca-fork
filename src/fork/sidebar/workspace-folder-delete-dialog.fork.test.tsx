@@ -36,7 +36,7 @@ const mocks = vi.hoisted(() => {
     updateSettingsOrThrow: vi.fn(async () => undefined),
     openSettingsTarget: vi.fn(),
     openSettingsPage: vi.fn(),
-    settings: null,
+    settings: null as { activeRuntimeEnvironmentId?: string | null } | null,
     sshTargetLabels: new Map<string, string>(),
     sshConnectionStates: new Map(),
     runtimeEnvironments: [] as { id: string; name: string }[],
@@ -205,8 +205,20 @@ function makeWorktree(id: string, path: string, repoId = 'repo-1'): Worktree {
   }
 }
 
-function identityOf(worktree: Worktree): { id: string; instanceId: string } {
-  return { id: worktree.id, instanceId: worktree.instanceId ?? '' }
+function identityOf(worktree: Worktree): {
+  id: string
+  instanceId: string
+  hostId?: Worktree['hostId']
+  runtimeOwnerEnvironmentId?: Worktree['runtimeOwnerEnvironmentId']
+} {
+  return {
+    id: worktree.id,
+    instanceId: worktree.instanceId ?? '',
+    ...(worktree.hostId ? { hostId: worktree.hostId } : {}),
+    ...(worktree.runtimeOwnerEnvironmentId
+      ? { runtimeOwnerEnvironmentId: worktree.runtimeOwnerEnvironmentId }
+      : {})
+  }
 }
 
 function resetState(): void {
@@ -216,6 +228,7 @@ function resetState(): void {
   mocks.state.worktreesByRepo = {}
   mocks.state.detectedWorktreesByRepo = {}
   mocks.state.repos = [gitRepo()]
+  mocks.state.settings = null
   mocks.state.worktreeLineageById = {}
   mocks.state.gitStatusByWorktree = {}
   mocks.state.gitStatusHostByWorktree = {}
@@ -652,6 +665,105 @@ describe('workspace folder delete dialog', () => {
       skipDeleteWorktreeConfirm: true
     })
     expect(mocks.state.updateWorktreeMeta).not.toHaveBeenCalled()
+  })
+
+  it('keeps an unstamped local git worktree out of hard delete when a remote folder twin shares repoId and has focus', async () => {
+    mocks.state.repos = [
+      gitRepo('shared-id'),
+      { ...folderRepo(), id: 'shared-id', executionHostId: 'runtime:box' }
+    ]
+    mocks.state.settings = { activeRuntimeEnvironmentId: 'box' }
+    const localGit = makeWorktree('local-git', '/srv/wt/project/local-git', 'shared-id')
+    showWorktrees([localGit])
+    render(<DeleteWorktreeDialog />)
+
+    expect(screen.getByRole('checkbox', { name: 'Also delete folder' })).not.toBeChecked()
+    expect(text()).toContain(SOFT_ONE)
+    clickDelete()
+
+    await vi.waitFor(() => {
+      expect(mocks.state.updateWorktreeMeta).toHaveBeenCalledWith(
+        localGit.id,
+        { isArchived: true },
+        { executionHostId: 'local' }
+      )
+    })
+    expect(runWorktreeDeletesInParallel).not.toHaveBeenCalled()
+  })
+
+  it('keeps an unstamped local git worktree out of batch hard delete when a remote folder twin shares repoId and has focus', async () => {
+    mocks.state.repos = [
+      gitRepo('shared-id'),
+      gitRepo('other-repo'),
+      { ...folderRepo(), id: 'shared-id', executionHostId: 'runtime:box' }
+    ]
+    mocks.state.settings = { activeRuntimeEnvironmentId: 'box' }
+    const localGit = makeWorktree('local-git', '/srv/wt/project/local-git', 'shared-id')
+    const otherGit = makeWorktree('other-git', '/srv/wt/project/other-git', 'other-repo')
+    showWorktrees([localGit, otherGit], { worktreeIds: [localGit.id, otherGit.id] })
+    render(<DeleteWorktreeDialog />)
+
+    expect(screen.getByRole('checkbox', { name: 'Also delete folder' })).not.toBeChecked()
+    clickDelete()
+
+    await vi.waitFor(() => {
+      expect(mocks.state.updateWorktreeMeta).toHaveBeenCalledWith(
+        localGit.id,
+        { isArchived: true },
+        { executionHostId: 'local' }
+      )
+      expect(mocks.state.updateWorktreeMeta).toHaveBeenCalledWith(
+        otherGit.id,
+        { isArchived: true },
+        { executionHostId: 'local' }
+      )
+    })
+    expect(runWorktreeDeletesInParallel).not.toHaveBeenCalled()
+  })
+
+  it('keeps a paired-server proxied SSH folder workspace on the upstream folder path', async () => {
+    mocks.state.repos = [
+      gitRepo('shared-id'),
+      {
+        ...folderRepo(),
+        id: 'shared-id',
+        executionHostId: 'runtime:box',
+        connectionId: 'build'
+      }
+    ]
+    const sshFolder: Worktree = {
+      ...makeWorktree('ssh-folder', '/srv/wt/folder', 'shared-id'),
+      hostId: 'ssh:build',
+      runtimeOwnerEnvironmentId: 'box'
+    }
+    showWorktrees([sshFolder])
+    render(<DeleteWorktreeDialog />)
+
+    expect(screen.queryByRole('checkbox', { name: 'Also delete folder' })).toBeNull()
+    expect(text()).toContain(FOLDER_COPY)
+    clickDelete()
+
+    await vi.waitFor(() => {
+      expect(runWorktreeDeletesInParallel).toHaveBeenCalledWith([sshFolder], {
+        force: true,
+        onForceDeleted: expect.any(Function),
+        confirmedDiscards: expect.any(Map)
+      })
+    })
+    expect(mocks.state.updateWorktreeMeta).not.toHaveBeenCalled()
+  })
+
+  it('offers the keep-folder checkbox for a taskFolderRoot workspace even under a folder repo', () => {
+    mocks.state.repos = [folderRepo()]
+    const taskWorkspace: Worktree = {
+      ...makeWorktree('task-ws', '/srv/wt/folder/task-ws', 'folder-repo'),
+      taskFolderRoot: '/srv/wt/folder/task-ws'
+    }
+    showWorktrees([taskWorkspace])
+    render(<DeleteWorktreeDialog />)
+
+    expect(screen.getByRole('checkbox', { name: 'Also delete folder' })).not.toBeChecked()
+    expect(text()).toContain(SOFT_ONE)
   })
 
   it('uses the Chinese keep-folder copy', async () => {

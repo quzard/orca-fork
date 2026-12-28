@@ -1,3 +1,4 @@
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import type { RuntimeFileReadResult } from '../../../../../shared/file-content/runtime-file-read'
 import { BINARY_PROBE_BYTES } from '../../../../../shared/file-preview/binary-buffer'
 import { remoteFileRequest } from '../../../../../shared/file-access/remote-file-locator'
@@ -10,7 +11,8 @@ import {
   pinRemoteFileAddress,
   readRemoteBinaryFile,
   readRemoteFileInChunks,
-  readRemoteFilePreview
+  readRemoteFilePreview,
+  remoteFileTooLargeError
 } from './runtime-paged-file-read'
 import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '../../rpc/calls/runtime-rpc-result'
@@ -38,7 +40,7 @@ export async function readRemoteFileContent(
   const { method, params } = remoteFileRequest(remote.worktree, remote, 'read')
   let result: RuntimeFileReadResult | null
   try {
-    result = await callRuntimeRpc<RuntimeFileReadResult>(remote.target, method, params, {
+    result = await callRuntimeRpc<RpcResultByMethod[typeof method]>(remote.target, method, params, {
       timeoutMs: 15_000,
       expectedEnvironmentPairingRevision: remote.expectedEnvironmentPairingRevision
     })
@@ -82,11 +84,9 @@ export async function readRemoteFileContent(
       keepLargeGrantedHostFileReadOnly(remote, paged.bytes.length)
       return pagedTextFileResult(paged.bytes)
     }
-    throw new Error(
-      paged.kind === 'unsupported'
-        ? REMOTE_FILE_PAGED_READ_UNSUPPORTED_MESSAGE
-        : `Remote file is too large to open in the editor (${paged.size} bytes)`
-    )
+    throw paged.kind === 'unsupported'
+      ? new Error(REMOTE_FILE_PAGED_READ_UNSUPPORTED_MESSAGE)
+      : remoteFileTooLargeError(paged.size)
   }
   return { content: result.content, isBinary: false }
 }

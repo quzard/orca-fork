@@ -188,10 +188,12 @@ function createHost(
   )
   const installationId = role === 'source' ? SOURCE_ID : DESTINATION_ID
   vi.spyOn(runtime, 'readStoreInstallationId').mockResolvedValue(installationId)
-  vi.spyOn(runtime, 'subscribeStructuredAgentAvailability').mockImplementation((read) => {
-    read(['claude', 'codex'].map((agent) => ({ agent, state: 'available' as const })))
-    return () => {}
-  })
+  vi.spyOn(runtime.parts.chats, 'subscribeStructuredAgentAvailability').mockImplementation(
+    (read) => {
+      read(['claude', 'codex'].map((agent) => ({ agent, state: 'available' as const })))
+      return () => {}
+    }
+  )
   const bots = new BotController({
     getStore: () => store,
     notifyBotsWritten: () => {},

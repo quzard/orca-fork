@@ -7,17 +7,14 @@ import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { useAppStore } from '../../renderer/src/store'
-import { findRepoForHost } from '../../renderer/src/store/repos/repo-host-identity'
-import { isFolderRepo } from '../../shared/repository/repo-kind'
 import type { Worktree } from '../../shared/worktree/types'
-import {
-  toWorktreeRemovalTarget,
-  type WorktreeRemovalTarget
-} from '../../shared/worktree/removal/removal'
+import type { WorktreeRemovalTarget } from '../../shared/worktree/removal/removal'
+import { toWorktreeRemovalTarget } from '../../renderer/src/lib/workspace/ownership/worktree-operation-route'
 import {
   registerWorkspaceFolderDelete,
   workspaceFolderDeleteRegistered
 } from '../../shared/fork-hooks/workspace-folder-delete'
+import { isFolderWorkspaceDelete } from '../../renderer/src/components/sidebar/workspace-actions/deletion/delete-worktree-dialog-copy'
 import type { WorktreeDeleteIdentity } from '../../renderer/src/components/sidebar/workspace-actions/deletion/worktree-delete-request'
 import { runWorktreeDeletesInParallel } from '../../renderer/src/components/sidebar/workspace-actions/deletion/worktree-delete-execution'
 import type { DeleteWorktreeLineageReview } from '../../renderer/src/components/sidebar/workspace-actions/deletion/DeleteWorktreeLineageReview'
@@ -53,14 +50,9 @@ const KEPT_FOLDER_REVIEW: KeptFolderReviewOverrides = {
 }
 const NO_REVIEW_OVERRIDES: KeptFolderReviewOverrides = {}
 
-/** Same owner lookup upstream's delete uses: by host, and never a guess between same-id repos. */
+/** Same owner lookup upstream's delete uses: twin-safe by host and task-folder aware. */
 function isFolderWorkspace(worktree: Worktree): boolean {
-  const state = useAppStore.getState()
-  const repo = findRepoForHost(state.repos, worktree.repoId, {
-    hostId: worktree.hostId,
-    settings: state.settings
-  })
-  return Boolean(repo && isFolderRepo(repo))
+  return isFolderWorkspaceDelete(useAppStore.getState().repos, worktree)
 }
 
 // Archives git workspaces one by one; several at once share one summary toast.
@@ -90,7 +82,10 @@ async function removeKeepingFolders(
   const folders = targets.filter(isFolderWorkspace)
   const archived = await archiveFromOrca(targets.filter((target) => !folders.includes(target)))
   const deleted = folders.length > 0 ? await runWorktreeDeletesInParallel(folders) : []
-  const removed = [...archived.map((target) => toWorktreeRemovalTarget(target)), ...deleted]
+  const removed = [
+    ...archived.map((target) => toWorktreeRemovalTarget(useAppStore.getState(), target)),
+    ...deleted
+  ]
   if (removed.length > 0) {
     onDeleted?.(removed)
   }
@@ -107,7 +102,9 @@ function skipConfirmKeepingFolders<T extends Worktree>(
     void archiveFromOrca(git)
       .then((archived) => {
         if (archived.length > 0) {
-          onDeleted?.(archived.map((target) => toWorktreeRemovalTarget(target)))
+          onDeleted?.(
+            archived.map((target) => toWorktreeRemovalTarget(useAppStore.getState(), target))
+          )
         }
       })
       .catch((error: unknown) => console.error('Failed to remove workspace from Orca:', error))

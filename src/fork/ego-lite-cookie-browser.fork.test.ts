@@ -130,7 +130,12 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
     const { registerEgoLiteCookieDetection: register } =
       await import('./main/ego-lite-cookie-detection')
     register()
-    return import('../main/browser/cookies/sources/browser-cookie-detection')
+    const [{ detectInstalledBrowsers, detectInstalledBrowserByFamily }, { selectBrowserProfile }] =
+      await Promise.all([
+        import('../main/browser/cookies/sources/installed-browser-detection'),
+        import('../main/browser/cookies/sources/browser-cookie-detection')
+      ])
+    return { detectInstalledBrowsers, detectInstalledBrowserByFamily, selectBrowserProfile }
   }
 
   it('does not list Ego Lite until the fork browser is registered', async () => {
@@ -139,7 +144,7 @@ describe('detectInstalledBrowsers — Ego Lite', () => {
     })
 
     const { detectInstalledBrowsers } =
-      await import('../main/browser/cookies/sources/browser-cookie-detection')
+      await import('../main/browser/cookies/sources/installed-browser-detection')
     expect(
       (await detectInstalledBrowsers()).find(
         (browser) => browser.family === EGO_LITE_BROWSER_FAMILY
@@ -376,7 +381,7 @@ describe('detectInstalledBrowsers — Ego Lite on Windows', () => {
       await import('./main/ego-lite-cookie-detection')
     register()
     const { detectInstalledBrowsers } =
-      await import('../main/browser/cookies/sources/browser-cookie-detection')
+      await import('../main/browser/cookies/sources/installed-browser-detection')
     const ego = (await detectInstalledBrowsers()).find(
       (browser) => browser.family === EGO_LITE_BROWSER_FAMILY
     )
@@ -391,7 +396,7 @@ describe('detectInstalledBrowsers — Ego Lite on Windows', () => {
       await import('./main/ego-lite-cookie-detection')
     register()
     const { detectInstalledBrowsers } =
-      await import('../main/browser/cookies/sources/browser-cookie-detection')
+      await import('../main/browser/cookies/sources/installed-browser-detection')
 
     expect(
       (await detectInstalledBrowsers()).find(

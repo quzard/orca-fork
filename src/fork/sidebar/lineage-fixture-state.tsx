@@ -142,6 +142,7 @@ export function setLineageFixtureState(
     sshConnectedGeneration: 0,
     sshConnectionStates: new Map(),
     sshTargetLabels: new Map(),
+    startPages: [],
     tabsByWorktree: {},
     terminalLayoutsByTabId: {},
     toggleCollapsedGroup: vi.fn(),

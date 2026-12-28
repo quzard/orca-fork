@@ -17,9 +17,17 @@ const mocks = vi.hoisted(() => {
   const worktreeMap = new Map<string, Row>()
   const missedIds = new Set<string>()
   const state = {
-    settings: { skipDeleteWorktreeConfirm: true },
+    settings: {
+      skipDeleteWorktreeConfirm: true,
+      activeRuntimeEnvironmentId: undefined as string | undefined
+    },
     worktreeMap,
-    repos: [] as { id: string; displayName: string; kind?: 'folder' }[],
+    repos: [] as {
+      id: string
+      displayName: string
+      kind?: 'folder'
+      executionHostId?: ExecutionHostId
+    }[],
     worktreeLineageById: {},
     allWorktrees: () => Array.from(worktreeMap.values()),
     clearWorktreeDeleteState: vi.fn(),
@@ -120,7 +128,10 @@ describe('skip-confirm workspace removal', () => {
         }
       }
     })
-    mocks.state.settings = { skipDeleteWorktreeConfirm: true }
+    mocks.state.settings = {
+      skipDeleteWorktreeConfirm: true,
+      activeRuntimeEnvironmentId: undefined
+    }
     mocks.state.repos = [{ id: 'repo-1', displayName: 'project' }]
     mocks.state.worktreeLineageById = {}
     mocks.state.openFiles = []
@@ -144,7 +155,7 @@ describe('skip-confirm workspace removal', () => {
     runWorktreeDelete('wt-1')
 
     expect(mocks.state.removeWorktree).toHaveBeenCalledWith(
-      { id: 'wt-1', executionHostId: null },
+      { id: 'wt-1', executionHostId: 'local' },
       false
     )
     expect(mocks.state.updateWorktreeMeta).not.toHaveBeenCalled()
@@ -178,7 +189,7 @@ describe('skip-confirm workspace removal', () => {
 
     await vi.waitFor(() => {
       expect(mocks.state.removeWorktree).toHaveBeenCalledWith(
-        { id: 'wt-1', executionHostId: null },
+        { id: 'wt-1', executionHostId: 'local' },
         false
       )
     })
@@ -247,5 +258,35 @@ describe('skip-confirm workspace removal', () => {
     expect(mocks.state.removeWorktree).not.toHaveBeenCalled()
     expect(mocks.state.updateWorktreeMeta).not.toHaveBeenCalled()
     expect(storage.has(DURABLE_WORKSPACE_ARCHIVE_STORAGE_KEY)).toBe(false)
+  })
+
+  it('archives an unstamped local git row under skip-confirm when a remote folder twin shares repoId and has focus', async () => {
+    registerForkWorkspaceFolderDelete()
+    mocks.state.settings = {
+      skipDeleteWorktreeConfirm: true,
+      activeRuntimeEnvironmentId: 'box'
+    }
+    mocks.state.repos = [
+      { id: 'shared-id', displayName: 'project' },
+      {
+        id: 'shared-id',
+        displayName: 'remote-folder',
+        kind: 'folder',
+        executionHostId: 'runtime:box'
+      }
+    ]
+    setWorktrees([{ id: 'wt-local-git', repoId: 'shared-id' }])
+
+    runWorktreeDelete('wt-local-git')
+
+    await vi.waitFor(() => {
+      expect(mocks.state.updateWorktreeMeta).toHaveBeenCalledWith(
+        'wt-local-git',
+        { isArchived: true },
+        { executionHostId: 'local' }
+      )
+    })
+    expect(mocks.state.removeWorktree).not.toHaveBeenCalled()
+    expect(mocks.state.openModal).not.toHaveBeenCalled()
   })
 })

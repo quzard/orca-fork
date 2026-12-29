@@ -29,6 +29,7 @@ type RuntimeServerRowMenuProps = {
   editorSshHostMenuItem?: React.ReactNode
   detailsExpanded: boolean
   actionBusy: boolean
+  disconnectDisabled: boolean
   isBusy: boolean
   connectDisabled: boolean
   /** Managed-server lifecycle items, placed between setup and removal. */
@@ -55,6 +56,7 @@ export function RuntimeServerRowMenuItems({
   editorSshHostMenuItem,
   detailsExpanded,
   actionBusy,
+  disconnectDisabled,
   isBusy,
   connectDisabled,
   managedItems,
@@ -78,7 +80,7 @@ export function RuntimeServerRowMenuItems({
         </DropdownMenuItem>
       ) : null}
       {showDisconnect ? (
-        <DropdownMenuItem disabled={actionBusy} onSelect={onDisconnect}>
+        <DropdownMenuItem disabled={disconnectDisabled} onSelect={onDisconnect}>
           <ServerOff />
           {t('auto.components.settings.RuntimeEnvironmentsPane.disconnect', 'Disconnect')}
         </DropdownMenuItem>

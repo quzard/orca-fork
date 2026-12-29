@@ -425,7 +425,7 @@ describe('fork packaging', () => {
     // The fork registers before upstream's host adapters, which stay one untouched upstream line.
     expect(entry).toMatch(/installForkOrcadHost\(\)\n\s*installOrcadHostAdapters\(\)/)
     expect(register).toMatch(/function installForkOrcadHost[^}]*registerForkMainModules\(\)/)
-    expect(main).toContain("from './serve-startup/orcad-command-startup'")
+    expect(main).toContain("import('./serve-startup/orcad-command-startup')")
     expect(startup).toContain("from '../host-runtime/orcad-entry'")
     expect(build).toContain("export const ORCAD_ENTRY_POINT = 'src/main/orcad/main.ts'")
   })

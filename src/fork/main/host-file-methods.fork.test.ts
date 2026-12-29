@@ -31,8 +31,8 @@ function call(
   executionHostId = 'local'
 ): Promise<RpcResponse> {
   const runtime = {
-    getRuntimeId: () => 'runtime-1',
     parts: {
+      host: { getRuntimeId: () => 'runtime-1' },
       browser: noClientBrowserPages,
       commands: {
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these methods read only the worktree id and path and the execution host.

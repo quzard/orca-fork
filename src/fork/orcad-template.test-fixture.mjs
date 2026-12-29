@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path'
 import {
   ORCAD_MOBILE_WEB_MANIFEST,
   ORCAD_NODE_RUNTIME_MARKER_FILENAME,
+  ORCAD_PROCESS_QUERY_FILENAME,
+  ORCAD_PROCESS_QUERY_SHA256_FILENAME,
   ORCAD_SERVER_TARGET_FILENAME,
   ORCAD_TEMPLATE_MANIFEST_FILENAME,
   ORCAD_TEMPLATE_TARGETS_DIR,
@@ -52,7 +54,7 @@ function nativeBinaryStub(target) {
   return header
 }
 
-function targetFileContents(target, filename) {
+function targetFileContents(target, filename, files) {
   if (isOrcadNativeBinaryArtifact(filename)) {
     return nativeBinaryStub(target)
   }
@@ -61,6 +63,9 @@ function targetFileContents(target, filename) {
   }
   if (filename === ORCAD_NODE_RUNTIME_MARKER_FILENAME) {
     return `${pinnedNodeRuntimeAsset(target).executableSha256}\n`
+  }
+  if (filename === ORCAD_PROCESS_QUERY_SHA256_FILENAME) {
+    return `${files[ORCAD_PROCESS_QUERY_FILENAME]}\n`
   }
   return `${target}:${filename}`
 }
@@ -85,7 +90,7 @@ export async function writeOrcadTemplateTestFixture(resourcesDir, { compat = fal
     for (const filename of orcadTemplateTargetFilenames(target)) {
       files[filename] = await write(
         join(targetDir, ...filename.split('/')),
-        targetFileContents(target, filename)
+        targetFileContents(target, filename, files)
       )
     }
     targets[target] = { files }

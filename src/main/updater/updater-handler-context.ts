@@ -48,7 +48,11 @@ export type UpdaterHandlerContext = {
     source?: 'event' | 'promise' | 'fallback-promise',
     sourceError?: unknown
   ) => Promise<void>
-  sendErrorStatus: (failure: string | UpdaterCodedMessage, userInitiated?: boolean) => void
+  sendErrorStatus: (
+    failure: string | UpdaterCodedMessage,
+    userInitiated?: boolean,
+    sourceError?: unknown
+  ) => void
   sendStatus: (status: UpdateStatus) => void
   publishUpdateOffer: (
     status: UpdateStatus,
@@ -128,7 +132,8 @@ export function createUpdaterHandlerContext(
     restoreReleaseUpdateSource: () => feed.restoreRelease(),
     sendCheckFailureStatus: (message, userInitiated, source, sourceError) =>
       failures.report(message, userInitiated, source, sourceError),
-    sendErrorStatus: (failure, userInitiated) => status.sendError(failure, userInitiated),
+    sendErrorStatus: (failure, userInitiated, sourceError) =>
+      status.sendError(failure, userInitiated, sourceError),
     sendStatus: (next) => downloads.publishProgress(next),
     publishUpdateOffer: (offer, options) => downloads.publishOffer(offer, options),
     scheduleAutomaticUpdateCheck: (delayMs) => schedule.scheduleIn(delayMs),

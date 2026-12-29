@@ -6,6 +6,7 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import type { WindowOwnershipLookup } from '../../../../../../shared/window-ownership/window-ownership-lookup'
+import type { Repo } from '#shared/repository/repo-types'
 import type { Worktree } from '../../../../../../shared/worktree/types'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import { isActiveSidebarWorkspace } from '../../../../../../shared/sidebar-list/selection/active-workspace'
@@ -57,24 +58,13 @@ export type WorktreeItemRowContext = {
   ) => void
 }
 
-/** A plain click selects the open card, which alone does not mark it while the start page is in front. */
-export function isSelectedCard(
-  ctx: Pick<WorktreeItemRowContext, 'selectedWorktreeIds' | 'startPageFocused'>,
-  identity: string,
-  isActive: boolean
-): boolean {
-  const { selectedWorktreeIds, startPageFocused } = ctx
-  return (
-    selectedWorktreeIds.has(identity) &&
-    !(startPageFocused && isActive && selectedWorktreeIds.size === 1)
-  )
-}
-
 export function renderWorktreeItemRow(
   ctx: WorktreeItemRowContext,
   itemRow: WorktreeItemRow,
   frame: LineageRowFrame,
-  forceActiveSurface = false
+  forceActiveSurface = false,
+  /** The project copy the heading above stands for. */
+  headingRepo?: Repo
 ): React.JSX.Element {
   const { left: surfaceInset, right, contentIndent: cardContentIndent } = frame
   const groupedByProject =
@@ -107,7 +97,7 @@ export function renderWorktreeItemRow(
       hostId: ctx.activeWorkspaceExecutionHostId ?? null
     })
   const isInFront = isActiveWorktree && !ctx.startPageFocused
-  const isMultiSelected = isSelectedCard(ctx, worktreeIdentity, isActiveWorktree)
+  const isMultiSelected = ctx.selectedWorktreeIds.has(worktreeIdentity)
   return (
     <div
       key={itemRow.rowKey}
@@ -171,7 +161,11 @@ export function renderWorktreeItemRow(
         onContextMenuSelect={ctx.onContextMenuSelect}
         hideRepoBadge={groupedByProject && !itemRow.showProjectName}
         directoryLabel={itemRow.directoryLabel}
-        offlineMarkInHeader={groupedByProject && !itemRow.showProjectName}
+        offlineMarkInHeader={
+          groupedByProject &&
+          !itemRow.showProjectName &&
+          headingRepo?.id === itemRow.worktree.repoId
+        }
         // Why: pinned worktrees mix repos; cross-repo children opt into the existing project-name badge.
         hostContextLabel={itemRow.hostContextLabel}
         showProjectName={itemRow.showProjectName}

@@ -34,6 +34,7 @@ import type {
   StructuredAgentSessionProviderChildIdentity
 } from '../host/structured-agent-session-host-types'
 import { StructuredAgentSessionIdleSweep } from './structured-agent-session-idle-sweep'
+import { createCliUpgradeNotIdleSweeper } from './structured-agent-session-cli-upgrade-sweep'
 import { AGENT_SESSION_NOT_ATTACHED } from '../operations/structured-agent-session-mutation-refusals'
 import { deferredStructuredAgentSessionLogger } from '../host/structured-agent-session-logger'
 import { sameProviderChild } from '../host/structured-agent-session-provider-child'
@@ -129,6 +130,7 @@ export function createStructuredAgentSessionConversationLifetime(
       if (!matches()) {
         return null
       }
+      // Sleep keeps the restart offer, so an open one does not refuse it.
       await (admit && admitClosingStructuredAgentSession(host, sessionId, admit))
       readRefusals.forget(sessionId)
       const record = deps().store.getConversation(sessionId)
@@ -201,7 +203,14 @@ export function createStructuredAgentSessionConversationLifetime(
     awaitsSchedule: (id, now, anyTime) =>
       deps().adapter.awaitsSchedule?.(id, now, anyTime) === true,
     reconcileStaleChildWork: (id) => deps().adapter.reconcileStaleChildWork?.(id) ?? false,
-    isCliBinaryOutdated: (id) => deps().adapter.isCliBinaryOutdatedForIdleSweep?.(id) ?? false,
+    sweepNotIdle: createCliUpgradeNotIdleSweeper({
+      now: () => host.context().now(),
+      awaitsSchedule: (id, now, anyTime) =>
+        deps().adapter.awaitsSchedule?.(id, now, anyTime) === true,
+      isCliBinaryOutdated: (id) => deps().adapter.isCliBinaryOutdatedForIdleSweep?.(id) ?? false,
+      stopAgent: (sessionId, evictedBy, onlyIf) =>
+        stopAgent(sessionId, { cause: 'evict', evictedBy, resting: true, onlyIf })
+    }),
     drainProviderEvidence: (sessionId) =>
       drainStructuredAgentSessionProviderEvidence(host.context().runtimeState, sessionId),
     // Host eviction is reportable interruption, not personal cancellation.
@@ -316,14 +325,17 @@ export function createStructuredAgentSessionConversationLifetime(
       }
       return serialize(sessionId, async () => {
         if (admit) {
-          await admitClosingStructuredAgentSession(host, sessionId, admit, keepPersonInputAfter)
+          await admitClosingStructuredAgentSession(host, sessionId, admit, {
+            keepPersonInputAfter,
+            keepRestartWork: true
+          })
         }
         readRefusals.forget(sessionId)
         if (deps().store.selectWritableRecord(sessionId).kind !== 'unreadable') {
           host.context().runtimeState.acquireAborts.abort(sessionId, 'closed while starting')
         }
         await holdStopClose(sessionId, () =>
-          stopClosedChat(host.context(), sessionId, cause, evictedBy)
+          stopClosedChat(host.context(), serialize, sessionId, cause, evictedBy)
         )
       })
     }

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AgentSessionIdleConfirmation } from '../providers/structured-agent-session-adapter'
 import type { StructuredAgentSessionHostSession } from '../host/structured-agent-session-host-types'
+import { StructuredAgentSessionIdleSweep } from './structured-agent-session-idle-sweep'
 import {
-  STRUCTURED_AGENT_SESSION_CLI_UPGRADE_SWEEP_GRACE_MS,
-  StructuredAgentSessionIdleSweep
-} from './structured-agent-session-idle-sweep'
+  createCliUpgradeNotIdleSweeper,
+  STRUCTURED_AGENT_SESSION_CLI_UPGRADE_SWEEP_GRACE_MS
+} from './structured-agent-session-cli-upgrade-sweep'
 
 const SESSION_ID = 'session-1'
 
@@ -88,6 +89,18 @@ function createIdleSweepHarness(
   )
   const outdatedSpy = vi.fn(() => options.isCliBinaryOutdated?.() ?? false)
 
+  const stopAgent = async (
+    _id: string,
+    evictedBy: string,
+    onlyIf?: () => boolean
+  ): Promise<void> => {
+    const allowed = !onlyIf || onlyIf()
+    stopped.push({ evictedBy, allowed })
+    if (allowed) {
+      session.child = null
+    }
+  }
+
   const sweep = new StructuredAgentSessionIdleSweep({
     sessions,
     serialize: async (_id, task) => await task(),
@@ -104,13 +117,7 @@ function createIdleSweepHarness(
       getConversation: () => null,
       replacedRuntime: () => undefined
     },
-    stopAgent: async (_id, evictedBy, onlyIf) => {
-      const allowed = !onlyIf || onlyIf()
-      stopped.push({ evictedBy, allowed })
-      if (allowed) {
-        session.child = null
-      }
-    },
+    stopAgent,
     stopStartingAgent: async () => undefined,
     startTimed: () => false,
     closeConversation: async () => {
@@ -119,7 +126,12 @@ function createIdleSweepHarness(
     },
     logger: { warn: vi.fn(), error: vi.fn() },
     idleMs: options.idleMs ?? (() => null),
-    isCliBinaryOutdated: outdatedSpy
+    sweepNotIdle: createCliUpgradeNotIdleSweeper({
+      now: () => now,
+      awaitsSchedule: () => options.awaitsSchedule === true,
+      isCliBinaryOutdated: outdatedSpy,
+      stopAgent
+    })
   })
 
   return {

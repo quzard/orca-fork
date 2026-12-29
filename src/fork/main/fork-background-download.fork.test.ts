@@ -590,10 +590,12 @@ describe('fork updater handler wiring', () => {
     emit('update-downloaded', { version: '2.0.0', downloadedFile: '/tmp/Orca.zip' })
     expect(sent.at(-1)).toEqual({ state: 'downloading', percent: 100, version: '2.0.0' })
 
-    emit('error', new Error('Could not locate update bundle'))
+    const stagingError = new Error('Could not locate update bundle')
+    emit('error', stagingError)
     expect(sendErrorStatus).toHaveBeenCalledExactlyOnceWith(
       'Could not locate update bundle',
-      undefined
+      undefined,
+      stagingError
     )
     expect(forkStagingUpdateVersion()).toBeNull()
     nativeAutoUpdater.emit('error', new Error('Could not locate update bundle'))

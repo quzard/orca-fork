@@ -75,11 +75,14 @@ export function formatRegisteredWorkspaceChoice(
   return workspaceChoice?.(worktree)
 }
 
-export function filterRegisteredWorkspaceChoices(
-  worktrees: readonly Worktree[],
+export function filterRegisteredWorkspaceChoices<T extends Worktree>(
+  worktrees: readonly T[],
   query: string,
-  filter: <T extends { displayName: string }>(items: readonly T[], rawQuery: string) => readonly T[]
-): readonly Worktree[] {
+  filter: <Item extends { displayName: string }>(
+    items: readonly Item[],
+    rawQuery: string
+  ) => readonly Item[]
+): readonly T[] {
   if (!workspaceChoice || !query) {
     return filter(worktrees, query)
   }

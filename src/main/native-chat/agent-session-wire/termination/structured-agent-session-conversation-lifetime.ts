@@ -34,6 +34,7 @@ import type {
   StructuredAgentSessionProviderChildIdentity
 } from '../host/structured-agent-session-host-types'
 import { StructuredAgentSessionIdleSweep } from './structured-agent-session-idle-sweep'
+import { createCliUpgradeNotIdleSweeper } from './structured-agent-session-cli-upgrade-sweep'
 import { AGENT_SESSION_NOT_ATTACHED } from '../operations/structured-agent-session-mutation-refusals'
 import { deferredStructuredAgentSessionLogger } from '../host/structured-agent-session-logger'
 import { sameProviderChild } from '../host/structured-agent-session-provider-child'
@@ -202,7 +203,14 @@ export function createStructuredAgentSessionConversationLifetime(
     awaitsSchedule: (id, now, anyTime) =>
       deps().adapter.awaitsSchedule?.(id, now, anyTime) === true,
     reconcileStaleChildWork: (id) => deps().adapter.reconcileStaleChildWork?.(id) ?? false,
-    isCliBinaryOutdated: (id) => deps().adapter.isCliBinaryOutdatedForIdleSweep?.(id) ?? false,
+    sweepNotIdle: createCliUpgradeNotIdleSweeper({
+      now: () => host.context().now(),
+      awaitsSchedule: (id, now, anyTime) =>
+        deps().adapter.awaitsSchedule?.(id, now, anyTime) === true,
+      isCliBinaryOutdated: (id) => deps().adapter.isCliBinaryOutdatedForIdleSweep?.(id) ?? false,
+      stopAgent: (sessionId, evictedBy, onlyIf) =>
+        stopAgent(sessionId, { cause: 'evict', evictedBy, resting: true, onlyIf })
+    }),
     drainProviderEvidence: (sessionId) =>
       drainStructuredAgentSessionProviderEvidence(host.context().runtimeState, sessionId),
     // Host eviction is reportable interruption, not personal cancellation.

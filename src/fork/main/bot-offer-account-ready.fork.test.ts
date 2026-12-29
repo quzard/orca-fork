@@ -187,7 +187,7 @@ function createHost(
     options.transport ? { orchestrationEnvironmentTransport: options.transport } : undefined
   )
   const installationId = role === 'source' ? SOURCE_ID : DESTINATION_ID
-  vi.spyOn(runtime, 'readStoreInstallationId').mockResolvedValue(installationId)
+  vi.spyOn(runtime.parts.host, 'readStoreInstallationId').mockResolvedValue(installationId)
   vi.spyOn(runtime.parts.chats, 'subscribeStructuredAgentAvailability').mockImplementation(
     (read) => {
       read(['claude', 'codex'].map((agent) => ({ agent, state: 'available' as const })))
@@ -200,12 +200,15 @@ function createHost(
     createFolderWorkspace: async (input) => store.createFolderWorkspace(input),
     deleteFolderWorkspace: async (id) => store.removeFolderWorkspace(id),
     deleteBotAutomations: (botId) =>
-      deleteAutomationsOfBot(store.listAutomations(), botId, (id) => runtime.deleteAutomation(id)),
+      deleteAutomationsOfBot(store.listAutomations(), botId, (id) =>
+        runtime.parts.commands.automations.delete(id)
+      ),
     botsRoot: () => home,
     slackIconsRoot: () => join(dir, 'bot-slack-icons'),
+    shareRolesFile: () => join(dir, 'bot-share-roles.json'),
     filesystem: localBotHomeFilesystem
   })
-  Object.assign(runtime, { bots })
+  Object.assign(runtime.parts.bots, { records: bots })
   if (role === 'source') {
     store.saveBot(PROPOSER)
   } else if (options.existingBotName) {

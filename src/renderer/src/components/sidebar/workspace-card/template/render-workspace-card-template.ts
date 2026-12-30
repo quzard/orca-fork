@@ -1,6 +1,6 @@
 import type React from 'react'
-import { registeredWorkspaceCardTemplate } from '../../../../../../shared/fork-hooks/sidebar-card-identity'
-import type { CardTemplate } from '../../../../../../shared/workspace-cards/card-template-schema'
+import { registeredWorkspaceCardTemplate } from '#shared/fork-hooks/sidebar-card-identity'
+import type { CardTemplate } from '#shared/workspace-cards/card-template-schema'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import { buildWorkspaceCardFacts } from './build-workspace-card-facts'
 import { WORKSPACE_CARD_ELEMENTS } from './card-element-registry'

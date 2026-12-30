@@ -1,9 +1,9 @@
-import { isRuntimeOwnedSshTargetId } from '../../../../../shared/execution-host/execution-host'
+import { isRuntimeOwnedSshTargetId } from '#shared/execution-host/execution-host'
 import {
   getRuntimeSshAccess,
   type PublicKnownRuntimeEnvironment
-} from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
-import { resolveRegisteredEditorSshHost } from '../../../../../shared/fork-hooks/editor-ssh-host'
+} from '#shared/remote-runtime/host-catalog/runtime-environments'
+import { resolveRegisteredEditorSshHost } from '#shared/fork-hooks/editor-ssh-host'
 import { resolveOwner, type WorkspaceOwnerRef } from '../../workspace/ownership/resolve-owner'
 import type { WorktreeOperationRouteState } from '../../workspace/ownership/worktree-operation-route'
 

@@ -441,10 +441,6 @@ HISTORY = {
         'revert-to-upstream',
         'SB 上游将 RequestedWorktreeMetadata 抽至 requested-worktree-metadata.ts，clearFields 类型随迁过去',
     ),
-    'config/max-lines-baseline.txt': (
-        'revert-to-upstream',
-        'INFRA 上游将 max-lines 上限提升至 500 行，15 个 fork 豁免均已移除，文件恢复与上游一致',
-    ),
 }
 
 

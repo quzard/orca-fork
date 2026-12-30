@@ -1,16 +1,13 @@
-import type { Repo } from '../../../../../shared/repository/repo-types'
-import type { TerminalTab } from '../../../../../shared/workspace-layout/terminal-tab-types'
-import type { Worktree } from '../../../../../shared/worktree/types'
-import {
-  getRepoIdFromWorktreeId,
-  splitWorktreeIdForFilesystem
-} from '../../../../../shared/worktree/id'
+import type { Repo } from '#shared/repository/repo-types'
+import type { TerminalTab } from '#shared/workspace-layout/terminal-tab-types'
+import type { Worktree } from '#shared/worktree/types'
+import { getRepoIdFromWorktreeId, splitWorktreeIdForFilesystem } from '#shared/worktree/id'
 import {
   getRepoExecutionHostId,
   parseExecutionHostId,
   toSshExecutionHostId
-} from '../../../../../shared/execution-host/execution-host'
-import { applyRegisteredDurableArchiveToRow } from '../../../../../shared/fork-hooks/workspace-durable-archive'
+} from '#shared/execution-host/execution-host'
+import { applyRegisteredDurableArchiveToRow } from '#shared/fork-hooks/workspace-durable-archive'
 
 type PlaceholderOwner = Pick<Worktree, 'hostId' | 'runtimeOwnerEnvironmentId'>
 

@@ -49,7 +49,7 @@ type UpdaterModuleFactories = {
   linuxUpdatePackageType: () => {
     getLinuxPackageType: Mock<() => LinuxPackageType>
     getLinuxRootPackageType: Mock<() => 'deb' | 'rpm' | null>
-    isExternallyManagedLinuxInstall: Mock<() => boolean>
+    isExternallyManagedLinuxInstall: Mock<() => Promise<boolean>>
   }
   updaterLifecycleDiagnostics: () => { recordUpdaterLifecycle: UpdaterSpy }
   updaterChangelog: () => { fetchChangelog: UpdaterSpy }
@@ -178,7 +178,7 @@ export function createUpdaterMocks() {
   const getLinuxPackageTypeMock = vi.fn<() => LinuxPackageType>(() => {
     return getLinuxRootPackageTypeMock() ?? 'non-root'
   })
-  const isExternallyManagedLinuxInstallMock = vi.fn<() => boolean>(() => false)
+  const isExternallyManagedLinuxInstallMock = vi.fn<() => Promise<boolean>>(async () => false)
   const recordUpdaterLifecycleMock = spy()
   const fetchChangelogMock = spy()
   const fetchNudgeMock = spy()
@@ -261,7 +261,7 @@ export function createUpdaterMocks() {
     getLinuxPackageTypeMock.mockReset().mockImplementation(() => {
       return getLinuxRootPackageTypeMock() ?? 'non-root'
     })
-    isExternallyManagedLinuxInstallMock.mockReset().mockReturnValue(false)
+    isExternallyManagedLinuxInstallMock.mockReset().mockResolvedValue(false)
     recordUpdaterLifecycleMock.mockReset()
     fetchNudgeMock.mockReset().mockResolvedValue(null)
     shouldApplyNudgeMock.mockReset().mockReturnValue(false)

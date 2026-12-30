@@ -12,6 +12,10 @@ import { callRuntimeRpcResponse } from '../../../../runtime/rpc/calls/runtime-rp
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { toRuntimeWorktreeSelector } from '../../../../runtime/rpc/targets/runtime-worktree-selector'
 import type { RemoveWorktreeOptions } from './worktree-removal-options'
+import {
+  warnIfWorktreeBranchRecovery,
+  type BranchRecoveryScope
+} from '@/store/slices/worktrees/teardown/branch-recovery-toast'
 import { warnIfDetachedCommitsNotSaved } from './unsaved-detached-commits-toast'
 import {
   getUnfinishedWorktreeRemovalError,
@@ -44,6 +48,11 @@ export async function dispatchWorktreeRemoval(args: {
   assertCurrent: () => void
 }): Promise<RemoveWorktreeResult> {
   const receiptId = args.proof ? createNonSecureContextUuid() : undefined
+  const recoveryScope = {
+    worktreeId: args.worktreeId,
+    hostId: args.hostId,
+    runtimeEnvironmentId: args.target.kind === 'environment' ? args.target.environmentId : undefined
+  }
   let reply: RemoveWorktreeResult | WorktreeRemovalRefusedReply
   try {
     reply = await requestWorktreeRemoval(args, receiptId)
@@ -61,6 +70,7 @@ export async function dispatchWorktreeRemoval(args: {
         args.onRefused?.()
       }
       if (refusal) {
+        warnIfWorktreeBranchRecovery(refusal, recoveryScope)
         throw new StructuredSessionTeardownRefusedError(error.message, refusal.observation, {
           cause: error
         })
@@ -97,13 +107,14 @@ export async function dispatchWorktreeRemoval(args: {
     reply = receipt.result
   }
   // The host answered: decode outside recovery, so no reply text can start it.
-  const result = readWorktreeRemovalReply(reply, args.onRefused)
+  const result = readWorktreeRemovalReply(reply, recoveryScope, args.onRefused)
   if (result?.replacementCheckoutAtPath === true) {
     args.onRefused?.()
   }
   releaseRegisteredRemovedWorkspaceArchive(args.worktreeId, args.hostId)
   showNestedWorktreePreservedBranchesToast(result?.nestedPreservedBranches)
   warnIfDetachedCommitsNotSaved(result)
+  warnIfWorktreeBranchRecovery(result, recoveryScope)
   // An older relay can reconnect to a new runtime without checking which one receives the request.
   if (
     result?.preservedBranch &&
@@ -166,6 +177,7 @@ async function readConfirmedHostRow(
 
 function readWorktreeRemovalReply(
   reply: RemoveWorktreeResult | WorktreeRemovalRefusedReply,
+  recoveryScope: BranchRecoveryScope,
   onRefused?: () => void
 ): RemoveWorktreeResult {
   // `!reply`: existing callers already tolerate an undefined reply from stale harnesses.
@@ -175,6 +187,7 @@ function readWorktreeRemovalReply(
   const refusal = readStructuredSessionTeardownRefusal(reply.refused)
   if (refusal && typeof reply.message === 'string') {
     onRefused?.()
+    warnIfWorktreeBranchRecovery(refusal, recoveryScope)
     throw new StructuredSessionTeardownRefusedError(reply.message, refusal.observation)
   }
   // Malformed proof is no proof: a plain failure, never a session reason and never a lost reply.

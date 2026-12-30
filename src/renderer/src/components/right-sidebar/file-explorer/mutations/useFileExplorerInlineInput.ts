@@ -17,7 +17,7 @@ import {
 } from '@/lib/files/explorer/fileExplorerUndoRedo'
 import {
   createRuntimePath,
-  deleteRuntimePath
+  discardRuntimePath
 } from '@/runtime/files/mutations/runtime-file-mutation-client'
 import {
   captureFileExplorerOperationGuard,
@@ -169,6 +169,7 @@ export function useFileExplorerInlineInput({
         depth: node.depth,
         existingName: node.name,
         existingPath: node.path,
+        existingIsDirectory: node.isDirectory,
         operationOwner: node.operationOwner
       }),
     []
@@ -245,7 +246,7 @@ export function useFileExplorerInlineInput({
               undo: async () => {
                 const context = currentContext()
                 await assertCreatedPathUnchanged(context, fullPath, kind)
-                await deleteRuntimePath(context, fullPath, kind === 'directory')
+                await discardRuntimePath(context, fullPath, kind === 'directory')
                 await refreshDir(parentForRefresh)
               },
               redo: async () => {

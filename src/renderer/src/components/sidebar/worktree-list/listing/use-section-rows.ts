@@ -271,6 +271,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
       preferProjectGrouping: true,
       retainSingleHostHeader: retainHostHeaders,
       getProjectGroupHostIds: rowPlan.getProjectGroupHostIds,
+      hostIdOf: rowPlan.occurrencePlan.hostIdOf,
       getProjectIconRepo: rowPlan.getProjectIconRepo
     })
     return hostScopedGroups
@@ -292,6 +293,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     retainHostHeaders,
     workspaceHostOrder,
     rowPlan.getProjectGroupHostIds,
+    rowPlan.occurrencePlan.hostIdOf,
     rowPlan.getProjectIconRepo,
     rows
   ])

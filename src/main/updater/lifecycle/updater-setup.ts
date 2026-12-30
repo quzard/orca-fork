@@ -1,7 +1,6 @@
 import { app } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { isForkBuild } from '../../../shared/fork-hooks/update-feed'
-import { forkInstallsOnQuit } from '../../../fork/main/fork-background-download'
 import type { ReleaseBuild, ReleaseChannel } from '../../../shared/updater/release-channel'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import type { ReleaseBuildListOptions } from '../releases/updater-release-build-cache'
@@ -245,7 +244,6 @@ export class UpdaterSetup {
       settings.installMode === 'interactive' && getLinuxPackageType() === 'non-root'
     )
     autoUpdater.autoInstallOnAppQuit = false
-    autoUpdater.autoInstallOnAppQuit ||= forkInstallsOnQuit(settings.installMode)
     quitTimeInstall.applyTeamPolicy()
     // MacUpdater ignores quitAndInstall arguments; only the surviving CLI supervisor may relaunch serve.
     autoUpdater.autoRunAppAfterInstall = settings.installMode === 'interactive'

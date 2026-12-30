@@ -91,18 +91,6 @@ export function failForkStaging(): boolean {
   return true
 }
 
-/**
- * Added to upstream's install-on-quit, which covers only interactive Linux non-root packages:
- * an interactive fork-feed session installs on quit on macOS and Windows too. Headless serve
- * still hands off to its supervisor.
- */
-export function forkInstallsOnQuit(
-  installMode: string,
-  platform: NodeJS.Platform = process.platform
-): boolean {
-  return installMode === 'interactive' && isForkGithubUpdateReady() && platform !== 'linux'
-}
-
 export function shouldHoldForkUpdateCheck(input: {
   userInitiated: boolean
   status: ForkUpdatePhase
@@ -207,9 +195,16 @@ export function consumeForkBackgroundDownloadFailure(
   return { state: 'available', version, changelog: null }
 }
 
-export function disarmForkBackgroundDownload(): void {
+export function disarmForkBackgroundDownload(expectedVersion?: string): boolean {
+  if (!backgroundActive) {
+    return false
+  }
+  if (expectedVersion !== undefined && activeDownloadVersion !== expectedVersion) {
+    return false
+  }
   backgroundActive = false
   activeDownloadVersion = null
+  return true
 }
 
 export function planForkCheckFailure(

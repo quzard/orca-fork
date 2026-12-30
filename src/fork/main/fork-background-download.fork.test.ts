@@ -33,10 +33,22 @@ vi.mock('electron', () => ({
   autoUpdater: nativeAutoUpdater
 }))
 
+const isExternallyManagedLinuxInstallMock = vi.hoisted(() =>
+  vi.fn<() => Promise<boolean>>(async () => false)
+)
+
 vi.mock('../../main/updater/linux-package/linux-update-package-type', () => ({
   getLinuxPackageType: () => 'non-root',
   getLinuxRootPackageType: () => null,
-  isExternallyManagedLinuxInstall: () => Promise.resolve(false)
+  isExternallyManagedLinuxInstall: isExternallyManagedLinuxInstallMock
+}))
+
+vi.mock('../../main/bun-runtime/bun-aot-runtime-lifecycle', () => ({
+  prestageBunAotRuntimeForUpdate: vi.fn(async () => undefined)
+}))
+
+vi.mock('../../main/updater/lifecycle/electron-updater-proxy-session', () => ({
+  prepareElectronUpdaterProxySession: vi.fn()
 }))
 
 vi.mock('../../main/cli/appimage/appimage-copy-pre-extraction', () => ({
@@ -57,10 +69,10 @@ import {
   FORK_STAGING_FAILURE_LOG,
   armForkBackgroundDownload,
   consumeForkBackgroundDownloadFailure,
-  forkInstallsOnQuit,
   forkStagedUpdateVersion,
   forkStagingUpdateVersion,
   failForkStaging,
+  isForkBackgroundDownloadArmed,
   noteForkUpdateDownloaded,
   planForkCheckFailure,
   planForkFoundUpdate,
@@ -70,6 +82,10 @@ import {
   shouldHoldForkUpdateCheck,
   shouldPreserveForkDownloadedContext
 } from './fork-background-download'
+import { downloadForkBackgroundUpdate } from './updater-background-class'
+import { AvailableUpdate } from '../../main/updater/lifecycle/available-update'
+import { UpdateDownloads } from '../../main/updater/lifecycle/update-downloads'
+import { UpdateFeed } from '../../main/updater/releases/update-feed'
 
 const hostPlatform = process.platform
 
@@ -87,19 +103,10 @@ afterEach(() => {
   usePlatform(hostPlatform)
   nativeAutoUpdater.removeAllListeners()
   beginMacUpdateDownload()
+  isExternallyManagedLinuxInstallMock.mockReset().mockResolvedValue(false)
 })
 
 describe('fork background download decisions', () => {
-  // updater-setup ORs this onto upstream's interactive-Linux-non-root rule.
-  it('adds install-on-quit only for an interactive fork session off Linux', () => {
-    expect(forkInstallsOnQuit('interactive', 'darwin')).toBe(false)
-    useReadyFeed()
-    expect(forkInstallsOnQuit('interactive', 'darwin')).toBe(true)
-    expect(forkInstallsOnQuit('interactive', 'win32')).toBe(true)
-    expect(forkInstallsOnQuit('interactive', 'linux')).toBe(false)
-    expect(forkInstallsOnQuit('supervised-headless-serve', 'darwin')).toBe(false)
-  })
-
   it('downloads a new version once, then does not prompt again for that same version', () => {
     useReadyFeed()
     expect(
@@ -637,64 +644,151 @@ describe('fork updater handler wiring', () => {
   it('keeps the manual offer when the build is not a fork build', async () => {
     registerForkBuild(false)
     resetForkBackgroundDownloadState()
-    let status: UpdateStatus = { state: 'checking' }
-    const sendStatus = vi.fn()
-    const beginForkBackgroundDownload = vi.fn()
-    const { autoUpdater, emit } = testAutoUpdater()
-    const { registerAutoUpdaterHandlers } = await import('../../main/updater/updater-events')
-    registerAutoUpdaterHandlers({
-      autoUpdater,
-      clearBackgroundCheckLaunchPending: vi.fn(),
-      clearAvailableUpdateContext: vi.fn(),
-      consumeMissingManifestPrereleaseFallbackResult: vi.fn(() => null),
-      getPublishingWindowLastGoodCheck: vi.fn(() => null),
-      getMissingManifestPrereleaseFallbackUserInitiated: vi.fn(() => null),
-      getCurrentStatus: () => status,
-      getActiveUpdateCheckEventAttemptId: vi.fn(() => 1),
-      getKnownReleaseUrl: vi.fn(() => undefined),
-      getPendingInstallVersion: () => '',
-      getUserInitiatedCheck: () => false,
-      handleQuitAndInstallFailure: vi.fn(() => false),
-      isQuitAndInstallHandoffActive: vi.fn(() => false),
-      hasInstallableDownloadedVersion: vi.fn(() => false),
-      isLocalBuildCheck: vi.fn(() => false),
-      isPinnedBuildCheck: vi.fn(() => false),
-      shouldHandleUpdaterErrorEvent: vi.fn(() => true),
-      clearUpdateAvailableEventPending: vi.fn(),
-      isActiveUpdateCheckAttempt: vi.fn(() => true),
-      markUpdateCheckEventAttempt: vi.fn(() => true),
-      markUpdateAvailableEventPending: vi.fn(),
-      markMissingManifestPrereleaseFallbackChecking: vi.fn(),
-      performQuitAndInstall: vi.fn(),
-      commitStagedMacInstall: vi.fn(),
-      finishMacStaging: vi.fn(() => null),
-      failMacStaging: vi.fn(),
-      isAwaitingMacStaging: vi.fn(() => false),
-      isMacStagingDeferredToInstall: vi.fn(() => false),
-      shouldAcceptDownloadedUpdate: vi.fn((_version: string, obsolete: boolean) => !obsolete),
-      watchMacStaging: vi.fn(),
-      shouldDeferMacQuitForInstall: vi.fn(() => true),
-      recordCompletedUpdateCheck: vi.fn(),
-      restoreReleaseUpdateSource: vi.fn(),
-      sendCheckFailureStatus: vi.fn(),
-      sendErrorStatus: vi.fn(),
-      sendStatus,
-      hasActiveDownloadAttempt: vi.fn(() => false),
-      publishDownloadProgress: vi.fn(),
-      handleDownloadErrorEvent: vi.fn(() => false),
-      // Without team policy or automatic downloads the offer is just the status.
-      publishUpdateOffer: vi.fn((next: UpdateStatus) => sendStatus(next)),
-      scheduleAutomaticUpdateCheck: vi.fn(),
-      shouldSuppressMissingManifestPrereleaseFallbackEvent: vi.fn(() => false),
-      suppressMissingManifestPrereleaseFallbackPromiseFailure: vi.fn(),
-      offerAvailableVersion: vi.fn(),
-      clearUserInitiatedCheck: vi.fn()
-    })
+    const { emit, sendStatus, beginForkBackgroundDownload, setStatus } = await wireHandlers()
+    setStatus({ state: 'checking' })
     emit('update-available', { version: '2.0.0' })
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(beginForkBackgroundDownload).not.toHaveBeenCalled()
-    expect(sendStatus).toHaveBeenCalledWith(
-      expect.objectContaining({ state: 'available', version: '2.0.0', changelog: null })
+    await vi.waitFor(() =>
+      expect(sendStatus).toHaveBeenCalledWith(
+        expect.objectContaining({ state: 'available', version: '2.0.0', changelog: null })
+      )
     )
+    expect(beginForkBackgroundDownload).not.toHaveBeenCalled()
+  })
+})
+
+describe('Linux async background download installability check', () => {
+  function createLinuxDownloadHarness(
+    options: { downloadUpdate?: ReturnType<typeof vi.fn>; hold?: (version: string) => boolean } = {}
+  ) {
+    let current: UpdateStatus = { state: 'checking' }
+    let resolveCheck!: (value: boolean) => void
+    isExternallyManagedLinuxInstallMock.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveCheck = resolve
+        })
+    )
+    const sent: UpdateStatus[] = []
+    const sendError = vi.fn()
+    const downloadUpdate = options.downloadUpdate ?? vi.fn(async () => undefined)
+    const feed = new UpdateFeed()
+    vi.spyOn(feed, 'autoUpdater').mockReturnValue({ downloadUpdate } as never)
+    const available = new AvailableUpdate(feed)
+    const status = {
+      get current() {
+        return current
+      },
+      send: vi.fn((next: UpdateStatus) => {
+        current = next
+        sent.push(next)
+      }),
+      sendError,
+      sendLocalBuildError: vi.fn()
+    }
+    const downloads = new UpdateDownloads({
+      settings: { isAutomaticDownloadAndInstallEnabled: () => false },
+      feed,
+      available,
+      check: { launchPending: false, queuedUserCheck: null },
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only exercises status.current/send/sendError/sendLocalBuildError.
+      status: status as never,
+      schedule: { scheduleIn: vi.fn() },
+      teamRules: {
+        hold: (version: string) => options.hold?.(version) ?? false,
+        allows: () => true,
+        requires: () => false,
+        requiredStatusFields: () => ({})
+      } as never,
+      quitTimeInstall: {
+        isSupported: true,
+        applyToOffer: vi.fn(),
+        isMacStagingDeferred: () => false
+      } as never,
+      requiredRestart: { publishDownload: vi.fn() },
+      macStaging: { finish: vi.fn(() => null), version: null },
+      handoff: { isAdmitted: false, isRequested: false },
+      preparation: { deferUnsupervisedServe: () => false },
+      installs: { request: vi.fn() },
+      recheck: vi.fn()
+    })
+    return {
+      downloads,
+      sent,
+      sendError,
+      downloadUpdate,
+      resolveCheck: (value: boolean) => resolveCheck(value),
+      start: (version = '2.0.0') =>
+        downloadForkBackgroundUpdate(
+          {
+            available,
+            // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: downloadForkBackgroundUpdate reads status.current and calls status.send.
+            status: status as never,
+            downloads
+          },
+          version
+        )
+    }
+  }
+
+  it('stays armed across async Linux check, starts download, and falls back silently on failure', async () => {
+    usePlatform('linux')
+    useReadyFeed()
+    const info = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    const downloadUpdate = vi.fn(async () => {
+      throw new Error('network reset')
+    })
+    const harness = createLinuxDownloadHarness({ downloadUpdate })
+    harness.start('2.0.0')
+    expect(harness.downloads.isCheckingLinuxInstallability).toBe(true)
+    expect(isForkBackgroundDownloadArmed()).toBe(true)
+    expect(harness.sent).toEqual([])
+
+    harness.resolveCheck(false)
+    await vi.waitFor(() => expect(downloadUpdate).toHaveBeenCalledOnce())
+    await vi.waitFor(() =>
+      expect(harness.sent.at(-1)).toEqual({ state: 'available', version: '2.0.0', changelog: null })
+    )
+    expect(harness.sent.map((item) => item.state)).toEqual(['downloading', 'available'])
+    expect(harness.sendError).not.toHaveBeenCalled()
+    expect(isForkBackgroundDownloadArmed()).toBe(false)
+    expect(info).toHaveBeenCalledWith(FORK_BACKGROUND_DOWNLOAD_FAILURE_LOG)
+    info.mockRestore()
+  })
+
+  it('disarms and emits externallyManaged available offer when Linux install is externally managed', async () => {
+    usePlatform('linux')
+    useReadyFeed()
+    const harness = createLinuxDownloadHarness()
+    harness.start('2.0.0')
+    expect(isForkBackgroundDownloadArmed()).toBe(true)
+    expect(harness.sent).toEqual([])
+
+    harness.resolveCheck(true)
+    await vi.waitFor(() =>
+      expect(harness.sent).toEqual([
+        { state: 'available', version: '2.0.0', changelog: null, externallyManaged: true }
+      ])
+    )
+    expect(isForkBackgroundDownloadArmed()).toBe(false)
+    expect(harness.downloadUpdate).not.toHaveBeenCalled()
+    expect(harness.sendError).not.toHaveBeenCalled()
+  })
+
+  it('disarms and falls back to available when an early-return guard triggers in .then()', async () => {
+    usePlatform('linux')
+    useReadyFeed()
+    let held = false
+    const harness = createLinuxDownloadHarness({ hold: () => held })
+    harness.start('2.0.0')
+    expect(isForkBackgroundDownloadArmed()).toBe(true)
+    held = true
+    harness.resolveCheck(false)
+
+    await vi.waitFor(() =>
+      expect(harness.sent).toEqual([{ state: 'available', version: '2.0.0', changelog: null }])
+    )
+    expect(isForkBackgroundDownloadArmed()).toBe(false)
+    expect(harness.downloadUpdate).not.toHaveBeenCalled()
+    expect(harness.sendError).not.toHaveBeenCalled()
   })
 })

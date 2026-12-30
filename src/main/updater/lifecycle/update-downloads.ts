@@ -43,6 +43,11 @@ import {
   consumeForkBackgroundDownloadFailure,
   isForkBackgroundDownloadArmed
 } from '../../../fork/main/fork-background-download'
+import {
+  abortForkLinuxBackgroundDownload,
+  finishForkBackgroundDownloadStart,
+  settleForkExternallyManagedLinux
+} from '../../../fork/main/updater-background-class'
 
 /** Offers a found update, downloads it, and passes a finished download on to be installed. */
 export class UpdateDownloads {
@@ -109,6 +114,10 @@ export class UpdateDownloads {
     } else if (autoDownload) {
       this.downloadOfferAutomatically()
     }
+  }
+
+  get isCheckingLinuxInstallability(): boolean {
+    return this.checkingLinuxInstallabilityGeneration === this.updater.available.offerGeneration
   }
 
   hasActiveDownloadAttempt(): boolean {
@@ -413,9 +422,15 @@ export class UpdateDownloads {
           teamRules.hold(version) ||
           (automatic && !this.canDownloadAutomatically(version))
         ) {
+          if (backgroundDownload) {
+            abortForkLinuxBackgroundDownload(this.updater, version)
+          }
           return
         }
         if (externallyManaged) {
+          if (backgroundDownload && settleForkExternallyManagedLinux(this.updater, version)) {
+            return
+          }
           recordUpdaterLifecycle('linux_package_externally_managed_download_blocked', { version })
           recordDownloadOutcome(automatic, false, 'deferred', 'externally_managed')
           // A refused Linux pin still owns the release feed; unwind it or background checks remain disabled.
@@ -426,6 +441,17 @@ export class UpdateDownloads {
           return
         }
         this.continueDownload(version, automatic)
+        if (backgroundDownload) {
+          finishForkBackgroundDownloadStart(this.updater, version)
+        }
+      })
+      .catch(() => {
+        if (this.checkingLinuxInstallabilityGeneration === offerGeneration) {
+          this.checkingLinuxInstallabilityGeneration = null
+        }
+        if (backgroundDownload) {
+          abortForkLinuxBackgroundDownload(this.updater, version)
+        }
       })
   }
 
@@ -494,12 +520,12 @@ export class UpdateDownloads {
       ? staging.then(runAttempt, (error: unknown) => {
           if (this.isAttemptActive(attempt)) {
             this.clearActiveDownload(attempt)
-          }
-          const forkFallback = consumeForkBackgroundDownloadFailure(version)
-          if (forkFallback) {
-            available.endDownload()
-            status.send(forkFallback)
-            return
+            const forkFallback = consumeForkBackgroundDownloadFailure(version)
+            if (forkFallback) {
+              available.endDownload()
+              status.send(forkFallback)
+              return
+            }
           }
           throw error
         })

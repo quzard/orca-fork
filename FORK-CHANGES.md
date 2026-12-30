@@ -24,7 +24,7 @@
 - 不移动、复制、重新缩进或重新格式化上游代码。包住一个上游表达式会让它的行重新缩进，不允许；改成加一行（展开、调用、提前返回）。
 - 钩子调用尽量少占行，放在稳定的代码旁边。只有这一行自己说明不了时才加 `// fork:` 注释。
 - 行数上限（`max-lines`，不算空行和注释：`.ts`/`.tsx`/`.mts`/`.cts` 统一 500 行，`.mjs` 600 行）。若上游文件因为钩子行超过上限，才在文件第一行加 `/* oxlint-disable max-lines -- fork: hook call only */`，并在 `config/max-lines-baseline.txt` 末尾追加 `# fork: hook lines in upstream files at the cap` 及对应的 `inline <路径>` 行：上游的 `pnpm check:max-lines-ratchet`（`pnpm lint` 的一步）只放行列在里面的豁免。不为了躲上限把上游代码搬进 fork 文件。
-- 上游在 `.oxlintrc.json` 将 `max-lines` 从 300/400 行提升至 500 行后，原先的 15 个 fork 豁免均已不再需要并已全部移除，当前活跃 `# fork:` 豁免为 0 条，`config/max-lines-baseline.txt` 与上游完全一致。日后若再出现需要豁免的文件，仍将 fork 条目作为一块放在文件末尾，不要随手跑 `pnpm check:max-lines-ratchet --prune`（它会重写排序并打散 fork 注释块）；文件不再需要豁免时立即删掉对应条目。
+- 上游在 `.oxlintrc.json` 将 `max-lines` 从 300/400 行提升至 500 行后，原先的 15 个 fork 豁免均已不再需要并已全部移除；当前活跃 `# fork:` 豁免为 1 条（`src/main/updater/lifecycle/update-downloads.ts`，上游本体已达 500 行上限）。日后若再出现需要豁免的文件，仍将 fork 条目作为一块放在文件末尾，不要随手跑 `pnpm check:max-lines-ratchet --prune`（它会重写排序并打散 fork 注释块）；文件不再需要豁免时立即删掉对应条目。
 - `pnpm lint` 在 fork 上只应在上游 main 自己也失败的地方失败。
 - fork 测试只放在 `src/fork/**/*.fork.test.ts(x)`，不往上游测试文件里加用例或 mock。
 - 上游覆盖了某个 fork 行为时，删掉 fork 代码，用上游的，并在本文件里标成「已移除」。

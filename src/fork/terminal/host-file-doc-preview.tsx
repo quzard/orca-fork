@@ -78,6 +78,6 @@ export function registerHostFileDocPreviews(): void {
     location: documentLocation,
     // Images past one reply page through upstream #70447 (files.statTerminalArtifact / readTerminalArtifactChunk).
     readDocumentResource: (target, worktreeId, absolutePath) =>
-      readHostFilePreview({ target, worktreeId, absolutePath })
+      readHostFilePreview({ target, worktreeId, absolutePath }, {})
   })
 }

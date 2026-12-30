@@ -36,7 +36,7 @@ vi.mock('electron', () => ({
 vi.mock('../../main/updater/linux-package/linux-update-package-type', () => ({
   getLinuxPackageType: () => 'non-root',
   getLinuxRootPackageType: () => null,
-  isExternallyManagedLinuxInstall: () => false
+  isExternallyManagedLinuxInstall: () => Promise.resolve(false)
 }))
 
 vi.mock('../../main/cli/appimage/appimage-copy-pre-extraction', () => ({
@@ -404,6 +404,9 @@ describe('fork updater handler wiring', () => {
       sendCheckFailureStatus: vi.fn(),
       sendErrorStatus,
       sendStatus,
+      hasActiveDownloadAttempt: vi.fn(() => false),
+      publishDownloadProgress: vi.fn(),
+      handleDownloadErrorEvent: vi.fn(() => false),
       // Without team policy or automatic downloads the offer is just the status.
       publishUpdateOffer: vi.fn((next: UpdateStatus) => sendStatus(next)),
       scheduleAutomaticUpdateCheck: vi.fn(),
@@ -676,6 +679,9 @@ describe('fork updater handler wiring', () => {
       sendCheckFailureStatus: vi.fn(),
       sendErrorStatus: vi.fn(),
       sendStatus,
+      hasActiveDownloadAttempt: vi.fn(() => false),
+      publishDownloadProgress: vi.fn(),
+      handleDownloadErrorEvent: vi.fn(() => false),
       // Without team policy or automatic downloads the offer is just the status.
       publishUpdateOffer: vi.fn((next: UpdateStatus) => sendStatus(next)),
       scheduleAutomaticUpdateCheck: vi.fn(),

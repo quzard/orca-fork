@@ -26,6 +26,7 @@ import {
 import { getProjectGroupExecutionHostIdForRows, getVisibleSidebarHostIds } from './host-filtering'
 import { summarizeHostRows } from './host-section-workspace-count'
 import { localizeProjectHeader, localizeRowsToHost } from './project-header-localization'
+import type { SidebarOccurrencePlan } from './sidebar-row-host'
 
 export type HostSectionOption = {
   id: ExecutionHostId
@@ -109,6 +110,7 @@ export function addHostSectionRows(args: {
   retainSingleHostHeader?: boolean
   /** Places a project group with no rows of its own in its projects' host sections. */
   getProjectGroupHostIds?: (groupId: string) => readonly ExecutionHostId[]
+  hostIdOf: SidebarOccurrencePlan['hostIdOf']
   /** The checkout whose icon a project header shared by every host draws. */
   getProjectIconRepo?: (sectionKey: string) => Repo | undefined
 }): HostSectionRow[] {
@@ -313,7 +315,7 @@ export function addHostSectionRows(args: {
       ...(host.vmState ? { vmState: host.vmState } : {}),
       connectionStatus: host.connectionStatus,
       collapsed,
-      ...summarizeHostRows(hostRows, collapsed && !args.forceCollapseHosts)
+      ...summarizeHostRows(hostRows, collapsed && !args.forceCollapseHosts, hostId, args.hostIdOf)
     })
     if (!collapsed) {
       result.push(

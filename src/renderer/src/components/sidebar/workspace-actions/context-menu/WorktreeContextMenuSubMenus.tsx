@@ -20,9 +20,9 @@ import {
   DropdownMenuSubTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import { getProjectGroupMoveTargets } from '../../../../../../shared/project/groups/project-group-move-targets'
-import { worktreeMenuGroups } from '../../../../../../shared/fork-hooks/worktree-menu-groups'
-import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
+import { getProjectGroupMoveTargets } from '#shared/project/groups/project-group-move-targets'
+import { worktreeMenuGroups } from '#shared/fork-hooks/worktree-menu-groups'
+import { isFolderRepo } from '#shared/repository/repo-kind'
 import { getProjectGroupMoveTargetHosts } from '@/store/project-groups/project-group-owner-routing'
 import { ProjectGroupMoveTargetName } from '../../worktree-list/rows/ProjectGroupMoveTargetName'
 import type { WorktreeContextMenuModel } from './use-worktree-context-menu-model'

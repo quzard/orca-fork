@@ -8,6 +8,7 @@ import {
   clearWorktreeSleepIntent,
   markWorktreeSleepIntent
 } from '../../renderer/src/lib/workspace/sleep/worktree-sleep-intent'
+import { workspaceSleepTarget } from '../../renderer/src/components/sidebar/workspace-actions/sleep/workspace-sleep-target'
 import { showWorkspaceListChangedToast } from '../../renderer/src/components/sidebar/worktree-list/listing/stale-workspace-list-toast'
 import type { WorktreeDeleteIdentity } from '../../renderer/src/components/sidebar/workspace-actions/deletion/worktree-delete-request'
 import { useAppStore } from '../../renderer/src/store'
@@ -126,7 +127,12 @@ export async function removeWorkspaceFromOrca(
   }
   try {
     currentState.shutdownWorktreeBrowsers(worktree.id)
-    await currentState.shutdownWorktreeTerminals(worktree.id, { keepIdentifiers: true })
+    if (typeof window !== 'undefined' && typeof window.api?.worktrees?.sleep === 'function') {
+      const sleepTarget = workspaceSleepTarget(currentState, worktree.id)
+      if (!('refused' in sleepTarget)) {
+        await window.api.worktrees.sleep({ targets: [sleepTarget], markChatsAsleep: true })
+      }
+    }
   } catch (error) {
     // The archive already landed; the workspace is gone from the list either way.
     console.error('Failed to stop a removed workspace:', error)

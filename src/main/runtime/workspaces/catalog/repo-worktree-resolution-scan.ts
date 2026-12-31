@@ -2,7 +2,7 @@ import {
   resolveRegisteredMissingRepoWorktreeScan,
   resolveRegisteredTrueEmptyRepoScan
 } from '../../../../shared/fork-hooks/missing-worktree-metadata'
-import type { GitWorktreeInfo } from '../../../../shared/worktree/types'
+import type { GitWorktreeInfo } from '#shared/worktree/types'
 import { listRegisteredWorktreeCatalog } from '../../../workspaces/catalog/worktree-catalog-scan-availability'
 import type { LocalProjectWorktreeGitOptions } from '../../../workspaces/execution-host/project-runtime-git-options'
 

@@ -34,7 +34,10 @@ export type OrcadReleaseTarget = {
 }
 
 /** Version alone is not identity: a tag can be republished, and two releases can list one checksum. */
-function isSameOrcadRelease(staged: OrcadReleaseTarget, checked: OrcadReleaseTarget): boolean {
+export function isSameOrcadRelease(
+  staged: OrcadReleaseTarget,
+  checked: OrcadReleaseTarget
+): boolean {
   return (
     staged.tag === checked.tag &&
     staged.version === checked.version &&
@@ -60,7 +63,7 @@ export async function stagedOrcadReleaseStands(
   )
 }
 
-export type OrcadReleaseResolution =
+type OrcadReleaseResolution =
   | { available: true; release: OrcadReleaseTarget }
   | { available: false; reason: 'not-published' | 'asset-missing' | 'non-stable-latest' }
 

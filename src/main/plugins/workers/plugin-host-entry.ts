@@ -10,14 +10,11 @@ import {
   PLUGIN_HOST_STRUCTURED_IPC_ENV,
   PLUGIN_WORKER_SHUTDOWN_GRACE_MS,
   pluginWorkerFatal
-} from '../../../shared/plugins/workers/plugin-host-protocol'
-import { pluginError, type PluginEnvelope } from '../../../shared/plugins/frames/plugin-protocol'
-import {
-  decodeStructuredValue,
-  encodeStructuredValue
-} from '../../../shared/runtime/structured-json-codec'
-import { PLUGIN_HOST_API } from '../../../shared/plugins/workers/plugin-host-api'
-import { registerPluginHostApiMethods } from '../../../shared/plugins/workers/plugin-host-api-registry'
+} from '#shared/plugins/workers/plugin-host-protocol'
+import { pluginError, type PluginEnvelope } from '#shared/plugins/frames/plugin-protocol'
+import { decodeStructuredValue, encodeStructuredValue } from '#shared/runtime/structured-json-codec'
+import { PLUGIN_HOST_API } from '#shared/plugins/workers/plugin-host-api'
+import { registerPluginHostApiMethods } from '#shared/plugins/workers/plugin-host-api-registry'
 import { FORK_PLUGIN_HOST_API } from '../../../fork/plugins/host-api-spec'
 
 // worker 进程看不到主进程的登记。host.has 在 activate 之前就要认 fork.*。

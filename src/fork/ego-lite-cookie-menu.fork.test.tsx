@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { createContext, useContext, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { BrowserSessionProfile } from '../shared/browser/workspaces/browser-workspace-types'
 
@@ -18,7 +18,6 @@ const { sessionImportDataFromBrowser } = vi.hoisted(() => ({
   }))
 }))
 
-vi.mock('@/components/ui/select', () => selectStubs())
 vi.mock('@/components/ui/dialog', () => dialogStubs())
 vi.mock('@/store/index', () => ({ useAppStore: appStoreStub() }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
@@ -26,6 +25,7 @@ vi.mock('@/lib/browser/cookies/browser-cookie-import-toast', () => ({
   emitBrowserCookieImportToast: vi.fn()
 }))
 
+import { TooltipProvider } from '../renderer/src/components/ui/tooltip'
 import { BrowserDataImportDialog } from '../renderer/src/components/browser-pane/import/BrowserDataImportDialog'
 import { BrowserProfileRow } from '../renderer/src/components/settings/browser/profiles/BrowserProfileRow'
 import { registerEgoLiteCookieBrowser } from './ego-lite-cookie-browser'
@@ -57,14 +57,16 @@ const egoLite = {
 
 function renderDialog(detectedBrowsers: (typeof chrome)[]): void {
   render(
-    <BrowserDataImportDialog
-      open
-      onOpenChange={vi.fn()}
-      profileId="default"
-      detectedBrowsers={detectedBrowsers}
-      detectedBrowsersLoaded
-      onFetchDetectedBrowsers={vi.fn()}
-    />
+    <TooltipProvider>
+      <BrowserDataImportDialog
+        open
+        onOpenChange={vi.fn()}
+        profileId="default"
+        detectedBrowsers={detectedBrowsers}
+        detectedBrowsersLoaded
+        onFetchDetectedBrowsers={vi.fn()}
+      />
+    </TooltipProvider>
   )
 }
 
@@ -98,20 +100,24 @@ describe('browser import dialog — Ego Lite', () => {
 
   it('lists every discovered Ego Lite profile next to Chrome', () => {
     renderDialog([chrome, egoLite])
-    expect(screen.getByRole('option', { name: /Google Chrome\s*Default/ })).toBeTruthy()
-    expect(screen.getByRole('option', { name: /Ego Lite\s*Personal/ })).toBeTruthy()
-    expect(screen.getByRole('option', { name: /Ego Lite\s*Work/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Google Chrome\s+Default/ })).toBeTruthy()
+    const egoLiteRow = screen.getByRole('button', { name: /Ego Lite.*Personal and Work/ })
+    expect(egoLiteRow).toBeTruthy()
+    fireEvent.click(egoLiteRow)
+    expect(screen.getByRole('button', { name: /Personal/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Work/ })).toBeTruthy()
   })
 
   it('hides Ego Lite when it was not discovered, same as a missing browser', () => {
     renderDialog([chrome])
-    expect(screen.getByRole('option', { name: /Google Chrome/ })).toBeTruthy()
-    expect(screen.queryByRole('option', { name: /Ego Lite/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /Google Chrome/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Ego Lite/ })).toBeNull()
   })
 
   it('imports cookies from the chosen Ego Lite profile through the unified import', async () => {
     renderDialog([chrome, egoLite])
-    fireEvent.click(screen.getByRole('option', { name: /Ego Lite\s*Work/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Ego Lite/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Work/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Import' }))
 
     await waitFor(() => expect(sessionImportDataFromBrowser).toHaveBeenCalledTimes(1))
@@ -126,47 +132,11 @@ describe('browser import dialog — Ego Lite', () => {
   })
 })
 
-const noValueChange = (): void => undefined
-const SelectContext = createContext<(value: string) => void>(noValueChange)
-
-function selectStubs(): Record<string, unknown> {
-  const passthrough = ({ children }: { children?: ReactNode }): ReactNode => children
-  return {
-    Select: ({
-      children,
-      onValueChange
-    }: {
-      children?: ReactNode
-      onValueChange?: (value: string) => void
-    }): ReactNode => (
-      <SelectContext.Provider value={onValueChange ?? noValueChange}>
-        {children}
-      </SelectContext.Provider>
-    ),
-    SelectTrigger: () => null,
-    SelectValue: passthrough,
-    SelectContent: passthrough,
-    SelectItem: function SelectItem({
-      children,
-      value
-    }: {
-      children?: ReactNode
-      value: string
-    }): ReactNode {
-      const onValueChange = useContext(SelectContext)
-      return (
-        <button type="button" role="option" onClick={() => onValueChange(value)}>
-          {children}
-        </button>
-      )
-    }
-  }
-}
-
 function dialogStubs(): Record<string, unknown> {
   const passthrough = ({ children }: { children?: ReactNode }): ReactNode => <div>{children}</div>
   return {
     Dialog: passthrough,
+    DialogClose: passthrough,
     DialogContent: passthrough,
     DialogDescription: passthrough,
     DialogFooter: passthrough,

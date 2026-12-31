@@ -2,8 +2,8 @@ import { assertLiveInputTurn } from '../../native-chat/agent-session-wire/provid
 import * as sharedPool from '../shared-server/acp-shared-server-pool'
 import { startAcpStructuredSession } from './start/acp-structured-start'
 
-import type { AgentChatPermissionChoice } from '../../../shared/agent-launch/permissions/agent-chat-permission-mode'
-import type { AgentSessionExecutionLocation } from '../../../shared/agent-session/lifecycle/agent-session-record'
+import type { AgentChatPermissionChoice } from '#shared/agent-launch/permissions/agent-chat-permission-mode'
+import type { AgentSessionExecutionLocation } from '#shared/agent-session/lifecycle/agent-session-record'
 import { AgentSessionAcquisitionExitUnprovenError } from '../../native-chat/agent-session-wire/acquisition/structured-agent-session-acquisition-errors'
 
 import type * as adapterTypes from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
@@ -296,9 +296,8 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
     const s = this.session(id)
     // The host keeps later messages until a held steer settles, unless the agent takes them now.
     return childState.isAcpReadySession(s) &&
-      s.turns.running &&
-      s.turns.steersMail &&
-      s.turns.takesSteerNow &&
+      (s.turns.takesPromptBetweenRounds ||
+        (s.turns.running && s.turns.steersMail && s.turns.takesSteerNow)) &&
       !this.dispatchGates.preparing(s)
       ? 'inject'
       : 'queue'
@@ -334,6 +333,13 @@ export class AcpStructuredSessionAdapter implements SessionAdapter {
   stopBackgroundTasks: NonNullable<SessionAdapter['stopBackgroundTasks']> = (i) =>
     childStop.stopAcpChildren(this.live(i.sessionId), i.fence, i.taskIds, i.acknowledge)
   backgroundTaskStops = (id: string) => childStop.acpChildStopCapabilities(this.session(id))
+
+  helperBackgroundCommand: SessionAdapter['helperBackgroundCommand'] = (sessionId) => {
+    const session = this.children.sessions.get(sessionId)
+    return session && !session.ended && session.spec.dialect.inTurnBackgroundExecute
+      ? session.helperBackgroundCommand?.()
+      : undefined
+  }
 
   // A released or closed session's start has no reader left for its ending.
   closeSession: NonNullable<SessionAdapter['closeSession']> = (sessionId, observe, options) => {

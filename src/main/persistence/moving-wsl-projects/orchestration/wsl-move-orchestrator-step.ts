@@ -4,22 +4,23 @@
  * record, so a choice the user made meanwhile (a release, Not now) wins over the step's stale view.
  */
 import { wslMoveJournalKey } from '#shared/wsl-move/wsl-move-cutover'
-import { wslMoveStartFieldsOf } from '../../../../shared/wsl-move/wsl-move-request'
-import { wslMoveErrorCode } from '../../../../shared/wsl-move/wsl-move-error-code'
+import { wslMoveStartFieldsOf } from '#shared/wsl-move/wsl-move-request'
+import { wslMoveErrorCode } from '#shared/wsl-move/wsl-move-error-code'
 import type {
   WslHostFailedStep,
   WslHostHang,
-  WslHostFailureReason
+  WslHostFailureReason,
+  WslSharedServerKind
 } from '#shared/remote-runtime/wsl-hosts/wsl-host-failure-reason'
 import type {
   WslMovePreview,
   WslMoveRefusal,
   WslMoveResult
-} from '../../../../shared/wsl-move/wsl-move-driver-types'
+} from '#shared/wsl-move/wsl-move-driver-types'
 import type {
   WslMoveOrchestratorRecord,
   WslMoveOrchestratorTrigger
-} from '../../../../shared/wsl-move/wsl-move-orchestrator-types'
+} from '#shared/wsl-move/wsl-move-orchestrator-types'
 import {
   withWslMoveAutoMoveNoticeConfirmed,
   withWslMoveUserAskLapsed,
@@ -122,7 +123,12 @@ export type WslMoveOrchestratorStepEnd =
   | { away: Exclude<WslMovePresence, 'away'> }
   | { unverified: true }
   | { notRunning: true }
-  | { hostFailed: WslHostFailureReason; step?: WslHostFailedStep; hang?: WslHostHang }
+  | {
+      hostFailed: WslHostFailureReason
+      step?: WslHostFailedStep
+      hang?: WslHostHang
+      sharedServer?: WslSharedServerKind
+    }
   | { keptDisconnected: true }
   | { held: true }
   | undefined

@@ -7,7 +7,7 @@ const harness = vi.hoisted(() => {
   const state: {
     ownerHostIds: ExecutionHostId[]
     shutdownWorktreeBrowsers: ReturnType<typeof vi.fn>
-    shutdownWorktreeTerminals: ReturnType<typeof vi.fn>
+    sleepWorktrees: ReturnType<typeof vi.fn>
     updateWorktreeMeta: ReturnType<typeof vi.fn>
     worktree: {
       id: string
@@ -27,8 +27,9 @@ const harness = vi.hoisted(() => {
     shutdownWorktreeBrowsers: vi.fn(async () => {
       order.push('browsers')
     }),
-    shutdownWorktreeTerminals: vi.fn(async () => {
+    sleepWorktrees: vi.fn(async () => {
       order.push('terminals')
+      return []
     }),
     updateWorktreeMeta: vi.fn(async () => {
       order.push('archive')
@@ -69,6 +70,17 @@ vi.mock('../../renderer/src/lib/workspace/ownership/worktree-operation-route', (
   getWorktreeOperationOwnerHostIds: () => harness.state.ownerHostIds
 }))
 
+vi.mock(
+  '../../renderer/src/components/sidebar/workspace-actions/sleep/workspace-sleep-target',
+  () => ({
+    workspaceSleepTarget: (_state: unknown, worktreeId: string) => ({
+      worktreeId,
+      terminalHost: { kind: 'self' as const },
+      chatHosts: [{ kind: 'self' as const }]
+    })
+  })
+)
+
 vi.mock('../../renderer/src/store', () => ({
   useAppStore: {
     getState: () => harness.state,
@@ -104,9 +116,19 @@ describe('remove one workspace from Orca', () => {
         }
       }
     })
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: {
+        api: {
+          worktrees: {
+            sleep: harness.state.sleepWorktrees
+          }
+        }
+      }
+    })
     harness.order.length = 0
     harness.state.shutdownWorktreeBrowsers.mockClear()
-    harness.state.shutdownWorktreeTerminals.mockClear()
+    harness.state.sleepWorktrees.mockClear()
     harness.state.updateWorktreeMeta.mockClear()
     harness.state.setState.mockClear()
     harness.state.worktree = { id: 'wt-1', repoId: 'web', hostId: DEVBOX }
@@ -120,8 +142,15 @@ describe('remove one workspace from Orca', () => {
     expect(removed).toBe(true)
     expect(harness.order).toEqual(['archive', 'browsers', 'terminals'])
     expect(harness.state.shutdownWorktreeBrowsers).toHaveBeenCalledWith('wt-1')
-    expect(harness.state.shutdownWorktreeTerminals).toHaveBeenCalledWith('wt-1', {
-      keepIdentifiers: true
+    expect(harness.state.sleepWorktrees).toHaveBeenCalledWith({
+      targets: [
+        {
+          worktreeId: 'wt-1',
+          terminalHost: { kind: 'self' },
+          chatHosts: [{ kind: 'self' }]
+        }
+      ],
+      markChatsAsleep: true
     })
     expect(harness.state.updateWorktreeMeta).toHaveBeenCalledWith(
       'wt-1',
@@ -141,7 +170,7 @@ describe('remove one workspace from Orca', () => {
     const removed = await removeWorkspaceFromOrca({ id: 'wt-1', hostId: DEVBOX })
     expect(removed).toBe(false)
     expect(harness.order).toEqual(['archive'])
-    expect(harness.state.shutdownWorktreeTerminals).not.toHaveBeenCalled()
+    expect(harness.state.sleepWorktrees).not.toHaveBeenCalled()
     expect(storage.get(DURABLE_WORKSPACE_ARCHIVE_STORAGE_KEY) ?? '[]').toBe('[]')
   })
 

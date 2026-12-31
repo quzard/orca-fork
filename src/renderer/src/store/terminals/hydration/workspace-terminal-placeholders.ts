@@ -13,7 +13,7 @@ import { parseWorkspaceKey } from '#shared/workspace/identity/workspace-scope'
 import { applyRegisteredDurableArchiveToRow } from '#shared/fork-hooks/workspace-durable-archive'
 import { splitWorktreeIdForFilesystem } from '#shared/worktree/id'
 
-export function getPathDisplayName(path: string, fallback: string): string {
+function getPathDisplayName(path: string, fallback: string): string {
   const normalized = path.trim().replace(/[\\/]+$/g, '')
   const basename = normalized.split(/[\\/]/).findLast(Boolean)?.trim()
   return basename || fallback

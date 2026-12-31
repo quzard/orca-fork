@@ -14,8 +14,7 @@ import {
   pagedFilePreviewResult,
   pagedTextFileResult,
   previewableBinaryMimeType,
-  readFileInChunks,
-  type ChunkedFileReader
+  readFileInChunks
 } from '@/runtime/files/reads/runtime-paged-file-read'
 import { BINARY_PROBE_BYTES } from '../../shared/file-preview/binary-buffer'
 import { rasterImageExceedsPreviewLimits } from '../../shared/file-preview/raster-image-prefix-limits'
@@ -39,6 +38,8 @@ import {
 const GRANT_WRITE_MAX_BYTES = 512 * 1024
 /** Under files.hostFile.readChunk's 512 KiB cap. */
 const PREFIX_CHUNK_BYTES = 384 * 1024
+
+type ChunkedFileReader = Parameters<typeof readFileInChunks>[0]
 
 type HostFileSnapshot = RuntimeFileSnapshot & { fileId?: string }
 export type HostFile = Pick<

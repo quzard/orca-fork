@@ -71,6 +71,7 @@ function makeSectionRowsArgs(repos: readonly Repo[], worktrees: Worktree[]): Sec
   }
   return {
     groupBy: 'repo',
+    hideDefaultBranchWorkspace: false,
     sortBy: 'manual',
     projectOrderBy: 'manual',
     pinnedDisplayPolicy: 'single-location',

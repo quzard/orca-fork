@@ -321,6 +321,7 @@ describe('workspace folder delete before registration', () => {
 
     expect(runWorktreeDeletesInParallel).toHaveBeenCalledWith([workspace], {
       force: true,
+      mayForce: expect.any(Function),
       onForceDeleted: expect.any(Function),
       confirmedDiscards: expect.any(Map)
     })
@@ -411,6 +412,7 @@ describe('workspace folder delete dialog', () => {
 
     expect(runWorktreeDeletesInParallel).toHaveBeenCalledWith([workspace], {
       force: true,
+      mayForce: expect.any(Function),
       onForceDeleted: expect.any(Function),
       confirmedDiscards: expect.any(Map)
     })
@@ -432,6 +434,7 @@ describe('workspace folder delete dialog', () => {
 
     expect(runWorktreeDeletesInParallel).toHaveBeenCalledWith([workspace], {
       force: true,
+      mayForce: expect.any(Function),
       onForceDeleted: expect.any(Function),
       confirmedDiscards: expect.any(Map)
     })
@@ -657,6 +660,7 @@ describe('workspace folder delete dialog', () => {
     await vi.waitFor(() => {
       expect(runWorktreeDeletesInParallel).toHaveBeenCalledWith([workspace], {
         force: true,
+        mayForce: expect.any(Function),
         onForceDeleted: expect.any(Function),
         confirmedDiscards: expect.any(Map)
       })
@@ -746,6 +750,7 @@ describe('workspace folder delete dialog', () => {
     await vi.waitFor(() => {
       expect(runWorktreeDeletesInParallel).toHaveBeenCalledWith([sshFolder], {
         force: true,
+        mayForce: expect.any(Function),
         onForceDeleted: expect.any(Function),
         confirmedDiscards: expect.any(Map)
       })

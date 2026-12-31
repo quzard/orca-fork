@@ -346,10 +346,6 @@ launchd 里签名可能停在签名私钥的钥匙串确认上。`--bootstrap` �
 - 钩子与接线：薄钩子登记表在 `src/shared/fork-hooks/web-document-title.ts`（浏览器安全，仅含 `import type`）；实现与入口在 `src/fork/web/document-title.tsx` 和 `src/fork/web/register-web.tsx`。上游仅改三处：`src/renderer/src/web/main.tsx` 调用 `registerForkWebClient()`、`src/renderer/src/web/pairing/web-runtime-environment.ts` 在保存/清除已配对环境时通知 `observeWebEnvironmentChange`、`src/renderer/src/web/preload-api/preferences/web-preferences-store.ts` 在收到主机设置与写入本地设置时通知 `observeWebHostSettings` / `observeWebLocalSettings`。未登记时全部钩子为同步空操作。
 - 测试：`src/fork/web/document-title.fork.test.tsx`（6 级优先级解析、未登记空操作、配对/状态/设置/本地重命名/清除响应、重配对与过期回包隔离、与 PDF 导出临时标题共存）。
 
-## 暂修：Orca Web 标签页固定/取消固定同步（待上游 PR 合并）
+## 暂修：Orca Web 标签页固定/取消固定同步（已移除，上游 #98372 已合入）
 
-上游 PR #73430 在 Orca Web 禁用 `server-layout-frames` 后，Web 端没有 `serverLayoutApplyRoute`，导致 `refusingBotSideChats` 静默丢弃 Bot 侧聊的固定操作（而菜单仍显示「固定标签」）；同时 `mirrorTabPinnedToHost` 仅同步 `terminal` 标签，导致 `agent-session` / `browser` / `editor` / `diff` 的固定与取消固定均不会持久化到主机；服务端 `session.tabs.setTabProps` 也拒绝主布局托管的 Bot 侧聊固定。该修复已同步推送至上游 PR 分支 `fix/web-pin-tab-sync`，待上游合并后随每日同步自然收敛回上游。
-
-- 服务端：新增并广播 `bots.home-pin.v3`（`BOTS_HOME_PIN_SESSION_TABS_SIDE_CHATS_RUNTIME_CAPABILITY`）；`SessionTabPropertyEdits.set` 先交 `mainLayoutRenames.setTabProps` 处理，`main-layout-renames.ts` 对主布局拥有的非队友工作区允许固定 Bot 侧聊（仍经 `layout.applyCommand` + `leadChatOf` 保持 Home 置顶），继续拒绝取消固定 Home、队友 `person:` 工作区及无主布局回退路径上的侧聊固定。
-- 客户端：`mirrorTabPinnedToHost` 覆盖全部主机托管标签类型（`terminal`、`agent-session`、`browser`、`editor`、`diff`），跳过 `room` 等虚拟视图；`bot-host-capability.ts` / `bot-host-status.ts` 在 Web 端按 `bots.home-pin.v3` 判定 `BotPinRule`（对接旧版 v2 主机时隐藏无效的「固定标签」菜单项）；`bot-side-chat-pin-rule.ts` 在主机具备 `v3` 能力且为己方工作区时放行经 `session.tabs.setTabProps` 镜像的固定操作。
-- 测试：`src/main/runtime/session-tabs/layout/session-tab-property-edits-bot-pin.test.ts` 与 `src/renderer/src/store/slices/tabs/web-pin-tab-sync.test.ts`。
+已移除。上游 PR #98372（`1700ae1d137`）已合入全部服务端 `bots.home-pin.v3` 能力、主布局托管侧聊固定、聊天行显式 `isPinned: false` 发布与客户端全类型标签固定镜像，并移除了 mock 导向的渲染进程单测 `src/renderer/src/store/slices/tabs/web-pin-tab-sync.test.ts`。涉及的 9 个上游文件均已完全回到上游，fork 不再保留任何覆盖。

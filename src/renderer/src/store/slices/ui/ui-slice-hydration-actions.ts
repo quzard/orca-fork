@@ -50,7 +50,6 @@ import {
   keepUnchangedHydratedFields,
   hydratedFieldsAreState
 } from './ui-slice-hydration-sanitizers'
-import { hydrateSidebarGroupBy } from '../../../../../shared/fork-hooks/sidebar-group-mode'
 import {
   hydrateOneShotNoticesSeen,
   hydrateReadAndBotState,
@@ -125,8 +124,7 @@ export function createUiHydrationActions(set: AppStoreSet, _get: AppStoreGet): P
             typeof ui.rightSidebarOpen === 'boolean' ? ui.rightSidebarOpen : !isTabWindow(),
           ...normalizeRightSidebarRoute(ui.rightSidebarTab),
           ...sanitizeActivityBarArrangement(ui, s),
-          // fork: a saved Project value opens the registered host-and-directory view.
-          groupBy: hydrateSidebarGroupBy(ui.groupBy),
+          groupBy: (ui.groupBy as UISlice['groupBy'] | 'parent') === 'parent' ? 'repo' : ui.groupBy,
           sortBy,
           // Why: main-process getUI() already normalized this (defaulting to 'manual'); read it through without migrating.
           projectOrderBy: ui.projectOrderBy,

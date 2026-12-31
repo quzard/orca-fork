@@ -12,7 +12,6 @@ import {
   openProjectWindowCreateComposer,
   openWorkspaceWindowCreateComposer
 } from '@/lib/workspace/creation/project-window-create-target'
-import { renderSidebarHeaderExtra } from '../../../../../shared/fork-hooks/sidebar-chrome'
 import type { AddRepoDialogEntryRequest } from '../project-admission/dialog/add-repo-dialog-types'
 import { AddProjectMenu } from '../project-admission/menu/AddProjectMenu'
 import SidebarWorkspaceOptionsMenu from '../worktree-list/controls/SidebarWorkspaceOptionsMenu'
@@ -190,7 +189,6 @@ export function SidebarHeaderActions({
       data-sidebar-header-actions=""
       data-sidebar-actions-open={actionsPinned || undefined}
     >
-      {renderSidebarHeaderExtra()}
       {createInSearchRow && !inboxShowing && !hideAddProject && !agentsViewActive ? (
         <div className={cn('flex shrink-0 items-center', reveal)}>
           <AddProjectButton

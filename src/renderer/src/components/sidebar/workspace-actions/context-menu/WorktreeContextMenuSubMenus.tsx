@@ -21,7 +21,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import { getProjectGroupMoveTargets } from '#shared/project/groups/project-group-move-targets'
-import { worktreeMenuGroups } from '#shared/fork-hooks/worktree-menu-groups'
 import { isFolderRepo } from '#shared/repository/repo-kind'
 import { getProjectGroupMoveTargetHosts } from '@/store/project-groups/project-group-owner-routing'
 import { ProjectGroupMoveTargetName } from '../../worktree-list/rows/ProjectGroupMoveTargetName'
@@ -126,15 +125,7 @@ export function WorktreeProjectGroupSubMenu({ model }: { model: WorktreeContextM
     return null
   }
   const moveChoices = getProjectGroupMoveTargets(projectGroups, repo)
-  const menuGroups = worktreeMenuGroups({
-    worktree: model.worktree,
-    repo,
-    projectGroups,
-    moveChoices,
-    handleMoveProjectToGroup: model.handleMoveProjectToGroup,
-    handleRemoveProjectFromGroup: model.handleRemoveProjectFromGroup
-  })
-  const moveChoiceHosts = getProjectGroupMoveTargetHosts(projectGroups, menuGroups.groups, repo)
+  const moveChoiceHosts = getProjectGroupMoveTargetHosts(projectGroups, moveChoices, repo)
   return (
     <DropdownMenuSub>
       <DropdownMenuSubTrigger disabled={isDeleting}>
@@ -146,28 +137,28 @@ export function WorktreeProjectGroupSubMenu({ model }: { model: WorktreeContextM
           <FolderPlus className="size-3.5" />
           {t('auto.components.sidebar.WorktreeContextMenu.503ec0f8e6', 'New group from project')}
         </DropdownMenuItem>
-        {menuGroups.currentGroupId ? (
-          <DropdownMenuItem onSelect={menuGroups.onRemove} disabled={isDeleting}>
+        {repo.projectGroupId ? (
+          <DropdownMenuItem onSelect={model.handleRemoveProjectFromGroup} disabled={isDeleting}>
             <CircleX className="size-3.5" />
             {t('auto.components.sidebar.WorktreeContextMenu.d35dfeae58', 'Remove from group')}
           </DropdownMenuItem>
         ) : null}
-        {menuGroups.groups.length > 0 ? (
+        {moveChoices.length > 0 ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>
               {t('auto.components.sidebar.WorktreeContextMenu.76865d827f', 'Move to group')}
             </DropdownMenuLabel>
             <DropdownMenuRadioGroup
-              value={menuGroups.currentGroupId ?? ''}
-              onValueChange={menuGroups.onMove}
+              value={repo.projectGroupId ?? ''}
+              onValueChange={model.handleMoveProjectToGroup}
             >
-              {menuGroups.groups.map((group) => (
+              {moveChoices.map((group) => (
                 <DropdownMenuRadioItem
                   key={group.id}
                   value={group.id}
                   textValue={group.name}
-                  disabled={isDeleting || menuGroups.currentGroupId === group.id}
+                  disabled={isDeleting || repo.projectGroupId === group.id}
                 >
                   <ProjectGroupMoveTargetName
                     name={group.name}

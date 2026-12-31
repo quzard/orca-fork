@@ -27,10 +27,6 @@ import { getFolderWorkspaceHostId } from '../../../../shared/folder-workspaces/f
 import { isSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { isLocalSharedUnreadUpdate } from '../slices/workspace-attention/shared-workspace-unread'
 import { selectFolderWorkspaces } from '../workspaces/catalog/workspace-record-fields'
-import {
-  folderWorkspaceUpdateNotApplied,
-  folderWorkspaceUpdateRequest
-} from '../../../../shared/fork-hooks/sidebar-field-clear'
 
 /** Folder create/update/delete bodies; createRepoSlice loads them on first call. Update and delete
  *  take the store as it was when the caller invoked them, since they read it before their first await. */
@@ -125,14 +121,12 @@ export function createFolderWorkspaceMutationActions(
       try {
         const updated =
           target.kind === 'local'
-            ? await window.api.folderWorkspaces.update(
-                folderWorkspaceUpdateRequest(folderWorkspaceId, updates)
-              )
+            ? await window.api.folderWorkspaces.update({ folderWorkspaceId, updates })
             : (
                 await callRuntimeRpc(
                   target,
                   'folderWorkspace.update',
-                  folderWorkspaceUpdateRequest(folderWorkspaceId, updates),
+                  { folderWorkspaceId, updates },
                   { timeoutMs: 15_000 }
                 )
               ).folderWorkspace
@@ -149,7 +143,10 @@ export function createFolderWorkspaceMutationActions(
           })
           return false
         }
-        if (folderWorkspaceUpdateNotApplied(updates, updated)) {
+        if (
+          (updates.diffComments !== undefined && updated.diffComments === undefined) ||
+          (updates.linkedItems !== undefined && updated.linkedItems === undefined)
+        ) {
           // Older hosts can strip optional fields; reconcile instead of reporting an unsaved edit.
           await reconcileFailedFolderWorkspaceUpdate({
             target,

@@ -19,16 +19,8 @@
     },
     "sidebar": {
       "archivedWorkspaces": "Removed from Orca ({{value0}})",
-      "groupHostMismatch": "Workspaces can only move within the same host.",
-      "groupMoveFailed": "Could not move the workspace.",
-      "groupNotOnHost": "This group is not saved on that host.",
-      "groupRollbackFailed": "{{error}} Could not put back: {{names}}.",
-      "hiddenWorkspaces": "Hidden workspaces",
-      "hostTooOldForGroups": "Update Orca on this host to move workspaces between groups.",
       "restoreWorkspace": "Restore",
-      "searchWorkspaces": "Search workspaces",
-      "hostMode": "Host",
-      "hostModeDescription": "Group workspaces by execution host, then by directory."
+      "searchWorkspaces": "Search workspaces"
     },
     "workspaceDelete": {
       "alsoDeleteFolder": "Also delete folder",
@@ -42,7 +34,6 @@
     "workspaceRemoval": {
       "ambiguous": "This workspace has multiple execution hosts. Its terminal ownership must be resolved before removal.",
       "failed": "Could not remove this workspace from Orca",
-      "menu": "Remove from Orca",
       "removed": "Workspace removed from Orca",
       "undo": "Undo"
     }

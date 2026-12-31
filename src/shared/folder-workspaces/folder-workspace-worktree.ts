@@ -10,7 +10,6 @@ import { composeWorktreeHostIdentity } from '../worktree/host-qualified-identity
 import { normalizeWorkspaceCreatorProvenance } from '../workspace/identity/workspace-creator-provenance'
 import { getWorkspaceAttachments } from '../workspace-attachments/workspace-attachments'
 import { normalizeWorkspaceAttachment } from '../workspace-attachments/workspace-attachment-normalization'
-import { forkWorkspaceFields } from '../fork-hooks/sidebar-group-membership'
 
 /** Folder Worktrees borrow repoId for their project group; it is never null, so absence cannot detect a non-Git workspace.
  * Keep prefix creation/recognition together to avoid drift. */
@@ -132,7 +131,6 @@ export function folderWorkspaceToWorktree(folderWorkspace: FolderWorkspace): Wor
     isPinned: folderWorkspace.isPinned,
     sortOrder: folderWorkspace.sortOrder,
     manualOrder: folderWorkspace.manualOrder,
-    ...forkWorkspaceFields(folderWorkspace),
     lastActivityAt: folderWorkspace.lastActivityAt,
     ...(folderWorkspace.smartTier !== undefined
       ? { smartTier: folderWorkspace.smartTier, smartAt: folderWorkspace.smartAt }

@@ -7,7 +7,6 @@ import {
 } from '../../../shared/worktree/id'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
 import type { Worktree } from '../../../shared/worktree/types'
-import { forkWorkspaceFields } from '../../../shared/fork-hooks/sidebar-group-membership'
 import { normalizeWorkspaceCreatorProvenance } from '../../../shared/workspace/identity/workspace-creator-provenance'
 
 export function getFolderWorkspaceRootId(repo: Repo): string {
@@ -74,7 +73,6 @@ export function mergeFolderWorkspace(repo: Repo, worktreeId: string, meta: Workt
     isPinned: meta.isPinned ?? false,
     sortOrder: meta.sortOrder ?? 0,
     ...(meta.manualOrder !== undefined ? { manualOrder: meta.manualOrder } : {}),
-    ...forkWorkspaceFields(meta),
     lastActivityAt: meta.lastActivityAt ?? 0,
     ...(meta.smartTier !== undefined ? { smartTier: meta.smartTier, smartAt: meta.smartAt } : {}),
     ...(meta.createdAt !== undefined ? { createdAt: meta.createdAt } : {}),

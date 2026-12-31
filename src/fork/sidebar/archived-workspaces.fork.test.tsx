@@ -20,7 +20,7 @@ vi.mock('../../renderer/src/store', () => ({
   )
 }))
 
-import { renderVisibilityArchivedSlot } from '../../shared/fork-hooks/sidebar-chrome'
+import { renderVisibilityArchivedSlot } from '../../shared/fork-hooks/workspace-durable-archive'
 import { registerArchivedWorkspaceSlot } from './archived-workspaces'
 
 function repo(id: string, extra: Partial<Repo> = {}): Repo {

@@ -5,7 +5,6 @@ import {
   type HiddenProjects
 } from '../../project/catalog/hidden-projects'
 import type { Worktree } from '../../worktree/types'
-import { hasProjectHeaderChrome } from '../../fork-hooks/sidebar-group-mode'
 import type { WorktreeGroupBy } from '../row-types'
 
 export function getEmptyProjectPlaceholderRepoIds(args: {
@@ -20,7 +19,7 @@ export function getEmptyProjectPlaceholderRepoIds(args: {
   /** Repos whose checkout a VM create in progress has not adopted; its pending row stands for them. */
   pendingVmRepoIds?: ReadonlySet<string>
 }): Set<string> {
-  if (!hasProjectHeaderChrome(args.groupBy)) {
+  if (args.groupBy !== 'repo') {
     return new Set()
   }
 

@@ -76,7 +76,6 @@ export type WorktreeRow = {
   lineageDescendantIdentities?: WorktreeLineageSource
   hostContextLabel?: string
   showProjectName?: boolean
-  directoryLabel?: string
 }
 
 export type ImportedWorktreesCardCandidate = {

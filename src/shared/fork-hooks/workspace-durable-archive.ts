@@ -1,6 +1,8 @@
 // fork: 软删除后的本机隐藏。未登记时扫描结果原样返回，不改 isArchived，也不清记录。
 
+import type { ReactNode } from 'react'
 import type { ExecutionHostId } from '../execution-host/execution-host'
+import type { Repo } from '../repository/repo-types'
 
 export type DurableArchiveRow = {
   id: string
@@ -39,11 +41,13 @@ type ReactivateImportedWorktrees = (
   projectId: string,
   worktreePaths: readonly string[]
 ) => Promise<boolean>
+type RenderVisibilityArchivedSlot = (args: { repo: Repo; hostId?: string }) => ReactNode
 
 let apply: ApplyDurableArchive | undefined
 let release: ReleaseDurableArchive | undefined
 let releaseRemoved: ReleaseRemovedWorkspace | undefined
 let reactivateImported: ReactivateImportedWorktrees | undefined
+let visibilityArchivedSlot: RenderVisibilityArchivedSlot | undefined
 
 export function registerDurableWorkspaceArchive(next: ApplyDurableArchive | undefined): void {
   apply = next
@@ -103,4 +107,14 @@ export async function reactivateRegisteredImportedWorktrees(
   worktreePaths: readonly string[]
 ): Promise<boolean> {
   return reactivateImported ? reactivateImported(projectId, worktreePaths) : true
+}
+
+export function registerVisibilityArchivedSlot(
+  render: RenderVisibilityArchivedSlot | undefined
+): void {
+  visibilityArchivedSlot = render
+}
+
+export function renderVisibilityArchivedSlot(args: { repo: Repo; hostId?: string }): ReactNode {
+  return visibilityArchivedSlot?.(args) ?? null
 }

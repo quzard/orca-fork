@@ -58,7 +58,6 @@ import type {
 } from '#shared/worktree/create-types'
 import type { WorkspaceLineage, WorktreeLineage } from '../../../shared/worktree/lineage-types'
 import type { WorktreeMeta } from '../../../shared/worktree/meta-types'
-import type { ClearableSidebarField } from '../../../shared/fork-hooks/sidebar-field-clear'
 import type {
   DetectedWorktreeListResult,
   GitHubPrStartPoint,
@@ -163,7 +162,6 @@ export type WorktreeApi = {
     worktreeId: string
     executionHostId?: ExecutionHostId
     updates: Partial<WorktreeMeta> & DiffCommentBaseMutation
-    clearFields?: ClearableSidebarField[]
   }) => Promise<Worktree | null>
   listLineage: (args?: { sinceRevision?: string }) => Promise<{
     unchanged?: boolean
@@ -241,7 +239,6 @@ export type FolderWorkspacesApi = {
         | 'isPinned'
         | 'sortOrder'
         | 'manualOrder'
-        | 'sidebarGroupId'
         | 'workspaceStatus'
         | 'createdWithAgent'
         | 'pendingFirstAgentMessageRename'
@@ -251,7 +248,6 @@ export type FolderWorkspacesApi = {
       >
     > &
       DiffCommentBaseMutation
-    clearFields?: ClearableSidebarField[]
   }) => Promise<FolderWorkspace | null>
   delete: (args: {
     folderWorkspaceId: string

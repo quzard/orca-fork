@@ -14,7 +14,6 @@ import type {
 import type { RuntimeCompatVerdict } from '../../remote-runtime/protocol/protocol-compat'
 import type { RuntimeHostBlockedReason } from '../../remote-runtime/host-status/runtime-host-status'
 import type { SshConnectionStatus } from '../../remote-runtime/ssh/ssh-types'
-import { forkHeaderHostId } from '../../fork-hooks/sidebar-group-mode'
 import type { Repo } from '../../repository/repo-types'
 import type { Row } from '../row-types'
 import { getFolderWorkspaceHostId } from './folder-workspace-host-id'
@@ -71,9 +70,6 @@ export function getRowHostId(row: Row, defaultHostId: ExecutionHostId): Executio
     case 'project-window-marker':
       return row.hostId
     case 'header':
-      if (forkHeaderHostId(row)) {
-        return forkHeaderHostId(row)
-      }
       return row.repo ? getRepoExecutionHostIdOrDefault(row.repo, defaultHostId) : null
   }
 }
@@ -107,7 +103,6 @@ export function addHostSectionRows(args: {
   forceCollapseHosts?: boolean
   // Projects remain primary in the default view; explicit host filters retain operational host headers.
   preferProjectGrouping?: boolean
-  retainSingleHostHeader?: boolean
   /** Places a project group with no rows of its own in its projects' host sections. */
   getProjectGroupHostIds?: (groupId: string) => readonly ExecutionHostId[]
   hostIdOf: SidebarOccurrencePlan['hostIdOf']
@@ -119,7 +114,6 @@ export function addHostSectionRows(args: {
     args.workspaceHostScope
   )
   if (
-    !args.retainSingleHostHeader &&
     args.preferProjectGrouping &&
     args.workspaceHostScope === ALL_EXECUTION_HOSTS_SCOPE &&
     !args.visibleWorkspaceHostIds
@@ -132,10 +126,10 @@ export function addHostSectionRows(args: {
       return iconRepo && iconRepo !== row.repo ? { ...row, iconRepo } : row
     })
   }
-  if (visibleHostIds && visibleHostIds.length <= 1 && !args.retainSingleHostHeader) {
+  if (visibleHostIds && visibleHostIds.length <= 1) {
     return localizeRowsToHost(args.rows, visibleHostIds[0])
   }
-  if (args.hostOptions.length <= 1 && !args.retainSingleHostHeader) {
+  if (args.hostOptions.length <= 1) {
     return localizeRowsToHost(args.rows, args.hostOptions[0]?.id)
   }
 
@@ -271,7 +265,7 @@ export function addHostSectionRows(args: {
   flushUnusedPendingRows(pendingRows)
 
   // Show host headers only for mixed hosts; registered empty hosts remain in the scope picker.
-  if (contentHostIds.size <= 1 && !args.retainSingleHostHeader) {
+  if (contentHostIds.size <= 1) {
     return localizeRowsToHost(args.rows, contentHostIds.values().next().value)
   }
 

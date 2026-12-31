@@ -11,7 +11,6 @@ import { resolveWorkspaceStatusInput } from '#shared/workspace/status/workspace-
 import { defineMethod, type RpcContext } from '../../core'
 import { rememberClientWrite } from '../client-writes/client-write-answers'
 import { resolveRpcWorkspaceCreatorProvenance } from '../../callers/workspace-creator-context'
-import { decodeSidebarFieldClears } from '../../../../../shared/fork-hooks/sidebar-field-clear'
 import { terminalImageViewerSupported } from '../../../terminal/launch/terminal-image-viewer-env'
 import { assertNotBotGroupHomeFolderWorkspace } from '../../../../bots/groups/bot-group-runtime'
 import {
@@ -114,18 +113,15 @@ export const FOLDER_WORKSPACE_METHODS = [
       return {
         folderWorkspace: await context.runtime.updateFolderWorkspace(
           params.folderWorkspaceId,
-          decodeSidebarFieldClears(
-            workspaceStatus === undefined
-              ? params.updates
-              : {
-                  ...params.updates,
-                  workspaceStatus: resolveWorkspaceStatusInput(
-                    workspaceStatus,
-                    () => context.runtime.parts.commands.getUIState().workspaceStatuses
-                  )
-                },
-            params.clearFields
-          ),
+          workspaceStatus === undefined
+            ? params.updates
+            : {
+                ...params.updates,
+                workspaceStatus: resolveWorkspaceStatusInput(
+                  workspaceStatus,
+                  () => context.runtime.parts.commands.getUIState().workspaceStatuses
+                )
+              },
           { requireUniqueId: params.requireUniqueId }
         )
       }

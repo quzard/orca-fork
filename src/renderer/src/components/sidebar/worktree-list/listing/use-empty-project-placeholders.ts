@@ -33,11 +33,7 @@ export function useEmptyProjectPlaceholderRepoIds(args: {
     defaultHostId
   } = args
   const worktreesByRepo = useAppStore((s) => selectWorktreesByRepo(s))
-  const hiddenVmCheckouts = useSyncExternalStore(
-    subscribeHiddenVmCheckouts,
-    readHiddenVmCheckouts,
-    readHiddenVmCheckouts
-  )
+  const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
   return useMemo(
     () =>
       getEmptyProjectPlaceholderRepoIds({

@@ -12,10 +12,6 @@ import {
 } from '@/lib/list-interaction/windowed-command-navigation'
 import { useWindowedCommandVirtualizer } from '@/lib/list-interaction/use-windowed-command-virtualizer'
 import type { Worktree } from '../../../../../shared/worktree/types'
-import {
-  filterRegisteredWorkspaceChoices,
-  formatRegisteredWorkspaceChoice
-} from '../../../../../shared/fork-hooks/sidebar-chrome'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   filterWorkspaceComboboxOptions,
@@ -72,10 +68,7 @@ export function WorkspaceComboboxList({
   const [highlightedId, setHighlightedId] = React.useState<string | null>(null)
 
   const filtered = React.useMemo(
-    () =>
-      filterRegisteredWorkspaceChoices(worktrees, query, (items, rawQuery) =>
-        filterWorkspaceComboboxOptions(items, rawQuery, sharedNames)
-      ),
+    () => filterWorkspaceComboboxOptions(worktrees, query, sharedNames),
     [worktrees, query, sharedNames]
   )
   const itemIds = React.useMemo(() => filtered.map((worktree) => worktree.id), [filtered])
@@ -174,9 +167,7 @@ export function WorkspaceComboboxList({
                     />
                   ) : null}
                   <span className="truncate">
-                    {formatRegisteredWorkspaceChoice(worktree)?.label ?? (
-                      <WorkspaceName worktree={worktree} sharedNames={sharedNames} />
-                    )}
+                    <WorkspaceName worktree={worktree} sharedNames={sharedNames} />
                   </span>
                   {worktree.project ? (
                     <span className="ml-auto max-w-[45%] shrink-0 truncate pl-3 text-xs text-muted-foreground">

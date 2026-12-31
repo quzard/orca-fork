@@ -1,16 +1,11 @@
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import { getDefaultUIState } from '../../../shared/orca-profiles/constants'
-import { normalizeRegisteredGroupBy } from '../../../shared/fork-hooks/sidebar-group-mode'
 import {
   parseRightSidebarExplorerView,
   parseRightSidebarTab
 } from '../../../shared/ui-chrome/window-chrome-ui-state'
 
 export function normalizeGroupBy(groupBy: unknown): PersistedState['ui']['groupBy'] {
-  const registered = normalizeRegisteredGroupBy(groupBy)
-  if (registered) {
-    return registered
-  }
   if (
     groupBy === 'none' ||
     groupBy === 'workspace-status' ||

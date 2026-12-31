@@ -7,7 +7,6 @@ import { queueWorkspaceActivationTerminalFocus } from '@/lib/workspace/activatio
 import { seedAgentTabStateAfterWorktreeCreate } from '@/lib/workspace/creation/worktree-creation-agent-seeds'
 import type { ActivateAndRevealResult } from '@/lib/workspace/activation/worktree-activation-outcome'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
-import { applyRegisteredSidebarGroup } from '../../../../../shared/fork-hooks/workspace-composer-seed'
 
 export async function completeWorktreeCreation(args: {
   creationId: string
@@ -81,12 +80,6 @@ export async function completeWorktreeCreation(args: {
     useAppStore.getState().removePendingWorktreeCreation(args.creationId, { cleanupVm: false })
   }
 
-  // fork: 登记的分组。没有分组或未登记时立即返回。
-  await applyRegisteredSidebarGroup(
-    args.worktreeId,
-    request.sidebarGroupId,
-    request.workspaceRunContext?.hostId ?? request.executionHostId
-  )
   // Why: note persistence is cosmetic and should not delay the visible workspace handoff.
   if (request.note) {
     try {

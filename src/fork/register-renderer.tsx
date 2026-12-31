@@ -1,7 +1,6 @@
 import { i18n } from '@/i18n/i18n'
-import { useAppStore } from '@/store'
 import { registerPostImportHook } from '../shared/fork-hooks/post-import'
-import { registerHiddenWorktreeSearch } from '../shared/fork-hooks/sidebar-chrome'
+import { registerSidebarPreferProjectGrouping } from '../shared/fork-hooks/sidebar-host-sections'
 import {
   registerDurableWorkspaceArchive,
   registerDurableWorkspaceArchiveRelease,
@@ -18,17 +17,7 @@ import {
   reactivateImportedWorktrees,
   releaseRemovedWorkspaceArchive
 } from './sidebar/workspace-archive-release'
-import { installHostDirectoryRowPlan } from './sidebar/install-row-plan'
-import { registerHostDirectorySortReader } from './sidebar/section-keys'
-import { registerSidebarMenuSlots } from './sidebar/sidebar-menu-slots'
-import { registerDirectoryPrefix } from './sidebar/directory-prefix'
-import { registerCardIdentity } from './sidebar/card-identity'
-import { registerWorkspaceChoice } from './sidebar/workspace-choice'
-import { registerWorkspaceGroupDropHandler } from './sidebar/workspace-group-drop'
-import { registerWorkspaceMenuGroups } from './sidebar/menu-groups'
-import { registerForkModeLabels } from './sidebar/mode-labels'
 import { registerForkWorkspaceFolderDelete } from './sidebar/workspace-folder-delete'
-import { registerComposerSeed } from './sidebar/register-composer-seed'
 import { installForkLocaleOverlays } from './i18n/locale-overlay'
 import { registerNestedCopyDemotion } from './terminal/file-link-nested-demotion'
 import { registerHostFileDocPreviews } from './terminal/host-file-doc-preview'
@@ -40,27 +29,14 @@ import { registerForkModules } from './register'
 /** Renderer hooks. Kept out of the node program so it can read the app store. */
 export function registerForkRendererModules(): void {
   installForkLocaleOverlays(i18n)
-  installHostDirectoryRowPlan()
-  registerHostDirectorySortReader(() => useAppStore.getState().sortBy)
-  registerSidebarMenuSlots()
-  registerDirectoryPrefix()
-  registerCardIdentity()
+  registerSidebarPreferProjectGrouping(false)
   registerArchivedWorkspaceSlot()
-  registerWorkspaceChoice()
-  registerWorkspaceGroupDropHandler()
-  registerWorkspaceMenuGroups()
-  registerForkModeLabels()
   registerForkWorkspaceFolderDelete()
   registerDurableWorkspaceArchive(stampWorkspaceArchive)
   registerDurableWorkspaceArchiveRelease(releaseDurableArchiveForWorkspace)
   registerRemovedWorkspaceArchiveRelease(releaseRemovedWorkspaceArchive)
   registerImportedWorktreeReactivate(reactivateImportedWorktrees)
-  registerHiddenWorktreeSearch({
-    minimum: 1,
-    matches: (worktree, query) => (worktree.branch ?? '').toLocaleLowerCase().includes(query)
-  })
   registerNestedCopyDemotion()
-  registerComposerSeed()
   registerHostFileDocPreviews()
   registerLargeHostFileReads()
   registerHostCsvPreviews()
@@ -71,7 +47,7 @@ export function registerForkRendererModules(): void {
   registerAiVaultRendererModules()
 }
 
-/** Renderer entry (src/renderer/src/main.tsx): grouping modes first, then the render slots. */
+/** Renderer entry (src/renderer/src/main.tsx): shared flags first, then renderer hooks. */
 export function registerForkRenderer(): void {
   registerForkModules()
   registerForkRendererModules()

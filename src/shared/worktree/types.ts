@@ -139,8 +139,6 @@ export type Worktree = {
   sortOrder: number
   /** User-authored sidebar ordering. Higher values render earlier in Manual sort. */
   manualOrder?: number
-  /** Sidebar project group for this workspace. null means ungrouped. */
-  sidebarGroupId?: string | null
   /** Recent's key, stamped by the owning host on events (and still by the window). */
   lastActivityAt: number
   /** Smart's tier, stamped by the owning host on agent transitions; absent is Rest. */

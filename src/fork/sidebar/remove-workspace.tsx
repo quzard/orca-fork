@@ -33,9 +33,6 @@ export const workspaceRemovalLabels = {
   },
   get undo() {
     return forkTranslate('fork.workspaceRemoval.undo', 'Undo')
-  },
-  get menu() {
-    return forkTranslate('fork.workspaceRemoval.menu', 'Remove from Orca')
   }
 }
 

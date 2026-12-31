@@ -1,6 +1,4 @@
 import React from 'react'
-import { renderWorktreeDirectoryPrefix } from '../../../../../../shared/fork-hooks/sidebar-chrome'
-import { renderRegisteredCardTitleTrailing } from '../../../../../../shared/fork-hooks/sidebar-card-identity'
 import CacheTimer from '../activity/CacheTimer'
 import { TruncatedSidebarLabel } from '../../../ui/truncated-sidebar-label'
 import { TabFace } from '../../threads/unified/TabFace'
@@ -87,7 +85,7 @@ function CardTitle({
   const rolledUpUnread = useWorktreeCardRolledUpUnread()
   const unread = card.showUnreadEmphasis || rolledUpUnread
   const quietLine = worktreeLineMark(useWorktreeCardTitleStatus()) === null && card.compactLine
-  const titleField = (
+  return (
     <WorktreeTitleInlineRename
       displayName={card.visibleCardTitle}
       renameFrom={card.lineTask ? card.worktree.displayName : undefined}
@@ -108,18 +106,6 @@ function CardTitle({
         affiliateListMode ? undefined : () => card.setRenamingWorktreeId(null)
       }
     />
-  )
-  // 卡片模板替换了 WorktreeCardHeader 之后，主机目录行的项目名只剩数据、不再上屏。
-  // 重命名时让出标题位置；平时把 directory prefix 画在分支名前面，和旧标题栏一致。
-  if (card.titleRenaming) {
-    return titleField
-  }
-  return (
-    <>
-      {renderWorktreeDirectoryPrefix(card.directoryLabel, card.worktree.path)}
-      {titleField}
-      {renderRegisteredCardTitleTrailing(card, props.tooltip)}
-    </>
   )
 }
 

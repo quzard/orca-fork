@@ -41,7 +41,6 @@ import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 import type { WorktreeRowDragState } from '../drag/row-state'
-import { workspaceDropGroupKey } from '../../../../../../shared/fork-hooks/sidebar-chrome'
 import type { Translate } from '@/i18n/use-translate'
 
 export type WorktreeVirtualRowContext = {
@@ -249,9 +248,6 @@ export function renderWorktreeVirtualRow(
       data-worktree-virtual-row-key={String(vItem.key)}
       data-worktree-virtual-row-start={vItem.start}
       data-index={vItem.index}
-      data-workspace-sidebar-group={
-        row.type === 'item' ? workspaceDropGroupKey(row.sectionKey) : undefined
-      }
       ref={ctx.measureVirtualRowElement}
       data-workspace-status-drop-target={itemWorkspaceStatus ? '' : undefined}
       data-workspace-status={itemWorkspaceStatus ?? undefined}

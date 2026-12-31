@@ -12,7 +12,6 @@ import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-
 import { isActiveSidebarWorkspace } from '../../../../../../shared/sidebar-list/selection/active-workspace'
 import WorktreeCard from '../../workspace-card/surface/WorktreeCard'
 import type { ActiveSurfaceVariant } from '../../workspace-card/controller/worktree-card-model'
-import { hasProjectHeaderChrome } from '../../../../../../shared/fork-hooks/sidebar-group-mode'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import type { LineageToggleHandler } from '../../workspace-card/identity/worktree-lineage-toggle-handler-cache'
@@ -67,9 +66,7 @@ export function renderWorktreeItemRow(
   headingRepo?: Repo
 ): React.JSX.Element {
   const { left: surfaceInset, right, contentIndent: cardContentIndent } = frame
-  const groupedByProject =
-    hasProjectHeaderChrome(ctx.groupBy) &&
-    (itemRow.sectionKey !== PINNED_GROUP_KEY || itemRow.directoryLabel !== undefined)
+  const groupedByProject = ctx.groupBy === 'repo' && itemRow.sectionKey !== PINNED_GROUP_KEY
   const worktreeIdentity = getWorktreeHostIdentity(itemRow.worktree)
   const isLineageDropTarget =
     ctx.worktreeDragState.draggingWorktreeId &&
@@ -160,7 +157,6 @@ export function renderWorktreeItemRow(
         onWorktreeCardClick={ctx.onWorktreeCardClick}
         onContextMenuSelect={ctx.onContextMenuSelect}
         hideRepoBadge={groupedByProject && !itemRow.showProjectName}
-        directoryLabel={itemRow.directoryLabel}
         offlineMarkInHeader={
           groupedByProject &&
           !itemRow.showProjectName &&

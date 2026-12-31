@@ -16,7 +16,6 @@ import type {
   WorktreeStatusDropAtIndexArgs
 } from './drop-commit-context'
 import type { WorktreeSidebarStatusDropTarget } from './worktree-sidebar-drop-preview'
-import { commitRegisteredWorkspaceGroupDrop } from '../../../../../../shared/fork-hooks/sidebar-chrome'
 import type { WorktreePointerDrag } from './row-state'
 
 type PointerDropCommitArgs = {
@@ -88,11 +87,6 @@ export function commitWorktreePointerDrop(args: PointerDropCommitArgs): void {
       groups: getWorkspaceKanbanSidebarDropGroups()
     })
   } else if (!isBackAtDragStart(drag.start, event.clientY, ctx.scrollRef.current)) {
-    // fork: a cross-group drop wins over lineage and status targets (no accidental parenting).
-    if (commitRegisteredWorkspaceGroupDrop(event, drag, ctx)) {
-      ctx.clearWorktreeDrag()
-      return
-    }
     const preferredStatusTarget = getPointerDragTarget(drag, ctx, event.clientX, event.clientY)
     if (preferredStatusTarget.lineageParentIdentity) {
       ctx.commitWorktreeLineageParentDrop(

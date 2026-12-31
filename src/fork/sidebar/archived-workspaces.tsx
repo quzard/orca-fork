@@ -5,15 +5,16 @@ import { forkTranslate } from '../i18n/fork-translate'
 import { Button } from '../../renderer/src/components/ui/button'
 import { Input } from '../../renderer/src/components/ui/input'
 import {
+  getSettingsFocusedExecutionHostId,
   getWorktreeExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID,
   normalizeExecutionHostId
 } from '../../shared/execution-host/execution-host'
 import type { Repo } from '../../shared/repository/repo-types'
 import { useAppStore } from '../../renderer/src/store'
 import { findRepoForHost } from '../../renderer/src/store/repos/repo-host-identity'
-import { registerVisibilityArchivedSlot } from '../../shared/fork-hooks/sidebar-chrome'
+import { registerVisibilityArchivedSlot } from '../../shared/fork-hooks/workspace-durable-archive'
 import { forgetWorkspaceArchive } from './durable-workspace-archive'
-import { hostDirectoryDefaultHostId } from './section-keys'
 
 function ArchivedWorkspaceList({
   repo,
@@ -24,10 +25,13 @@ function ArchivedWorkspaceList({
 }): React.JSX.Element | null {
   const worktreesByRepo = useAppStore((state) => state.worktreesByRepo)
   const repos = useAppStore((state) => state.repos)
+  const settings = useAppStore((state) => state.settings)
   const updateWorktreeMeta = useAppStore((state) => state.updateWorktreeMeta)
   const [query, setQuery] = useState('')
   // Rows and projects without a host belong to the sidebar's default host, as the list draws them.
-  const defaultHostId = hostDirectoryDefaultHostId()
+  const defaultHostId = settings
+    ? getSettingsFocusedExecutionHostId(settings)
+    : LOCAL_EXECUTION_HOST_ID
   const owner =
     normalizeExecutionHostId(hostId) ??
     getWorktreeExecutionHostId({ hostId: undefined }, repo, defaultHostId)

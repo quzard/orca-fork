@@ -1,7 +1,6 @@
 import type { ComposerGroups } from '../composer-groups'
 import { useMemo, useRef, useState } from 'react'
 import { isWorkspaceStatusId } from '../../../../../shared/workspace/status/workspace-statuses'
-import { readComposerSeed } from '../../../../../shared/fork-hooks/workspace-composer-seed'
 import { resolveWorkspaceCreationTarget } from '@/lib/workspace/creation/project-host-workspace-target'
 import { findActionableFolderProjectGroup } from '@/lib/workspace/creation/new-workspace-project-options'
 import type { ProjectGroup } from '../../../../../shared/project/groups/project-group-types'
@@ -55,8 +54,7 @@ export function useComposerInitialTargetState(groups: Pick<ComposerGroups, 'comp
       initialRepoId,
       activeRepoId: seedActiveRepoId,
       projectId: suggested?.projectId ?? initialRunSeed.projectId,
-      // fork: 登记后带入当前主机。未登记时仍用原来的种子主机。
-      hostId: readComposerSeed()?.hostId ?? initialRunSeed.hostId,
+      hostId: initialRunSeed.hostId,
       projectHostSetupId:
         suggested?.checkout?.projectHostSetupId ?? initialRunSeed.projectHostSetupId,
       projectHostSetupHostId:

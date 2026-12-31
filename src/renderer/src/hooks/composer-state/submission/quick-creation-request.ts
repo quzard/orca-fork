@@ -21,7 +21,6 @@ import type { WorkspaceCreationTargetResolution } from '@/lib/workspace/creation
 import type { OrcaVmRecipe } from '../../../../../shared/workspace-setup/orca-yaml-hook-types'
 import type { SetupDecision } from '../../../../../shared/worktree/create-types'
 import { toFolderWorkspaceLinkedTask } from '@/lib/workspace/creation/folder/folder-workspace-source-selection'
-import { sidebarGroupIdForCreate } from '../../../../../shared/fork-hooks/workspace-composer-seed'
 
 export function quickLaunchRoutes(
   store: AgentLaunchRouteStore,
@@ -143,7 +142,6 @@ export type QuickSubmitOptions = {
 export function buildQuickCreationRequest(
   input: QuickCreationRequestInput
 ): WorktreeCreationRequest {
-  const sidebarGroupId = sidebarGroupIdForCreate()
   const selection = input.selectedGitMemberIds && new Set(input.selectedGitMemberIds)
   const memberBaseBranches =
     selection && input.memberBaseBranches
@@ -153,8 +151,6 @@ export function buildQuickCreationRequest(
       : input.memberBaseBranches
   return {
     repoId: input.repoId,
-    // fork: 未登记或没有分组时不写这个字段。
-    ...(sidebarGroupId ? { sidebarGroupId } : {}),
     ...(input.ephemeralVmRecipe ? { ephemeralVmRecipe: input.ephemeralVmRecipe } : {}),
     worktreeCreateProgressMode: input.indeterminateProgress ? 'indeterminate' : 'stepped',
     ...(input.taskSourceContext ? { taskSourceContext: input.taskSourceContext } : {}),

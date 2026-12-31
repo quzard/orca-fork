@@ -15,7 +15,6 @@ import {
   DiffCommentDeliverySnapshotSchema,
   DiffCommentSchema
 } from '../../file-review/diff-comment-schema'
-import { CLEARABLE_SIDEBAR_FIELDS } from '../../fork-hooks/sidebar-field-clear'
 import { sleepingAgentLaunchConfigSchema } from '../../workspace-session/workspace-session-sleeping-agents'
 import { AgentArgs, LaunchPreferences } from '../terminal/agent-session-params'
 import { LaunchSourceParam } from '../agent-launch/launch-source-param'
@@ -111,7 +110,6 @@ export const FolderWorkspaceUpdate = lazyZodSchema(() =>
         isPinned: z.boolean().optional(),
         sortOrder: OptionalFiniteNumber,
         manualOrder: OptionalFiniteNumber,
-        sidebarGroupId: z.string().nullable().optional(),
         workspaceStatus: OptionalString,
         createdWithAgent: z.string().refine(isTuiAgent).optional(),
         pendingFirstAgentMessageRename: z.boolean().optional(),
@@ -121,8 +119,7 @@ export const FolderWorkspaceUpdate = lazyZodSchema(() =>
         diffCommentsBase: z.array(DiffCommentSchema).optional(),
         deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional()
       })
-      .superRefine(assertLinkedTaskSourceContextMatch),
-    clearFields: z.array(z.enum(CLEARABLE_SIDEBAR_FIELDS)).optional()
+      .superRefine(assertLinkedTaskSourceContextMatch)
   })
 )
 

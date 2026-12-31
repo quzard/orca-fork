@@ -4,7 +4,6 @@ import type {
   WorktreeVisibilityDefaults
 } from '#shared/repository/repo-types'
 import type { DetectedWorktree } from '#shared/worktree/types'
-import { hiddenWorktreeMatchesExtra } from '#shared/fork-hooks/sidebar-chrome'
 import {
   BUILT_IN_WORKTREE_VISIBILITY_SOURCES,
   createWorktreeVisibilitySourceMatcher,
@@ -199,8 +198,7 @@ export function buildWorktreeVisibilityListItems({
     if (
       searchQuery.lower &&
       !includesComposedSearchText(worktree.displayName.toLowerCase(), searchQuery) &&
-      !includesComposedSearchText(worktree.path.toLowerCase(), searchQuery) &&
-      !hiddenWorktreeMatchesExtra(worktree, searchQuery.lower)
+      !includesComposedSearchText(worktree.path.toLowerCase(), searchQuery)
     ) {
       continue
     }

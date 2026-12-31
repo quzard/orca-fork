@@ -1,6 +1,5 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
-import { CLEARABLE_SIDEBAR_FIELDS } from '../../fork-hooks/sidebar-field-clear'
 import {
   OptionalBoolean,
   OptionalFiniteNumber,
@@ -58,8 +57,6 @@ export const WorktreeSet = lazyZodSchema(() =>
     isPinned: OptionalBoolean,
     sortOrder: OptionalFiniteNumber,
     manualOrder: OptionalFiniteNumber,
-    sidebarGroupId: z.string().nullable().optional(),
-    clearFields: z.array(z.enum(CLEARABLE_SIDEBAR_FIELDS)).optional(),
     lastActivityAt: OptionalFiniteNumber,
     createdAt: OptionalFiniteNumber,
     sparseDirectories: z.array(z.string()).optional(),

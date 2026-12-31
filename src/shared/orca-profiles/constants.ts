@@ -9,6 +9,7 @@ import { DEFAULT_AGENT_ACTIVITY_DISPLAY_MODE } from '../agent-status/presentatio
 import type { GlobalSettings } from '../settings/global-settings-types'
 import type { PersistedState } from './persisted-state-types'
 import type { PersistedUIState } from './persisted-ui-state-types'
+
 import type { WorkspaceSessionState } from '../workspace-session/workspace-session-state-types'
 import { EMPTY_CODEX_RESET_CREDIT_ATTEMPT_LEDGER } from '../agent-accounts/codex/codex-reset-credit-attempt-ledger'
 import { DEFAULT_STATUS_BAR_ITEMS } from '../status-bar/status-bar-defaults'
@@ -30,7 +31,6 @@ import { buildDefaultSettings } from '../settings/default-global-settings'
 import { DEFAULT_BROWSER_PAGE_ZOOM_LEVEL } from '../browser/site-settings/browser-page-zoom'
 import { getDefaultNotificationSettings } from '../notifications/notification-settings-defaults'
 import { getDefaultOnboardingState } from '../onboarding/onboarding-defaults'
-import { getDefaultRegisteredSidebarGroupBy } from '../fork-hooks/sidebar-group-mode'
 import {
   defaultTerminalFontFamily,
   defaultTerminalFontWeight,
@@ -133,7 +133,7 @@ export function getDefaultUIState(): PersistedUIState {
     activityBarPosition: 'top',
     markdownTocPanelWidth: 240,
     combinedDiffFileTreeWidth: 256,
-    groupBy: getDefaultRegisteredSidebarGroupBy(),
+    groupBy: 'repo',
     sortBy: 'recent',
     projectOrderBy: 'manual',
     showActiveOnly: false,

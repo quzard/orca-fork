@@ -13,7 +13,6 @@ import {
 } from './project-group-header-actions'
 import { ProjectHeaderActions } from './ProjectHeaderActions'
 import { RepoHeaderRepoButtons } from './repo-header-project-actions'
-import { hasProjectHeaderChrome } from '../../../../../../shared/fork-hooks/sidebar-group-mode'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 
 /** A header's trailing buttons, after the collapse chevron passed as `children`. */
@@ -63,7 +62,7 @@ export function SectionHeaderActions({
         />
       ) : null}
 
-      {row.repo && hasProjectHeaderChrome(ctx.groupBy) ? (
+      {row.repo && ctx.groupBy === 'repo' ? (
         <RepoHeaderRepoButtons
           repo={row.repo}
           iconRepo={row.iconRepo}

@@ -6,7 +6,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { DropdownMenuPointAnchor } from '@/components/ui/dropdown-menu-point-anchor'
 import { Bell, BellOff, Pencil, Pin, PinOff, Unlink } from 'lucide-react'
-import { renderSidebarContextMenu } from '../../../../../../shared/fork-hooks/sidebar-chrome'
 import { cn } from '@/lib/class-names'
 import { WorktreeRowOpenInSubMenu } from '../open/WorktreeRowOpenInSubMenu'
 import { WorktreeDeveloperMenu } from '../open/WorktreeDeveloperMenu'
@@ -268,7 +267,6 @@ export function WorktreeContextMenuPopup({
                     // Why: the repo header's menu shows only when grouped by project (#53572).
                     <WslMoveProjectMenuItem repo={repo} />
                   ) : null}
-                  {renderSidebarContextMenu(worktree)}
                 </>
               )}
               {isMultiContext && hasAnyContextLineage ? (

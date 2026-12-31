@@ -83,12 +83,8 @@ export function getWorktreeDragGroups(rows: HostSectionRow[]): WorktreeDragGroup
       ids.push(worktreeKey)
       continue
     }
-    const sectionGroupKey = hostScopedDragGroupKey(row.sectionKey || ALL_GROUP_KEY, hostHeaderKey)
-    // fork: a header-less section (the fork's ungrouped list) is its own group, not the header's above it.
-    if (row.sectionKey && row.sectionKey !== ALL_GROUP_KEY && sectionGroupKey !== currentKey) {
-      currentKey = null
-    }
-    const targetKey = currentKey ?? sectionGroupKey
+    const targetKey =
+      currentKey ?? hostScopedDragGroupKey(row.sectionKey || ALL_GROUP_KEY, hostHeaderKey)
     if (!currentIds || (currentKey === null && groups.at(-1)?.key !== targetKey)) {
       currentIds = []
       groups.push({ key: targetKey, worktreeIds: currentIds })

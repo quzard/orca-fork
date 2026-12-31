@@ -8,7 +8,6 @@ import {
   getRepoMainWorktreeId
 } from '../../../../shared/worktree/id'
 import { normalizeWorkspaceCreatorProvenance } from '../../../../shared/workspace/identity/workspace-creator-provenance'
-import { forkWorkspaceFields } from '../../../../shared/fork-hooks/sidebar-group-membership'
 
 export function getRuntimeFolderWorkspaceRootId(repo: Repo): string {
   return getRepoMainWorktreeId(repo)
@@ -74,7 +73,6 @@ export function mergeRuntimeFolderWorkspace(
     isPinned: meta.isPinned ?? false,
     sortOrder: meta.sortOrder ?? 0,
     ...(meta.manualOrder !== undefined ? { manualOrder: meta.manualOrder } : {}),
-    ...forkWorkspaceFields(meta),
     lastActivityAt: meta.lastActivityAt ?? 0,
     ...(meta.smartTier !== undefined ? { smartTier: meta.smartTier, smartAt: meta.smartAt } : {}),
     ...(meta.createdAt !== undefined ? { createdAt: meta.createdAt } : {}),

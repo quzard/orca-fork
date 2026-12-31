@@ -1,7 +1,6 @@
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import { z } from 'zod'
 import { isTuiAgent } from '../../../shared/agent-launch/catalog/tui-agent-config'
-import { CLEARABLE_SIDEBAR_FIELDS } from '../../../shared/fork-hooks/sidebar-field-clear'
 import { TaskSourceContextSchema } from '../../../shared/work-items/task-source-context-schema'
 import { WorkspaceLinkedItemSchema } from '../../../shared/workspace-attachments/workspace-linked-item-schema'
 import { WorkspaceAttachmentsSchema } from '../../../shared/workspace-attachments/workspace-attachment-schema'
@@ -77,7 +76,6 @@ export const FolderWorkspaceUpdateArgs = lazyZodSchema(() =>
         isPinned: z.boolean().optional(),
         sortOrder: z.number().finite().optional(),
         manualOrder: z.number().finite().optional(),
-        sidebarGroupId: z.string().nullable().optional(),
         workspaceStatus: z.string().optional(),
         createdWithAgent: z.string().refine(isTuiAgent).optional(),
         pendingFirstAgentMessageRename: z.boolean().optional(),
@@ -87,8 +85,7 @@ export const FolderWorkspaceUpdateArgs = lazyZodSchema(() =>
         diffCommentsBase: z.array(DiffCommentSchema).optional(),
         deliveredDiffCommentSnapshots: z.array(DiffCommentDeliverySnapshotSchema).optional()
       })
-      .superRefine(assertFolderWorkspaceLinkedSourceContextMatch),
-    clearFields: z.array(z.enum(CLEARABLE_SIDEBAR_FIELDS)).optional()
+      .superRefine(assertFolderWorkspaceLinkedSourceContextMatch)
   })
 )
 

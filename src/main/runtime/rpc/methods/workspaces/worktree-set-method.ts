@@ -70,8 +70,6 @@ export const WORKTREE_SET_METHOD = defineMethod({
           isPinned: params.isPinned,
           sortOrder: params.sortOrder,
           manualOrder: params.manualOrder,
-          sidebarGroupId: params.sidebarGroupId,
-          clearFields: params.clearFields,
           lastActivityAt: params.lastActivityAt,
           createdAt: params.createdAt,
           sparseDirectories: params.sparseDirectories,

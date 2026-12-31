@@ -26,7 +26,6 @@ import {
 } from './worktree-visibility-list-model'
 import { WorktreeVisibilityGroupedList } from './WorktreeVisibilityGroupedList'
 import { openGlobalWorktreeVisibilitySettings } from './open-global-worktree-visibility-settings'
-import { hiddenWorktreeSearchMinimum } from '../../../../../../shared/fork-hooks/sidebar-chrome'
 
 const EMPTY_WORKTREES: readonly DetectedWorktree[] = []
 const EMPTY_DEFAULTS: WorktreeVisibilityDefaults = {}
@@ -122,7 +121,7 @@ export function WorktreeVisibilityDialogBody({
         </DialogDescription>
       </div>
       {/* Why the query clause: a filter must stay clearable after Show drops the count below the threshold. */}
-      {hidden.length >= hiddenWorktreeSearchMinimum(SEARCH_MIN_HIDDEN) || query !== '' ? (
+      {hidden.length >= SEARCH_MIN_HIDDEN || query !== '' ? (
         <div className="relative mx-5 mt-3">
           <Search className="pointer-events-none absolute top-2 left-2.5 size-3.5 text-muted-foreground" />
           <Input

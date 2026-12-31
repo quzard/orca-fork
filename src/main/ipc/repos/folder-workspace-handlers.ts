@@ -21,7 +21,6 @@ import {
   visibleFolderWorkspace,
   visibleFolderWorkspaces
 } from '../../persistence/migrating-orcad-catalog/source/catalog/orcad-source-visibility'
-import { applySidebarFieldClears } from '../../../shared/fork-hooks/sidebar-field-clear'
 import {
   isLocalWslMoveRow,
   shouldDropWslMoveProjectUpdate
@@ -111,7 +110,6 @@ export function registerFolderWorkspaceHandlers(
         })
         assertFolderWorkspacePathUsable(status)
       }
-      applySidebarFieldClears(args.updates, args.clearFields)
       const updated = store.updateFolderWorkspace(args.folderWorkspaceId, args.updates)
       if (updated) {
         notifyReposChanged(mainWindow, {

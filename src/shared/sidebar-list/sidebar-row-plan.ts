@@ -1,4 +1,3 @@
-import { takeRegisteredSidebarRowPlan } from '../fork-hooks/sidebar-group-mode'
 import { groupedBy } from '../collections/grouped-by'
 import type { FolderWorkspace } from '../folder-workspaces/folder-workspace-types'
 import type { ProjectGroup } from '../project/groups/project-group-types'
@@ -111,18 +110,7 @@ export type SidebarRowPlanInputs = {
 const EMPTY_LINEAGE_CHILDREN = new Map<string, Worktree[]>()
 
 /** Plans the sidebar's sections once; `render` emits rows for a collapse state. */
-export function planSidebarRows(
-  inputs: SidebarRowPlanInputs
-): ReturnType<typeof planBuiltinSidebarRows> {
-  // fork: 已登记模式拥有整份行计划，类型与本函数返回值相同。内置 id 不会命中。
-  const registeredPlan = takeRegisteredSidebarRowPlan(inputs)
-  if (registeredPlan) {
-    return registeredPlan
-  }
-  return planBuiltinSidebarRows(inputs)
-}
-
-function planBuiltinSidebarRows(inputs: SidebarRowPlanInputs) {
+export function planSidebarRows(inputs: SidebarRowPlanInputs) {
   const {
     groupBy,
     sortBy,

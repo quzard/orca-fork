@@ -5,7 +5,6 @@ import { DEFAULT_WORKSPACE_STATUS_ID } from '../../../shared/workspace/status/wo
 import { getLinkedWorkItemMetadata } from './worktree-linked-work-item-metadata'
 import { normalizeWorkspaceCreatorProvenance } from '../../../shared/workspace/identity/workspace-creator-provenance'
 import { createWorktreeIdentity } from '../../../shared/worktree/identity'
-import { forkWorkspaceFields } from '../../../shared/fork-hooks/sidebar-group-membership'
 import { automaticWorktreeDisplayName } from '../../../shared/worktree/metadata/display-name-provenance'
 
 type WorktreeDisplayName = Pick<Worktree, 'displayName' | 'displayNameMode'>
@@ -65,7 +64,6 @@ export function mergeWorktree(
     isPinned: meta?.isPinned ?? false,
     sortOrder: meta?.sortOrder ?? 0,
     ...recordedFields(meta, ['manualOrder']),
-    ...forkWorkspaceFields(meta),
     lastActivityAt: meta?.lastActivityAt ?? 0,
     ...(meta?.smartTier !== undefined ? { smartTier: meta.smartTier, smartAt: meta.smartAt } : {}),
     ...recordedFields(meta, [

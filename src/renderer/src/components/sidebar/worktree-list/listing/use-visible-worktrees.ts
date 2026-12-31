@@ -187,11 +187,7 @@ export function useVisibleSidebarWorktrees(args: {
     [ignoreHiddenProjects, repos, defaultHostId]
   )
   const preserveLineageParentOrder = sortBy === 'manual'
-  const hiddenVmCheckouts = useSyncExternalStore(
-    subscribeHiddenVmCheckouts,
-    readHiddenVmCheckouts,
-    readHiddenVmCheckouts
-  )
+  const hiddenVmCheckouts = useSyncExternalStore(subscribeHiddenVmCheckouts, readHiddenVmCheckouts)
   const [visibleTracker] = useState(createIncrementalVisibleWorktreesTracker)
   const visibleState = useMemo(
     () =>

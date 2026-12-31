@@ -23,7 +23,6 @@ import {
   notifyFolderWorkspaceOwnershipGone
 } from './folder-workspace-write-options'
 import type { StateWriteOptions } from '../loading-store/profile-writing/write-scheduling'
-import { applyFolderSidebarFieldUpdate } from '../../../shared/fork-hooks/sidebar-field-clear'
 import { findFolderWorkspace } from './folder-workspace-index'
 import type { DiffCommentBaseMutation } from '../../../shared/file-review/diff-comment-mutation'
 import { applyDiffCommentWrite } from '../../../shared/file-review/diff-comment-mutation'
@@ -141,7 +140,6 @@ export class FolderWorkspacePersistenceOperations {
         | 'isPinned'
         | 'sortOrder'
         | 'manualOrder'
-        | 'sidebarGroupId'
         | 'workspaceStatus'
         | 'createdWithAgent'
         | 'pendingFirstAgentMessageRename'
@@ -236,7 +234,6 @@ export class FolderWorkspacePersistenceOperations {
     if (updates.sortOrder !== undefined && Number.isFinite(updates.sortOrder)) {
       workspace.sortOrder = updates.sortOrder
     }
-    applyFolderSidebarFieldUpdate(workspace, updates)
     if (updates.manualOrder !== undefined) {
       if (Number.isFinite(updates.manualOrder)) {
         workspace.manualOrder = updates.manualOrder

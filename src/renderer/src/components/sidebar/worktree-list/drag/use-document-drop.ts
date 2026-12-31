@@ -5,7 +5,6 @@ import { getFullDropIndexForWorktreeDragUnit } from './worktree-drag-units'
 import type { WorktreeSidebarDragSession } from './worktree-sidebar-drag-autoscroll'
 import { getPointerDropStatusTarget } from './status-target'
 import type { WorktreeDropCommitContext } from './drop-commit-context'
-import { commitRegisteredWorkspaceGroupDrop } from '../../../../../../shared/fork-hooks/sidebar-chrome'
 import { NO_WORKTREE_SIDEBAR_DROP_TARGET } from './row-state'
 
 // Capture outside-sidebar drops before other handlers can consume the in-flight session.
@@ -23,13 +22,6 @@ export function useWorktreeDocumentDrop(args: {
         return
       }
       if (!ctx.refreshWorktreeDragSession()) {
-        clearWorktreeDrag()
-        return
-      }
-      // fork: a cross-group drop wins over lineage and status targets (no accidental parenting).
-      if (commitRegisteredWorkspaceGroupDrop(event, session, ctx)) {
-        event.preventDefault()
-        event.stopPropagation()
         clearWorktreeDrag()
         return
       }

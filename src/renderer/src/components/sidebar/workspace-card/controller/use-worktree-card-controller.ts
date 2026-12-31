@@ -15,7 +15,6 @@ import { useWorktreeCardLinkedDetails } from '../details/use-worktree-card-linke
 import { useWorktreeCardReviewDetails } from '../details/use-worktree-card-review-details'
 import { useWorktreeCardSecondaryDetails } from '../details/use-worktree-card-secondary-details'
 import { useWorktreeCardWorkspaceActions } from './use-worktree-card-workspace-actions'
-import { registeredWorktreeCardIdentity } from '../../../../../../shared/fork-hooks/sidebar-card-identity'
 import { useAutoNameFailure } from '../identity/use-auto-name-failure'
 
 export function useWorktreeCardController(
@@ -232,7 +231,6 @@ export function useWorktreeCardController(
     ...activation,
     showDeleteQuickAction,
     ...workspaceActions,
-    ...registeredWorktreeCardIdentity(props, review, linked),
     ...secondary
   }
 }

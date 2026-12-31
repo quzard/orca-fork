@@ -1,5 +1,4 @@
 import type { UISlice } from './ui-slice-contract'
-import { getDefaultRegisteredSidebarGroupBy } from '../../../../../shared/fork-hooks/sidebar-group-mode'
 import { isGroupByCollapseKey } from '../../../../../shared/sidebar-list/hosts/host-section-collapse'
 import type { AppStoreGet, AppStoreSet } from '../../types'
 
@@ -47,7 +46,7 @@ export function changedCollapsedGroupKeys(
 
 export function createGroupPreferenceActions(set: AppStoreSet, get: AppStoreGet): Partial<UISlice> {
   return {
-    groupBy: getDefaultRegisteredSidebarGroupBy(),
+    groupBy: 'repo',
     setGroupBy: (groupBy) => {
       const { groupBy: current, collapsedGroups } = get()
       if (groupBy === current) {

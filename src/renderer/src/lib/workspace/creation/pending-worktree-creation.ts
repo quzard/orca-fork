@@ -45,8 +45,6 @@ export const SETUP_DECISION_REQUIRED = 'Setup decision required for this reposit
 /** Session-only creation intent, including script checks and compatibility planning retained for Retry. */
 export type WorktreeCreationRequest = {
   repoId: string
-  /** Sidebar group captured when the composer opened. Omitted when no seed is registered. */
-  sidebarGroupId?: string
   /** Execution owner retained after script preparation, including retries. */
   executionHostId?: ExecutionHostId
   // Preserve linked-task source ownership separately from execution context so Retry never infers account from run host.

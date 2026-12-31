@@ -34,7 +34,6 @@ export type WorktreeCardProps = {
   offlineMarkInHeader?: boolean
   hostContextLabel?: string
   pinnedFolderGroupName?: string
-  directoryLabel?: string
   /** Reuse the normal project badge for a nested child owned by another repo. */
   showProjectName?: boolean
   /** List-level flag: ungrouped list with 2+ projects shows the project name badge on line 2. */

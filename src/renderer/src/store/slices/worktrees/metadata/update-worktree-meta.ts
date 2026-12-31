@@ -21,7 +21,6 @@ import {
 } from './hosted-review-link-mutation'
 import { resolveGitHubReviewPushTarget } from './hosted-review-push-target'
 import { persistWorktreeMeta } from './worktree-meta-persist'
-import { sidebarFieldsWriteFailure } from '../../../../../../fork/sidebar/sidebar-fields-applied'
 import { buildWorktreeMetaStateUpdate } from './worktree-meta-state-update'
 import {
   branchNameOf,
@@ -139,8 +138,7 @@ export function createUpdateWorktreeMeta(
       console.error('Failed to update worktree meta:', err)
       void get().fetchWorktrees(getRepoIdFromWorktreeId(worktreeId))
       // Refetch reverted the optimistic write; report failure so callers do not close on an undone save.
-      // fork: same result, plus the code when the host dropped group fields.
-      return sidebarFieldsWriteFailure(err)
+      return { ok: false, error: errorMessage(err) }
     }
     return { ok: true }
   }

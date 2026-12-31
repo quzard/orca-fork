@@ -69,7 +69,9 @@ describe('fork zh overlay', () => {
   it('shows the Chinese strings once the lazy zh catalog loads, without hiding upstream ones', async () => {
     installForkLocaleOverlays(i18n)
     await i18n.changeLanguage('zh')
-    expect(translate('fork.workspaceRemoval.menu', 'Remove from Orca')).toBe('从 Orca 移除')
+    expect(translate('fork.workspaceDelete.alsoDeleteFolder', 'Also delete folder')).toBe(
+      '同时删除文件夹'
+    )
     expect(translate('fork.sidebar.archivedWorkspaces', 'Removed', { value0: 3 })).toBe(
       '已从 Orca 移除（3）'
     )
@@ -81,10 +83,12 @@ describe('fork zh overlay', () => {
   it('serves fork English from the overlay, including strings with a dynamic default', async () => {
     installForkLocaleOverlays(i18n)
     await i18n.changeLanguage('en')
-    expect(i18n.getResource('en', 'translation', 'fork.sidebar.groupRollbackFailed')).toBe(
-      '{{error}} Could not put back: {{names}}.'
+    expect(i18n.getResource('en', 'translation', 'fork.workspaceDelete.removedMany')).toBe(
+      'Removed {{count}} workspaces from Orca'
     )
-    expect(i18n.getResource('en', 'translation', 'fork.sidebar.hostMode')).toBe('Host')
+    expect(i18n.getResource('en', 'translation', 'fork.editorSshHost.rowBadge')).toBe(
+      'Editor SSH · {{host}}'
+    )
   })
 
   it('never overwrites a key the loaded catalog already has', async () => {

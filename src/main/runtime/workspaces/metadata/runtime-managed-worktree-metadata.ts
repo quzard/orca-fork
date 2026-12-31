@@ -27,10 +27,6 @@ import {
 } from '../../../persistence/moving-wsl-projects/quiescence/wsl-move-scope-guard'
 import { RuntimeLineageError, explicitParentError } from '../lineage/runtime-lineage-error'
 import type { ResolvedWorkspaceParent } from '../lineage/runtime-worktree-lineage-resolution'
-import {
-  applySidebarFieldClears,
-  echoSidebarFields
-} from '../../../../shared/fork-hooks/sidebar-field-clear'
 import { assertParentInAnotherStore } from '../lineage/cross-store-parent-store-check'
 import { LINEAGE_PARENT_CHANGED } from '../../../../shared/worktree/lineage-parent-changed'
 import type { ResolvedWorktree } from '../catalog/runtime-worktree-path-identity'
@@ -58,8 +54,7 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
   ports: RuntimeManagedWorktreeMetadataPorts
 }): Promise<Worktree> {
   const worktree = await args.ports.resolveWorktree(args.selector)
-  const { lineage, clearFields, handedOverBotOwner, onlyIfNameAutomatic, ...metaUpdates } =
-    args.updates
+  const { lineage, handedOverBotOwner, onlyIfNameAutomatic, ...metaUpdates } = args.updates
   const folderParent = lineage?.parentWorktree ? folderParentKey(lineage.parentWorktree) : undefined
   const previousParentRepoId = lineage
     ? splitWorktreeId(args.store.getWorktreeLineage(worktree.id)?.parentWorktreeId ?? '')?.repoId
@@ -108,7 +103,6 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
   if (clearBaseRef) {
     persisted.baseRef = undefined
   }
-  applySidebarFieldClears(persisted, clearFields)
   // Checked just before each write, with no await between, so nothing moves it in between.
   const assertParentUnchanged = (): void => {
     if (
@@ -196,7 +190,7 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
   const written = onlyIfNameAutomatic
     ? withoutNameOnceChosen(args.store, target, worktree.branch, metadataUpdates)
     : metadataUpdates
-  const stored = args.store.setWorktreeMeta(target, written)
+  args.store.setWorktreeMeta(target, written)
   // Push explicitly for CLI mutations outside renderer optimistic updates.
   args.ports.invalidateResolved()
   args.ports.notifyChanged(worktree.repoId)
@@ -207,7 +201,7 @@ export async function updateRuntimeManagedWorktreeMetadata(args: {
       }
     }
   }
-  return echoSidebarFields(await args.ports.showWorktree(`id:${worktree.id}`), persisted, stored)
+  return args.ports.showWorktree(`id:${worktree.id}`)
 }
 
 export function persistRuntimeManagedWorktreeSortOrder(args: {

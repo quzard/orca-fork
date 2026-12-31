@@ -38,9 +38,8 @@ import {
   selectPendingWorktreeCreationKeys,
   toPendingCreationRefs
 } from './pending-worktree-creation-keys'
-import { sidebarModeRetainsHostHeaders } from '../../../../../../shared/fork-hooks/sidebar-group-mode'
-import { useSidebarGroupModeLabelsVersion } from '../../../../../../fork/sidebar/mode-labels'
 import { selectEphemeralVmHostLifecycles } from '@/store/slices/ephemeral-vm/ephemeral-vm-lifecycle'
+import { preferSidebarProjectGrouping } from '../../../../../../shared/fork-hooks/sidebar-host-sections'
 
 const EMPTY_WORKSPACE_STATUSES: SectionRowsArgs['workspaceStatuses'] = []
 
@@ -132,9 +131,8 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
   )
   const hostLabelById = selectHostLabels(hostOptions)
 
-  const retainHostHeaders = sidebarModeRetainsHostHeaders(args.groupBy)
   const hostScopedGroups =
-    args.workspaceHostScope !== 'all' || args.visibleWorkspaceHostIds !== null || retainHostHeaders
+    args.workspaceHostScope !== 'all' || args.visibleWorkspaceHostIds !== null
   // Same-id registrations on two hosts: each row and project header needs its own host's.
   const repoOfWorktree = useMemo(() => createHostScopedRepoOf(repos, repoMap), [repos, repoMap])
   // PR cache and workspace statuses only affect grouping in their respective modes.
@@ -228,14 +226,11 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     defaultHostId
   })
   // Why a boolean: host status updates rebuild hostOptions and must not re-render the plan.
-  // fork: a mode that retains host headers draws sections even for one host.
-  const hostSectionsMayDraw =
-    retainHostHeaders ||
-    mayDrawHostSections({
-      hostOptions,
-      workspaceHostScope: args.workspaceHostScope,
-      visibleWorkspaceHostIds: args.visibleWorkspaceHostIds
-    })
+  const hostSectionsMayDraw = mayDrawHostSections({
+    hostOptions,
+    workspaceHostScope: args.workspaceHostScope,
+    visibleWorkspaceHostIds: args.visibleWorkspaceHostIds
+  })
   const rowCollapsedGroups = useMemo(
     () =>
       hostScopedGroups
@@ -243,11 +238,9 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
         : effectiveCollapsedGroups,
     [effectiveCollapsedGroups, hostScopedGroups, hostSectionsMayDraw]
   )
-  const labelsVersion = useSidebarGroupModeLabelsVersion()
   const rows: Row[] = useMemo(
     () => rowPlan.render(rowCollapsedGroups),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- fork: a mode label's language change redraws rows.
-    [rowPlan, rowCollapsedGroups, labelsVersion]
+    [rowPlan, rowCollapsedGroups]
   )
   const {
     workspaceHostOrder,
@@ -268,8 +261,7 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
       collapsedHostKeys: effectiveCollapsedGroups,
       forceCollapseHosts: hostDragActive,
       // Why: projects/workspaces are the primary sidebar object; host sections are only an explicit host-filter view.
-      preferProjectGrouping: true,
-      retainSingleHostHeader: retainHostHeaders,
+      preferProjectGrouping: preferSidebarProjectGrouping(),
       getProjectGroupHostIds: rowPlan.getProjectGroupHostIds,
       hostIdOf: rowPlan.occurrencePlan.hostIdOf,
       getProjectIconRepo: rowPlan.getProjectIconRepo
@@ -290,7 +282,6 @@ export function useSidebarSectionRows(args: SectionRowsArgs) {
     hostDragActive,
     hostScopedGroups,
     orderedHostOptions,
-    retainHostHeaders,
     workspaceHostOrder,
     rowPlan.getProjectGroupHostIds,
     rowPlan.occurrencePlan.hostIdOf,

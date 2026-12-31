@@ -8,8 +8,6 @@ import { getRepoForkParent } from '../../../../../../shared/project/host-setup/r
 
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
-import { hasProjectHeaderChrome } from '../../../../../../shared/fork-hooks/sidebar-group-mode'
-import { workspaceDropGroupKey } from '../../../../../../shared/fork-hooks/sidebar-chrome'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import { getWorkspaceStatusFromGroupKey } from '../../../../../../shared/workspace/status/workspace-statuses'
 import { translateWorkspaceStatusHeaderLabel } from '../../workspace-status/presentation/workspace-board-status-label'
@@ -58,8 +56,8 @@ export function renderWorktreeSectionHeaderRow(
   t?: Translate
 ): React.JSX.Element {
   const { ctx, row, vItem, isActiveStickyHeader } = args
-  const isRepoHeader = hasProjectHeaderChrome(ctx.groupBy) && row.repo !== undefined
-  const isProjectGroupHeader = hasProjectHeaderChrome(ctx.groupBy) && row.projectGroup !== undefined
+  const isRepoHeader = ctx.groupBy === 'repo' && row.repo !== undefined
+  const isProjectGroupHeader = ctx.groupBy === 'repo' && row.projectGroup !== undefined
   const projectGroupId =
     isProjectGroupHeader && !row.repo && typeof row.projectGroup?.id === 'string'
       ? row.projectGroup.id
@@ -148,7 +146,7 @@ export function renderWorktreeSectionHeaderRow(
     >
       <ProjectHeaderHostTooltip label={label} context={hostContext}>
         <RepoHeaderMenuScope
-          repo={row.repo && hasProjectHeaderChrome(ctx.groupBy) ? row.repo : null}
+          repo={row.repo && ctx.groupBy === 'repo' ? row.repo : null}
           iconRepo={row.iconRepo}
           hostRepos={row.hostRepos}
           label={label}
@@ -163,7 +161,6 @@ export function renderWorktreeSectionHeaderRow(
             aria-label={hostContext ? `${label} — ${hostContext.label}` : undefined}
             aria-expanded={showHeaderCollapseAffordance ? !isHeaderCollapsed : undefined}
             {...drag.headerAttributes}
-            data-workspace-sidebar-group={workspaceDropGroupKey(row.key)}
             data-workspace-status-drop-target={headerWorkspaceStatus ? '' : undefined}
             data-workspace-status={headerWorkspaceStatus ?? undefined}
             data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}

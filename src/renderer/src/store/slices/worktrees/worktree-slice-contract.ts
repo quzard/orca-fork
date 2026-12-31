@@ -230,7 +230,7 @@ export type WorktreeSlice = {
     worktreeId: string,
     updates: Partial<WorktreeMeta> & WorkspaceAttachmentMutation,
     options?: WorktreeMetaUpdateOptions
-  ) => Promise<{ ok: true } | { ok: false; error: string; code?: string }>
+  ) => Promise<{ ok: true } | { ok: false; error: string }>
   ensureHostedReviewPushTarget: (worktreeId: string) => Promise<void>
   /** Resolves with the entries whose metadata save succeeded; stripped or failed entries are omitted. */
   updateWorktreesMeta: (

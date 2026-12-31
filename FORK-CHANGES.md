@@ -9,11 +9,11 @@
 - 每日上游同步和家里的 Mac 发布：[docs/fork/DAILY.md](docs/fork/DAILY.md)
 - Linux 验收和手动验收：[docs/fork/VERIFY.md](docs/fork/VERIFY.md)
 - F024 停用说明：[docs/fork/skill-update-flow.md](docs/fork/skill-update-flow.md)
-- 登记入口：上游在三个地方各调用一次 fork 入口。`src/main/index.ts` 在 preflight 之前调用 `registerForkDesktopMain()`（`src/fork/main/register-electron.ts`）；它依次登记 `registerForkModules()`（`src/fork/register.ts`）、只在 Electron 主进程的部分，以及 `registerForkMainModules()`（`src/fork/main/register-main.ts`）。`src/renderer/src/main.tsx` 在模块开头调用 `registerForkRenderer()`（`src/fork/register-renderer.tsx`），先 `registerForkModules()` 登记分组模式，再 `registerForkRendererModules()` 登记界面插槽。`src/main/orcad/host-runtime/orcad-entry.ts` 的 `startOrcad` 在上游 `installOrcadHostAdapters()` 之前调用 `installForkOrcadHost()`（`register-main.ts`），它只调用 `registerForkMainModules()`；orcad 不加载 `register.ts` 和 `register-electron.ts`，所以不引入 Electron。
-  - `register.ts`（主进程和界面都调用，不静态引入 electron、node:fs 或界面组件）：fork 构建标记、host-directory 分组模式、Ego Lite 的设置行名字。
+- 登记入口：上游在三个地方各调用一次 fork 入口。`src/main/index.ts` 在 preflight 之前调用 `registerForkDesktopMain()`（`src/fork/main/register-electron.ts`）；它依次登记 `registerForkModules()`（`src/fork/register.ts`）、只在 Electron 主进程的部分，以及 `registerForkMainModules()`（`src/fork/main/register-main.ts`）。`src/renderer/src/main.tsx` 在模块开头调用 `registerForkRenderer()`（`src/fork/register-renderer.tsx`），先 `registerForkModules()` 登记共享标记，再 `registerForkRendererModules()` 登记渲染进程钩子。`src/main/orcad/host-runtime/orcad-entry.ts` 的 `startOrcad` 在上游 `installOrcadHostAdapters()` 之前调用 `installForkOrcadHost()`（`register-main.ts`），它只调用 `registerForkMainModules()`；orcad 不加载 `register.ts` 和 `register-electron.ts`，所以不引入 Electron。
+  - `register.ts`（主进程和界面都调用，不静态引入 electron、node:fs 或界面组件）：fork 构建标记、Ego Lite 的设置行名字。
   - `register-main.ts`（桌面主进程和 orcad）：fork 构建标记、Ego Lite（名字和追加进上游 `CHROMIUM_BROWSERS` 的浏览器定义）、启动时不等浏览器分区代理、运行时导入的 git 根、在软删除过的路径上新建时清掉归档、缺失目录元数据清理、跨机 Bot 提议免远端云登录、F058 远端 Orca 服务器 WebSocket 代理路由。
   - `register-electron.ts`（只在 Electron 主进程）：权限助手参数、F046 工作区外文档预览的读取、F051 文档预览免授权、F053 插件 `fork.*` 主机桥、F058 代理设置变更时远端服务器连接热刷新、F059 已配对远端服务器外部编辑器 SSH 主机绑定与所有权校验。
-  - `register-renderer.tsx`（仅界面）：fork 语言包、侧栏行计划和各个插槽、F054 主机目录卡片的名字规则、跨组拖放、删除工作区和软删除归档、创建弹窗的种子、导入后的回调、聊天盖层的画布样式、F046 工作区外的主机文件和大文件分段读、历史会话的列表呈现、F059 外部编辑器 SSH 主机绑定同步与设置行插槽。
+  - `register-renderer.tsx`（仅界面）：fork 语言包、侧栏全部主机按主机分区（`preferProjectGrouping: false`）、F048 删除工作区默认保留文件夹和软删除归档/恢复槽位、F003/F025 导入后的回调、F046 工作区外的主机文件和大文件分段读、历史会话的列表呈现、F059 外部编辑器 SSH 主机绑定同步与设置行插槽。
 - 目录约定：只在主进程运行的 fork 代码放 `src/fork/main/`；引用渲染进程的 fork 代码用 `.tsx`；`*.fork.test.ts` 是 node 测试，渲染进程测试用 `.fork.test.tsx`。tsconfig 只按这三条通配：node 工程收 `src/fork/**/*.ts`，web 工程收 `src/fork/**/*.ts` 和 `*.tsx`，排除 `src/fork/main/**` 和 `src/fork/**/*.fork.test.ts`。fork 文件引用了所在工程不包含的文件时 tsc 自己报 TS6307；`src/fork/tsconfig-boundaries.mjs` 只在 fork 测试（`src/fork/tsconfig-boundaries.fork.test.ts`）里跑，不挂在 `pnpm tc` 前面。用到真实 SQLite 的 fork 测试由上游的 `findSqliteRuntimeTests()` 按 import 找到，`config/scripts/vitest-node-runtime-files.mjs` 与上游一致。
 
 ## 上游文件规则
@@ -45,47 +45,27 @@
 - `--fast` 跳过两次依赖安装；Linux 槽若已通过 `--require-slots` 也不重编。签名、模板和安装仍会做。`--cleanup-verified-backups <版本号>` 只清理 `/Applications/.orca-previous.*` 里已退出的旧应用。
 - 静态资源签名排除（feature-wall 图片、Electron Framework 的语言包等资源）由 `config/scripts/orcad-distribution/template/packaged-orcad-template.cjs` 一行 push 进上游的签名排除列表，最后进 `mac.signIgnore`。不再写钥匙串 partition list；后台安装传递 `ORCA_BACKGROUND_LAUNCH=1`。
 
-## 侧栏 host-directory
+## 侧栏 host-directory（已移除，改为最小主机分区钩子）
 
-默认分组是「按执行主机，再按目录」。内置的 Project / Status / PR / None 不改。没有登记这个模式的测试里，缺省分组仍是 `repo`。配对客户端仍按上游的 Zod 枚举校验 `groupBy`：桌面独有的模式只存在桌面的配置里，手机看到不认识的值时保留它原来的模式。
+原有的 `host-directory` 分组模式、自定义行计划、单主机标题保留、目录前缀、`sidebarGroupId` 工作区级拖放/右键分组/创建种子、工作区选择器定制以及侧栏头/右键菜单插槽均已移除，相关 62 个上游文件恢复至上游基点，7 个旧钩子与 59 个 `src/fork/sidebar/` 私有文件已删除。从旧版 fork 升级时，持久化的 `groupBy: 'host-directory'` 由上游 `normalizeGroupBy` 自动回退到 `'repo'`，旧元数据/文件夹工作区中的 `sidebarGroupId` 字段被安全忽略，不崩溃、不丢数据。
 
-- 侧栏启动时上游对每个分区读取 `group.repoIds`（按分区做主机和项目过滤）。host-directory 的每个分区（含置顶）都带上游要的 `group`，`repoIds` 是这一目录里实际出现的仓库。行计划的类型就是上游 `planSidebarRows` 的返回类型，上游以后给分区加字段时类型检查会失败。`planSidebarRows` 开头先问登记的模式要行计划；内置 id 查不到模式，走上游原来的计划。
-- 同一目录在两台主机上各成一块，不合并。组归属只认同一台主机。行计划用上游传入的 `repoOfWorktree`（按主机找项目登记），找不到时才按裸 id 查：同一个项目在两台主机上登记时，每台主机的行继承自己那份登记的项目组。没有主机字段的行、项目和组按侧栏的默认主机算。
-- 只看见一台主机时仍保留主机标题：`host-section-rows.ts` 的单主机提前返回都多一个 `retainSingleHostHeader` 判断，`use-section-rows.ts` 用 `sidebarModeRetainsHostHeaders` 传入。目录标题如果自带 `hostId`，按这个主机归组，不按标题上仓库的主机：`host-section-rows.ts` 只调用一次 `forkHeaderHostId`，登记了 `retainHostHeaders` 且行上有 `hostId` 才返回它，否则返回 null。没有登记时标题仍按仓库主机归组。
-- 不画仓库标题层，工作区直接出现在主机和项目组下面。上游按 `groupBy === 'repo'` 决定的项目标题外观（项目操作菜单、新建按钮、隐藏项目徽标、空项目占位）合成一个判断 `hasProjectHeaderChrome(groupBy)`，`SectionHeader.tsx`、`SectionHeaderActions.tsx`、`item-row.tsx` 和 `empty-project-placeholder-repos.ts` 共用。
-- 删除项目组「仅取消分组」（已移除）：删除项目组恢复上游行为，不再提供「仅取消分组」选项或保留失去所属组的文件夹工作区。`ProjectGroupDeleteDialog.tsx`、`use-project-group-dialogs.ts`、`project-group-removal-state.ts`、`project-group-operations.ts`、`orcad-catalog-records.ts`、`folder-workspace-lanes.ts`、`restored-status-dead-terminal-sweep.ts` 已回到上游；`src/shared/folder-workspaces/folder-workspaces.ts` 仅保留 `sidebarGroupId` 持久化字段；`src/shared/fork-hooks/project-group-delete.ts`、`src/fork/main/project-group-delete.*`、`src/fork/sidebar/project-group-delete-option.tsx` 已删除。
-- 从 Orca 移除单个工作区只归档，不删目录、不删 git 分支。多主机归属不清时中止。顺序与上游删除一致：先在宿主上归档，成功后才停掉它的浏览器和终端；归档失败时终端保持运行。找不到所属仓库的孤立工作区先停再移出列表。
-- 删除工作区对话框默认不删磁盘上的文件夹（F048）。git 工作区默认只归档；勾上「同时删除文件夹」才走原来的 `git worktree remove`。本来就不删目录的文件夹工作区不显示这个勾选。
-- 隐藏工作区可搜索、可恢复：搜索从第一个隐藏工作区起就出现，保留上游的名称和路径匹配，只多一行 `hiddenWorktreeMatchesExtra` 匹配分支。「隐藏的工作区」菜单按项目的执行主机找项目（含只有 `connectionId` 的 SSH 项目）。「已从 Orca 移除」列表按每一行自己的项目和侧栏默认主机判断主机，恢复写到这台主机，失败时提示。工作区选择器（`WorkspaceCombobox.tsx`）显示目录、分支、分组和路径，标签按行自己的项目查，分支去掉 `refs/heads/`。F037 设置页项目列表批量勾选移除（已移除）：`SettingsSidebar.tsx`、`SettingsProjectNavRow.tsx` 已回到上游，`src/fork/sidebar/settings-project-bulk.tsx` 及 `sidebar-chrome.ts` 相关钩子已删除；`orca repo rm`（F055）与上游单项移除保持不变。
-- 卡片左侧用淡色、从左侧截断的目录前缀（行上的 `directoryLabel`，`card-identity-parts.tsx` 标题前一行 `renderWorktreeDirectoryPrefix`（上游 #46833 删了 `worktree-card-header.tsx`），fork 组件 `directory-prefix.tsx`）。项目组只有一个工作区、且仓库路径不在组的父目录下时，卡片去掉父目录前缀。
-- 已保存的 `groupBy: repo` 在登记后读成 host-directory：`normalizeGroupBy` 开头一行 `normalizeRegisteredGroupBy`，界面水合用 `hydrateSidebarGroupBy`。未登记时 `repo` 仍是原来的项目标题。读取失败时的界面兜底也跟登记的默认值走，不会打开项目标题。
-- SSH 状态行主机类型不换行已由上游 #66607 覆盖（`SshTargetStatusRow.tsx` 已回到上游，不再保留 fork 的 `whitespace-nowrap` 改动）。连接状态名用上游 #34680 的 `settings.ssh.status.*`（含中文和其他语言），fork 不另做标签。参考实现已经去掉远程工作区同步冲突按钮，这里不把那套界面加回来。
-- 旧远端 `sidebarGroupId` 保留（已移除）：旧远端主机均已升级，不再在 `fetched-worktree-merge.ts` 保留省略的 `sidebarGroupId`；`src/fork/sidebar/preserve-sidebar-group.*` 已删除，`src/shared/fork-hooks/sidebar-group-membership.ts` 仅保留 `forkWorkspaceFields`。
-- 组内排序：smart 保持传入顺序，其他模式在组内重排。拖到另一台主机被拒绝。
-- 手动排序时，组内显示和拖放写入用同一个顺序（`src/fork/sidebar/manual-order.ts`）：有效排序值 `manualOrder ?? sortOrder` 从大到小，相同时按名称、再按主机，和上游手动排序、上游拖放目录一致。没有 `manualOrder` 的行出现在它 `sortOrder`（创建时间，或上次智能排序的快照）对应的位置，和上游其他分组方式里的顺序一样。拖放的插入位置按显示出来的行计算。拖放排序（`group-drop-order.tsx`）全部按主机身份（主机|工作区 id）计算：排序值、已存的手动排序、分区归属和拖动的行都用身份键，结果只写目标主机上的行，另一台主机上同 id 的工作区不会被当成邻居。
-- host-directory 下子工作区画在自己的父工作区正下方：分区先排序再交给上游的层级展开，每个根行后面紧跟它的子树。置顶分区里两台主机各有一个同 id 的工作区时，子树按主机身份记，各画一次。松手在父子行旁边、邻居的排序值解释不了显示顺序时，按显示顺序重新编号这一段，结果落在松手处。
-- 置顶分区标题切换界面语言后立即重绘：fork 的行计划不把翻译后的标题写进行里（和上游一样由绘制时取），`use-section-rows.ts` 调用 fork 的 `useSidebarGroupModeLabelsVersion()` 订阅模式标题版本号（语言切换时变化），版本变化时重新生成行数组。未登记 fork 模式时版本号不变。
-- 跨组拖放只写目标主机上真实存在的项目组；拖到空项目标题或主机标题等于拖进该主机的未分组列表，不写假的组 id。多选拖放要么全部写入，要么一项都不写：有一项不在该主机就整体拒绝。写入一项一项串行进行，不会并发改同一份存储；中途失败时按相反顺序把已写入的项精确改回原状态：原本没有自己的分组（继承项目组）就恢复成未设置，原本没有手动排序就去掉手动排序。回滚也失败时弹出错误提示，用显示名列出没能改回的工作区（不是内部 id），并写一条带 id 的错误日志。文件夹工作区的 `sidebarGroupId` 会真正保存（参数校验和加载都认这个字段）。
-- 清除字段随更新一起走一个并列的 `clearFields` 列表（钩子 `sidebar-field-clear.ts`，参数都是它导出的带类型的 `SidebarFields`）：`null` 已经表示取消分组，JSON 又会丢掉 `undefined`。宿主在每个写入处加一行，把要清除的字段就地写成自己的 `undefined` 键，合并写入时去掉：文件夹工作区的 IPC（`folder-workspace-handlers.ts`）和运行时的 `worktree.set`（`runtime-managed-worktree-metadata.ts`）用 `applySidebarFieldClears`，参数已经过 schema 校验；运行时 RPC 的文件夹方法在表达式里用 `decodeSidebarFieldClears`；`worktrees:updateMeta` 的 IPC 参数没有声明 `clearFields`，`register-worktree-metadata-handlers.ts` 只有一行 import 和一行 `applySidebarFieldClearsFromIpcArgs(sanitizedUpdates, args)`，从原始 IPC 参数里解析。`worktree.set` 处理函数直接传 `sidebarGroupId` 和 `clearFields`。旧版远端主机会丢掉 `sidebarGroupId` 和 `clearFields`、只应用其余字段：文件夹写入按宿主返回值对账，git 工作区写入检查宿主返回的工作区，缺了要求的分组或清除就算失败。当前主机的 `worktree.set` 回复按这次写入之后存储里的值回显分组和手动排序（`echoSidebarFields`，取 `setWorktreeMeta` 的返回值），只回显这次写入涉及的字段：`show` 解析出的行可能缺这个字段（例如文件夹仓库的投影），不会因此被误判成主机过旧；存储没有保存分组时回复里就没有，客户端照样判为没写进去。旧主机没有这段回显，回复里没有要求的分组，客户端拒绝，整次拖放失败并回滚，这一行已经写进去的排序也改回去，不会只写一半而不报错；提示让用户先更新该主机上的 Orca。“只写了一半”按错误码判断，不比对提示文字：`SidebarFieldsNotAppliedError` 带固定的 `code`（`SIDEBAR_FIELDS_NOT_APPLIED`），由 `worktree-meta-persist.ts` 一行 `assertSidebarFieldsApplied` 根据主机的回复抛出；`update-worktree-meta.ts` 的失败结果经 `sidebarFieldsWriteFailure` 保留这个 `code`，用上游的 `hasRuntimeRpcErrorCode` 匹配。抛出和判断都在渲染进程里，不经过 IPC 或运行时 RPC。
-- 文件夹项目（`kind: folder`）重启后仍留在拖进去的侧栏分组。分组记在 worktree meta 上；元数据到工作区行的四个投影（`mergeWorktree`、`mergeFolderWorkspace`、`mergeRuntimeFolderWorkspace`、`folderWorkspaceToWorktree`）各一行展开 `forkWorkspaceFields(meta)`：`sidebarGroupId` 有值或是显式 `null` 都带回，缺失时仍缺失。fork 以后往 meta 里加字段只改这一个函数。`runtime-worktree-ps-summaries.ts` 不带这个字段：它只供 `orca worktree ps` 和手机列表，两边都不按侧栏分组。
-- 未分组的工作区可以拖：fork 的未分组列表没有标题行，上游按标题行切拖放组。`groups.ts` 和 `worktree-drag-units.ts` 遇到行自己的分区键变了（不是 `all`）就另起一组；上游自己的行仍在 `all` 里，行为不变。
-- 拖出分组、松手在另一张卡片中间时，跨组拖放先于“设为父工作区”判断，不会悄悄把那张卡片设成父级；同组内拖到卡片中间仍按上游设父级。指针拖放（`pointer-commit.ts`）和原生拖放（`use-document-drop.ts`）各一个提前返回调用 `commitRegisteredWorkspaceGroupDrop`，跨组拖放不要求指针还在源组里。拖放目标的 `data-workspace-sidebar-group` 只在登记了跨组拖放时渲染（`workspaceDropGroupKey`、`hostHeaderDropGroupKey`），未登记时 DOM 与上游一致。
-- 松手在两行之间（行距 6px）时按 12px 内最近的一行决定目标分区。这个就近判断只用于分组和未分组列表里真正的行间空隙：指针下面必须是列表容器或放行的那一层（不是横幅、按钮或其他非分区元素），而且上下最近的行（12px 内）都得是分组或未分组的行；挨着置顶区的行或标题时不算跨组拖放，交回上游处理。
-- 跨组拖放保留当前排序方式：只有手动排序时才写排序，而且只给被拖的行写，取新邻居有效排序值（`manualOrder ?? sortOrder`）之间的值，不把整个列表重新编号；邻居排序值相同，或两者之间已经放不下一个严格居中的值（间隔小于 1e-6，或在这个数量级上只剩几个浮点精度单位，比如同一个空位反复拖放几十次后），才只把目标分区按当前显示顺序、被拖的行放在松手位置，重新编号，结果正好落在松手处。只重编号松手处那一段连续的目标分区行，新值放在全列表里这一段上下两侧其他分区的行之间（两侧都有就均分，只有一侧就按步长 1000 往外排），其他行的排序值不变，所以切换到合并分区的分组方式（比如不分组）时，其他行的相对顺序不变；只有两侧其他分区的行之间也放不下（比如所有行排序值都相同）时，才退回从分区自己的最大值开始、步长 1000 的整段重新编号，这种情况下其他分组方式里的顺序可能变，是数据本身没有空间造成的；分区里不显示的行（比如隐藏默认分支）按手动顺序（`manualOrder ?? sortOrder`）留在原位，插入点是被拖的行在显示列表里前一行的正后方（拖到最前时是第一行的正前方），所以放到末尾时只写被拖的行，不会因为隐藏行排在后面而重新编号整组；被重新编号的邻居只写排序、不改分组，回滚恢复原值。其他排序方式只写分组，和上游跨组拖放一样，也不切换成手动排序。
-- 工作区右键菜单的分组项（钩子 `worktree-menu-groups.ts`，由 `WorktreeProjectGroupSubMenu` 调用，直接接收菜单模型里的字段名）：host-directory 模式下按工作区的有效分组判断（自己的分组、否则项目的分组、否则无），“移入分组”只列同一主机的分组，选中后移动这个工作区本身（写它的 `sidebarGroupId`，走跨组拖放的写入和回滚，不改排序），“移出分组”写显式 `null`。多选时右键选中的行打开的是批量菜单，上游在批量菜单里不显示分组项，这里一样，所以不会只移动右键的那一行；右键选区外的行时选区收成这一行，菜单只作用于它。fork 通过 `renderSidebarContextMenu` 加的单行项（隐藏的工作区、从 Orca 移除）在批量菜单里不显示（`WorktreeContextMenuView.tsx` 一行判断）。其他分组模式仍是上游的项目级操作，只是列表去掉 `moveProjectToGroup` 会拒绝的其他主机分组。
-- 遗留数据：`sidebarGroupId` 指向已删除的分组、指向其他主机的分组，或显式 `null` 时，显示、拖放和菜单都按未分组处理，读取时判断，不做迁移，不改存储，直到用户移动它。
-- 两次拖放互相独立地排队：上一次的写入和回滚全部结束后，下一次才按最新状态规划并写入；上一次失败不影响下一次。插入位置仍按松手时看到的行计算。
-- 创建弹窗从分组打开时，主机和分组就是该组。从侧栏空白创建时，按当前主机取当前工作区（同 id 工作区在两台主机上时不会取错），取它的主机和分组；默认主机用侧栏默认主机。状态看板和指定仓库的创建不改。新建的 git 工作区在完成后写入这个分组；弹窗打开后改选了另一台主机上的项目时，不写入原来那一组（它在别的主机上）。
+F048（删除工作区默认保留文件夹）继续保留：`remove-workspace.tsx`、`durable-workspace-archive.ts`、`workspace-archive-release.tsx`、`workspace-folder-delete.tsx` 以及在「隐藏工作区」弹窗展示已移除列表并支持恢复的 `archived-workspaces.tsx`（恢复槽位并入 `workspace-durable-archive.ts` 钩子，默认主机改由 `getSettingsFocusedExecutionHostId(settings)` 读取）。
+
+## 侧栏全部主机按主机分区
+
+同一仓库跨多台主机（本机 + 配对的远端 Orca 服务器）导入时，在默认「All hosts」视图下仍按执行主机分块展示，而不是按项目标题把多台主机合并到一起。上游 `use-section-rows.ts` 调用 `addHostSectionRows` 时只需将 `preferProjectGrouping` 设为 `false` 即可原生按主机分区（搭配上游内置的 `Project` 或 `None` 分组）。
+
+- 上游文件仅改 `src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts` 一处：`preferProjectGrouping: preferSidebarProjectGrouping()`（钩子 `src/shared/fork-hooks/sidebar-host-sections.ts`）。
+- 未登记时返回 `true`，与上游完全一致；渲染进程 `src/fork/register-renderer.tsx` 登记 `registerSidebarPreferProjectGrouping(false)`，仅当多台主机同时有可见工作区行时显示各主机分区，单主机仍保持上游无主机标题行为。
+- 测试：`src/fork/sidebar/sidebar-host-sections.fork.test.tsx`（未登记 vs 已登记、`Project` 与 `None` 分组、单主机回退）与 `src/fork/sidebar/upgrade-fallback.fork.test.ts`（旧版 `groupBy: 'host-directory'` 与 `sidebarGroupId` 升级回退）。
 
 ## 界面中文
 
-fork 新增的界面文字（从 Orca 移除、已移除和隐藏的工作区、设置里 Bun AOT 运行时被拦截的说明、跨组拖放的提示、「主机」分组模式、删除工作区的「同时删除文件夹」和保留文件夹的文案、历史会话的「其他已配置主机」和「全部收起」、父目录导入提示）的英文在 `src/fork/i18n/en.json`，中文在 `src/fork/i18n/zh.json`。渲染进程登记时（`src/fork/i18n/locale-overlay.ts`）把两份分别合进 en 和 zh 语言包：只补缺少的键，上游已有的条目优先；其他语言经 i18next 的英文回退拿到英文。上游的 `en.json`、`en-runtime-required.json` 和 `zh.json` 都与上游一致，上游文件不翻译任何 fork 键。
+fork 新增的界面文字（已移除工作区恢复列表、设置里 Bun AOT 运行时被拦截的说明、删除工作区的「同时删除文件夹」和保留文件夹的文案、历史会话的「其他已配置主机」和「全部收起」、父目录导入提示、外部编辑器 SSH 主机绑定）的英文在 `src/fork/i18n/en.json`，中文在 `src/fork/i18n/zh.json`。渲染进程登记时（`src/fork/i18n/locale-overlay.ts`）把两份分别合进 en 和 zh 语言包：只补缺少的键，上游已有的条目优先；其他语言经 i18next 的英文回退拿到英文。上游的 `en.json`、`en-runtime-required.json` 和 `zh.json` 都与上游一致，上游文件不翻译任何 fork 键。
 
 工作区右键菜单的「休眠」「删除所选」和数量写法由上游翻译（`auto.components.sidebar.workspaceBatchActionLabels.*`），SSH 连接状态名用上游 #34680 的 `settings.ssh.status.*`，fork 不再另做标签层。删除 SSH 目标对话框的确认和进行中按钮用上游 #40456 的 `auto.components.settings.SshTargetDestructiveActions.remove` / `removing`，fork 不再另做钩子。
 
-fork 代码统一用 `src/fork/i18n/fork-translate.tsx` 的 `forkTranslate` 翻译。上游的提取检查（`config/i18next.config.ts`，与上游一致）只认 `translate` 等函数名，看不到 fork 键。`src/fork/i18n/fork-keys-catalog.fork.test.ts` 检查：键是字面量，或来自测试读取的带类型常量表（目前没有），不能是模板字符串；每个键都有英文和中文；fork 代码不直接调用 `translate`；上游文件不引用 fork 键。
-
-在不依赖界面的代码里登记的标签（`register-mode.ts` 的「主机」分组模式）在那里是英文，渲染进程由 `src/fork/sidebar/mode-labels.tsx` 换成随语言取值的 getter。`mode-labels.tsx` 监听 i18n 的 `languageChanged`，增加 `sidebar-group-mode.ts` 里的标签版本号。上游的 `SidebarGroupByToggle` 只调用 fork 的 `useSidebarGroupByOptions`，`use-section-rows.ts` 只调用 `useSidebarGroupModeLabelsVersion`，两者都用 `useSyncExternalStore` 订阅这个版本号，切换界面语言后分组菜单和置顶等标题立即换成新语言。fork 里所有 `useSyncExternalStore` 都传第三个参数 `getServerSnapshot`：上游测试用 react-dom/server 渲染侧栏，缺了会报 `Missing getServerSnapshot`（`src/fork/server-snapshot.fork.test.tsx` 检查）。没登记模式时版本号不变，菜单和上游一样。
+fork 代码统一用 `src/fork/i18n/fork-translate.tsx` 的 `forkTranslate` 翻译。上游的提取检查（`config/i18next.config.ts`，与上游一致）只认 `translate` 等函数名，看不到 fork 键。`src/fork/i18n/fork-keys-catalog.fork.test.ts` 检查：键是字面量，或来自测试读取的带类型常量表（目前没有），不能是模板字符串；每个键都有英文和中文；fork 代码不直接调用 `translate`；上游文件不引用 fork 键。`src/fork/server-snapshot.fork.test.tsx` 检查 fork 中所有 `useSyncExternalStore` 调用均传入第三个参数 `getServerSnapshot`。
 
 ## F003 / F025 批量导入
 
@@ -298,26 +278,9 @@ launchd 里签名可能停在签名私钥的钥匙串确认上。`--bootstrap` �
 
 实现：`src/fork/plugins/host-api-spec.ts`、`src/fork/main/plugin-host-catalog.ts`、`src/fork/main/plugin-host-workspaces.ts`、`src/fork/main/plugin-host-methods.ts`、`src/fork/main/plugin-host-desktop.ts`、`src/fork/main/workspace-exec.ts`、`src/fork/main/workspace-exec-method.ts`。桌面由 `register-electron.ts` 登记 bridge。测试是 `src/fork/main/workspace-exec.fork.test.ts` 和 `src/fork/main/plugin-host-methods.fork.test.ts`。
 
-## F054 主机目录卡片只画一次名字
+## F054 主机目录卡片只画一次名字（已移除）
 
-主机目录分组里，卡片去掉只重复名字的部分。规则只作用于主机目录行（行上有 `directoryLabel`）。其他分组方式的卡片，以及没有登记时的所有卡片，与上游相同。
-
-- 主检出用自动名时，标题换成目录名，用正常字号，占满一行。卡片去掉目录前缀、「 · 显示名」、主要徽标、紧凑样式的星标和分支行。分支不是 `main` 或 `master` 时，分支淡色画在同一行的标题后面；分支和目录名相同时不画。自动名指 `displayNameMode` 为 `automatic`。配对服务器的行没有这个字段，名字等于分支时按自动名算。新样式把标题换成议题或 PR 的标题时，卡片保持上游的样子。文件夹项目不算主检出。
-- 显示名等于短分支名时不再画分支行已由上游 #76924（`53cd747f23e`）原生覆盖（经典与紧凑样式校验 `ws.branch != vars.title`，新样式与 v2 校验 `ws.identity != vars.title`）；fork 已移除 `single-checkout-card.ts` 中 `title === input.branch` 的重复覆盖分支，仅主检出改为目录名时保留隐藏分支行。
-- 同项目的子工作区缩进在父卡片下面，不画目录前缀。这种行的 `directoryLabel` 是空串，空串仍标明这是主机目录行。
-- 文件夹项目的名字等于目录名时，名字只画一次。第二行只剩同名的文件夹路径（行上没有仓库徽标）时，第二行也去掉。
-- 经典样式卡片的第二行左侧没有内容时，端口和 PR 等指示器画在标题行右侧（仍带 `hover="meta"`）。卡片不画空的第二行，内联智能体行紧贴标题行（`tight: true`）。上游 #42867 已对新样式这样做（`vars.metaLead`）；fork 只把 `metaIndicators` 改成不分样式都要求 `vars.metaLead`。
-
-原地重命名从卡片上的标题开始。保存另一个名字后名字固定，卡片回到上游的样子。卡片的 `worktree` 不变，菜单和删除仍按真实的 `isMainWorktree` 判断。
-
-上游四个文件各加一行钩子和一行 import：
-
-- `use-worktree-card-controller.ts` 在 `...secondary` 前展开 `registeredWorktreeCardIdentity(props, review, linked)`。规则换掉 `visibleCardTitle` 和 `directoryLabel`，并加上 `forkCardIdentity`。
-- `build-workspace-card-facts.ts` 在 `isMain` 后展开 `registeredCardIdentityFacts(card)`。模板读到空分支、空 identity 和 `isMain: false`。文件夹项目改报 `kind: 'git'`，因为模板只给 `kind: 'folder'` 的卡片画路径行。
-- `card-identity-parts.tsx` 在标题后调用 `renderRegisteredCardTitleTrailing`。重命名时标题零件不画它。
-- `render-workspace-card-template.ts` 在编译卡片模板前调用 `registeredWorkspaceCardTemplate(template)`。
-
-钩子在 `src/shared/fork-hooks/sidebar-card-identity.ts`，规则在 `src/fork/sidebar/single-checkout-card.ts`。`src/fork/sidebar/card-identity.tsx` 登记规则、淡色分支和模板变换。子工作区的空前缀在 `host-directory-render.tsx`。测试是 `single-checkout-card.fork.test.ts`（规则）和 `single-checkout-card-template.fork.test.tsx`（真实的默认卡片模板和上游钩子）。
+已随 `host-directory` 一并移除，工作区卡片完全恢复上游模板与命名规则。`use-worktree-card-controller.ts`、`worktree-card-model.ts`、`WorktreeCard.tsx`、`build-workspace-card-facts.ts`、`card-identity-parts.tsx`、`render-workspace-card-template.ts` 已回到上游；`src/shared/fork-hooks/sidebar-card-identity.ts`、`src/fork/sidebar/card-identity.tsx`、`src/fork/sidebar/single-checkout-card.*` 已删除。
 
 ## F055 `orca repo rm`
 

@@ -22,8 +22,6 @@ import { encodeMetaClearsForRuntimeRpc } from './hosted-review-link-update-encod
 import { sharedBotHostFor } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { trackWorkspaceUnreadWrite } from '../../workspace-attention/saved-workspace-unread'
 import { isLocalSharedUnreadUpdate } from '../../workspace-attention/shared-workspace-unread'
-import { encodeSidebarFieldClears } from '../../../../../../shared/fork-hooks/sidebar-field-clear'
-import { assertSidebarFieldsApplied } from '../../../../../../fork/sidebar/sidebar-fields-applied'
 
 type PendingWorktreeMetaWrite = {
   worktreeId: string
@@ -136,7 +134,7 @@ async function persistWorktreeMetaUntracked(
     await window.api.worktrees.updateMeta({
       worktreeId,
       ...(executionHostId ? { executionHostId } : {}),
-      ...encodeSidebarFieldClears(updates)
+      updates
     })
     return
   }
@@ -215,17 +213,13 @@ async function persistWorktreeMetaUntracked(
       compatibleUpdates = olderHostUpdates
     }
   }
-  const encoded = encodeSidebarFieldClears(compatibleUpdates)
-  const reply = await callRuntimeRpc<{ worktree?: Partial<WorktreeMeta> } | undefined>(
+  await callRuntimeRpc<unknown>(
     target,
     'worktree.set',
     {
       worktree: identityKey ? `identity:${identityKey}` : toRuntimeWorktreeSelector(worktreeId),
-      ...encodeMetaClearsForRuntimeRpc(encoded.updates),
-      ...(encoded.clearFields ? { clearFields: encoded.clearFields } : {})
+      ...encodeMetaClearsForRuntimeRpc(compatibleUpdates)
     },
     { timeoutMs: 15_000 }
   )
-  // fork: an older host drops the group fields and applies the rest; fail the write instead.
-  assertSidebarFieldsApplied(compatibleUpdates, reply?.worktree)
 }

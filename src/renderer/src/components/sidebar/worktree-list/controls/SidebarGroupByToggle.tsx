@@ -2,7 +2,6 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTranslate } from '@/i18n/use-translate'
 import type { WorktreeGroupBy } from '#shared/sidebar-list/row-types'
 import { GROUP_BY_OPTIONS } from './sidebar-workspace-option-items'
-import { useSidebarGroupByOptions } from '../../../../../../fork/sidebar/mode-labels'
 
 type SidebarGroupByToggleProps = {
   groupBy: WorktreeGroupBy
@@ -11,7 +10,6 @@ type SidebarGroupByToggleProps = {
 
 export function SidebarGroupByToggle({ groupBy, setGroupBy }: SidebarGroupByToggleProps) {
   const t = useTranslate()
-  const groupByOptions = useSidebarGroupByOptions(GROUP_BY_OPTIONS)
   return (
     <ToggleGroup
       type="single"
@@ -26,7 +24,7 @@ export function SidebarGroupByToggle({ groupBy, setGroupBy }: SidebarGroupByTogg
       size="sm"
       className="h-6 w-full justify-stretch"
     >
-      {groupByOptions.map((option) => (
+      {GROUP_BY_OPTIONS.map((option) => (
         <ToggleGroupItem
           key={option.id}
           value={option.id}

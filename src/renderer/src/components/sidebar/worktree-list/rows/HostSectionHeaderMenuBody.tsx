@@ -12,7 +12,6 @@ import {
   Trash2
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { renderHostSectionMenuExtra } from '../../../../../../shared/fork-hooks/sidebar-chrome'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -347,7 +346,6 @@ export function HostSectionHeaderMenuBody({
             {t('auto.components.sidebar.HostSectionHeaderMenu.2d3e4f5a6b', 'Check connection')}
           </DropdownMenuItem>
         )}
-        {renderHostSectionMenuExtra(row.hostId)}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={handleManage}>
           <Settings2 className="size-3.5" />

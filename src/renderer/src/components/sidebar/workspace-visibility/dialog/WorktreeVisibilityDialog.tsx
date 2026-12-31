@@ -35,7 +35,7 @@ import {
   buildWorktreeSourcePreferenceUpdate,
   removeCustomWorktreeSourcePreference
 } from '../../../../../../shared/worktree/visibility/visibility-source-preferences'
-import { renderVisibilityArchivedSlot } from '../../../../../../shared/fork-hooks/sidebar-chrome'
+import { renderVisibilityArchivedSlot } from '../../../../../../shared/fork-hooks/workspace-durable-archive'
 import { worktreeVisibilityUpdateError } from './worktree-visibility-update-error'
 import { useRepoOwnerVisibilityDefaults } from '../sources/use-repo-owner-visibility-defaults'
 import {

@@ -1,11 +1,11 @@
 import { HOSTS_BEFORE, isMethodMissing } from '#shared/older-versions/hosts-before'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { toRuntimeWorktreeSelector } from '../../rpc/targets/runtime-worktree-selector'
-import type { RuntimeFileReadChunkResult } from '../../../../../shared/file-content/runtime-file-read'
-import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
-import { validateFileRangeRequest } from '../../../../../shared/file-content/file-range-read'
+import type { RuntimeFileReadChunkResult } from '#shared/file-content/runtime-file-read'
+import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
+import { validateFileRangeRequest } from '#shared/file-content/file-range-read'
 import type { RuntimeFileReadArgs } from '../runtime-file-client-types'
-import type { PathStat } from '../../../../../shared/file-access/path-stat'
+import type { PathStat } from '#shared/file-access/path-stat'
 import {
   assertExternalSshReadOwnership,
   workspaceOrScratchFileAddress
@@ -16,10 +16,7 @@ import {
   readHostFileRange,
   statHostFileRange
 } from '../../../../../shared/fork-hooks/host-file-ranges'
-import {
-  remoteFileRequest,
-  type RemoteFileLocator
-} from '../../../../../shared/file-access/remote-file-locator'
+import { remoteFileRequest, type RemoteFileLocator } from '#shared/file-access/remote-file-locator'
 
 /** A file on a paired runtime, addressed the way its host's `files.*` methods expect. */
 export type RuntimeRemoteFileAddress = {

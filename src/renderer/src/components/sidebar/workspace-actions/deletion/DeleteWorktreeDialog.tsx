@@ -28,9 +28,10 @@ import {
 } from './delete-worktree-dialog-copy'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
-import type { WorktreeRemovalTarget } from '../../../../../../shared/worktree/removal/removal'
+import type { WorktreeRemovalTarget } from '#shared/worktree/removal/removal'
 import { useDeleteWorktreeStatusHydration } from './use-delete-worktree-status-hydration'
 import { useDeleteWorktreeDirtyChanges } from './use-delete-worktree-dirty-changes'
+import { confirmsForcedDelete } from './delete-worktree-dirty-change-counts'
 import { useDeleteWorktreeAtRiskLocalFiles } from './use-delete-worktree-at-risk-local-files'
 import { useConfirmedWorktreeDeleteTargets } from './use-confirmed-worktree-delete-targets'
 import { runLineageDeleteAll } from './delete-worktree-lineage-delete-all'
@@ -43,7 +44,7 @@ import { useDeleteWorktreeDialogTargets } from './use-delete-worktree-dialog-tar
 import { useWorkspaceFolderDeleteDialog } from '../../../../../../fork/sidebar/workspace-folder-delete'
 import { useDetachWorktreeDeleteChildren } from './use-detach-worktree-delete-children'
 import { useDeleteWorktreeDialogDismissal } from './use-delete-worktree-dialog-dismissal'
-import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
+import { getWorktreeHostIdentity } from '#shared/worktree/host-qualified-identity'
 import { appStoreActions } from '@/store/actions'
 import { useCancelledDialogFocus } from '@/components/dismiss/use-cancelled-dialog-focus'
 
@@ -286,9 +287,10 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
           confirmedDiscards
         })
       } else {
-        // This modal already confirms destructive removal; dirty files must not require a second Force Delete confirmation.
+        // This modal already confirms destructive removal; dirty files it showed must not require a second Force Delete confirmation.
         const deletePromise = runWorktreeDeletesInParallel(currentWorktrees, {
           force: forceOnConfirm,
+          mayForce: (target) => confirmsForcedDelete(repos, target, dirtyChanges),
           onForceDeleted: handleForceDeletedFromToast,
           confirmedDiscards
         })
@@ -312,7 +314,9 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
       worktreeDeleteIdentities,
       worktreeId,
       resolveConfirmedTargets,
-      discardTargets
+      discardTargets,
+      dirtyChanges,
+      repos
     ]
   )
 
@@ -326,6 +330,7 @@ const DeleteWorktreeDialog = React.memo(function DeleteWorktreeDialog() {
       lineageParentIdentityByIdentity: lineageDelete.lineageParentIdentityByIdentity,
       resolveConfirmedTargets,
       forceOnConfirm,
+      mayForce: (target) => confirmsForcedDelete(repos, target, dirtyChanges),
       onForceDeleted: handleForceDeletedFromToast,
       closeModal,
       onDeleted,

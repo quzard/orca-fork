@@ -12,7 +12,7 @@ import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import { withForkPostImportHandoff } from '#shared/fork-hooks/post-import'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 
-export type GitRepoAddOutcome = { importedProjectGroupId?: string }
+type GitRepoAddOutcome = { importedProjectGroupId?: string }
 
 export type CompleteGitRepoAdd = (
   repoId: string,

@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useAppStore } from '@/store'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { readRuntimeTerminalArtifactContent } from '@/runtime/files/grants/runtime-terminal-artifact-read'
+import { readHostFileOutsideWorkspaces } from '@/runtime/files/grants/runtime-terminal-artifact-read'
 import { REMOTE_FILE_CHANGED_DURING_READ_MESSAGE } from '@/runtime/files/reads/runtime-paged-file-read'
 import {
   installRuntimeFileClientEnvironment,
@@ -109,16 +109,14 @@ function tab(filePath: string): OpenFile {
   }
 }
 
-function read(absolutePath: string): ReturnType<typeof readRuntimeTerminalArtifactContent> {
-  return readRuntimeTerminalArtifactContent(
-    {
-      target: { kind: 'environment', environmentId: 'env-1' },
-      worktreeId: 'wt-1',
-      absolutePath,
-      grantId: 'g-1'
-    },
-    { pageOversizedBinary: false }
-  )
+function read(absolutePath: string): ReturnType<typeof readHostFileOutsideWorkspaces> {
+  return readHostFileOutsideWorkspaces({
+    target: { kind: 'environment', environmentId: 'env-1' },
+    worktreeId: 'wt-1',
+    filePath: absolutePath,
+    grantId: 'g-1',
+    pageOversizedBinary: false
+  })
 }
 
 function methodsCalled(): string[] {

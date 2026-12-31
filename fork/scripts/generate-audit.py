@@ -27,6 +27,11 @@ FORK_ROOT = re.compile(r'^(src/fork/|src/shared/fork-hooks/|fork/|docs/fork/|FOR
 FEATURES = [
     # 上游 #46786 删掉的托管主机 e2e 辅助，fork 的四个 e2e 规格还在用。
     ('tests/e2e/fork-support/', 'INFRA 登记/工程/文档'),
+    ('web-document-title', 'F060 Web 动态标签页标题'),
+    ('src/fork/web/', 'F060 Web 动态标签页标题'),
+    ('src/renderer/src/web/main.tsx', 'F060 Web 动态标签页标题'),
+    ('src/renderer/src/web/pairing/web-runtime-environment.ts', 'F060 Web 动态标签页标题'),
+    ('src/renderer/src/web/preload-api/preferences/web-preferences-store.ts', 'F060 Web 动态标签页标题'),
     ('editor-ssh-host', 'F059 外部编辑器 SSH 主机绑定'),
     ('workspace-editor-ssh-target.ts', 'F059 外部编辑器 SSH 主机绑定'),
     ('shell-editor-ssh-host.ts', 'F059 外部编辑器 SSH 主机绑定'),
@@ -244,6 +249,9 @@ REASONS = {
     'src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row.tsx': 'F059：接入 useRuntimeServerRowEditorSsh 槽位（徽标、菜单项与弹窗）',
     'src/renderer/src/components/settings/runtime-environments/server-rows/runtime-server-row-menu.tsx': 'F059：增加可选 editorSshHostMenuItem 插槽属性，未传时无额外菜单项',
     'src/renderer/src/components/sidebar/worktree-list/listing/use-section-rows.ts': 'SB：preferProjectGrouping 经 preferSidebarProjectGrouping() 解析；未登记时为 true（上游默认），登记为 false 后在「All hosts」视图按主机分区',
+    'src/renderer/src/web/main.tsx': 'F060：模块开头调用 registerForkWebClient() 登记轻量 Web 标签页标题同步，并在 HMR 时释放',
+    'src/renderer/src/web/pairing/web-runtime-environment.ts': 'F060：保存与清除已配对 Web 运行时环境时通知 observeWebEnvironmentChange（未登记为空操作）',
+    'src/renderer/src/web/preload-api/preferences/web-preferences-store.ts': 'F060：写回本地设置与收到主机 settings.get / settings.update 回包时通知 observeWebLocalSettings / observeWebHostSettings（未登记为空操作）',
 }
 
 # Files a rework put back to upstream or deleted. Each must not differ from the base.

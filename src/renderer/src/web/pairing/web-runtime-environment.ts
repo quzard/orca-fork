@@ -14,6 +14,7 @@ import { readWebDeviceKeySupport } from '../runtime/security/web-device-key-supp
 import { MIGRATED_DEVICE_TOKEN_PREFIX } from '../runtime/security/web-runtime-credential-source'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import { translate } from '@/i18n/i18n'
+import { observeWebEnvironmentChange } from '../../../../shared/fork-hooks/web-document-title'
 
 export type StoredWebRuntimeEnvironment = Omit<PublicKnownRuntimeEnvironment, 'endpoints'> & {
   /** Ids minted by re-pairs before re-pairing kept the id; read-only, never extended. */
@@ -87,6 +88,7 @@ export function saveStoredWebRuntimeEnvironment(environment: StoredWebRuntimeEnv
     sessionEnvironment = environment
     // Why: a new session pairing replaces whatever older pairing (and its code) was stored.
     window.localStorage.removeItem(ENVIRONMENT_STORAGE_KEY)
+    observeWebEnvironmentChange(environment)
     return
   }
   sessionEnvironment = null
@@ -99,6 +101,7 @@ export function saveStoredWebRuntimeEnvironment(environment: StoredWebRuntimeEnv
     ENVIRONMENT_STORAGE_KEY,
     JSON.stringify(keepMigratedPlaceholders(environment, stored))
   )
+  observeWebEnvironmentChange(environment)
 }
 
 // Stale tabs must retain another tab’s migrated placeholder; only re-pair’s new revision may store a fresh code.
@@ -137,6 +140,7 @@ function pairingRevision(environment: StoredWebRuntimeEnvironment): number {
 export function clearStoredWebRuntimeEnvironment(): void {
   sessionEnvironment = null
   window.localStorage.removeItem(ENVIRONMENT_STORAGE_KEY)
+  observeWebEnvironmentChange(null)
 }
 
 export function createStoredWebRuntimeEnvironment(args: {

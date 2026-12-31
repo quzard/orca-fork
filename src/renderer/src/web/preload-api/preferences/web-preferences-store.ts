@@ -23,6 +23,10 @@ import * as cardPreferences from '../workspaces/web-worktree-card-style-sync'
 import { seedBrowserCohortDefaults } from './web-defaults-cohort'
 import { republishWebKeybindingsForSettings } from '../keybindings/web-keybindings-api'
 import { SETTINGS_STORAGE_KEY, UI_STORAGE_KEY, readJson, writeJson } from '../web-storage'
+import {
+  observeWebHostSettings,
+  observeWebLocalSettings
+} from '../../../../../shared/fork-hooks/web-document-title'
 
 let skillsPageOwner: string | null = null
 
@@ -114,6 +118,7 @@ export function writeStoredSettings(
   }
   writeJson(SETTINGS_STORAGE_KEY, durable)
   republishWebKeybindingsForSettings(durable)
+  observeWebLocalSettings(durable)
 }
 
 function settleRuntimeSettings(patch: Partial<GlobalSettings>): GlobalSettings {
@@ -188,6 +193,7 @@ export async function getRuntimeBackedStoredSettings(): Promise<GlobalSettings> 
       )
     )
     chatSettings.publish(requestedEnvironment, result.settings)
+    observeWebHostSettings(requestedEnvironment, result.settings)
     return settingsForActiveVisibilityOwner(settleRuntimeSettings(runtimeSettings))
   } catch {
     // Why: unpaired/offline web clients keep a local settings fallback.
@@ -261,6 +267,7 @@ export async function syncRuntimeBackedSettings(
             ? await chatSettings.call(requestedEnvironment, 'settings.update', runtimeUpdates)
             : await callRuntimeResult('settings.update', runtimeUpdates, 15_000)
         chatSettings.publish(requestedEnvironment, result.settings)
+        observeWebHostSettings(requestedEnvironment, result.settings)
         const sameEnvironment = prefNorm.isSameRuntimeEnvironment(
           requireActiveEnvironmentOrNull(),
           requestedEnvironment

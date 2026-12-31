@@ -28,6 +28,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { installOsFileDropCancellationGuard } from '../lib/files/drop/os-file-drop-cancellation-guard'
 import { installBodyOverlayAttributes } from '../lib/overlay-interaction/body-overlay-attributes'
 import { installAppKeyboardRouter } from '../lib/keyboard/app-keyboard-router'
+import { registerForkWebClient } from '../../../fork/web/register-web'
 
 const disposeOsFileDropGuard = installOsFileDropCancellationGuard()
 import.meta.hot?.dispose(disposeOsFileDropGuard)
@@ -37,6 +38,8 @@ installAppKeyboardRouter()
 ignoreAnimationIterationEvents()
 const stopWebPresenceReporter = startWebPresenceReporter()
 import.meta.hot?.dispose(stopWebPresenceReporter)
+const disposeForkWebClient = registerForkWebClient()
+import.meta.hot?.dispose(disposeForkWebClient)
 const App = lazy(() => import('../App'))
 
 type WebRootProps = {

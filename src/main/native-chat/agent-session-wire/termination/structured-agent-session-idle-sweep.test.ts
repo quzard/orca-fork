@@ -113,6 +113,7 @@ function createIdleSweepHarness(
     confirmIdle: confirmIdleSpy,
     awaitsSchedule: () => options.awaitsSchedule === true,
     drainProviderEvidence: async () => 'drained',
+    tellTurnEnd: () => undefined,
     store: {
       getConversation: () => null,
       replacedRuntime: () => undefined

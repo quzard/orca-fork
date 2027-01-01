@@ -21,6 +21,7 @@ export type WitnessedRuntimeWorktreeScan = RuntimeWorktreeScanResult & {
   /** A concurrent worktree change made these scan rows stale. */
   superseded: boolean
   scanGeneration: number
+  selectedCheckoutCanonicalPath?: string
   metadataPruneExpectation: NativeLocalWorktreeMetadataScanExpectation | undefined
   /** Lineage prunes once per observation; null when another read of these rows already did. */
   lineagePrune: { scanGeneration: number } | null
@@ -79,6 +80,9 @@ async function scanRuntimeWorktreesWithMutationWitness(
   return {
     ...scan,
     worktrees: filterRegisteredLiveGitWorktrees(scan.worktrees),
+    ...(observation?.selectedCheckoutCanonicalPath
+      ? { selectedCheckoutCanonicalPath: observation.selectedCheckoutCanonicalPath }
+      : {}),
     // Failed scans are already non-authoritative.
     superseded:
       scan.ok &&

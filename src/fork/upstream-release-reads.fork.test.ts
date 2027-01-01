@@ -27,7 +27,12 @@ vi.mock('../main/git/command-runner/hosted-cli/gh-rate-limit-breaker', () => ({
   recordGhPrimaryRateLimit: () => undefined
 }))
 
-import { AgentStateRulesLiveUpdater } from '../main/runtime/agent-state-rules/agent-state-rules-live-update'
+import { startAgentStateRulesLiveUpdates } from '../main/runtime/agent-state-rules/agent-state-rules-live-update'
+import {
+  getAppEnvironment,
+  hasAppEnvironment,
+  setAppEnvironment
+} from '../shared/app-lifecycle/app-environment'
 import { fetchOrcadReleasePublishedAtMs } from '../main/orcad/updates/orcad-release-age-policy'
 import { resolveOrcadReleaseTarget } from '../main/orcad/updates/orcad-release-source'
 import { fetchChangelog } from '../main/updater/releases/updater-changelog'
@@ -41,25 +46,53 @@ import {
 import { FORK_UPSTREAM_RELEASE_BLOCKED, registerForkBuild } from '../shared/fork-hooks/update-feed'
 import { getReleaseNotesUrlForVersion } from '../shared/updater/release-channel'
 
-async function agentRulesFetches(): Promise<ReturnType<typeof vi.fn>> {
+async function runAgentRulesStart(expectFetch: boolean): Promise<string[]> {
   const userDataPath = mkdtempSync(join(tmpdir(), 'fork-agent-rules-'))
-  const fetch = vi.fn()
-  const updater = new AgentStateRulesLiveUpdater({
-    userDataPath,
-    appVersion: '1.4.228',
-    isPackaged: true,
-    fetch,
-    readSettings: () => ({ agentStateRulesLiveUpdates: true }) as never,
-    onActivated: () => undefined
+  const previousEnv = hasAppEnvironment() ? getAppEnvironment() : null
+  const quitHandlers: Array<() => void> = []
+  const urls: string[] = []
+  const priorCalls = netFetch.mock.calls.length
+  setAppEnvironment({
+    getPath: () => userDataPath,
+    getAppPath: () => userDataPath,
+    getVersion: () => '1.4.228',
+    isPackaged: () => true,
+    onWillQuit: (handler) => {
+      quitHandlers.push(handler)
+    },
+    exit: () => undefined,
+    getAppMetrics: () => []
   })
   try {
-    await updater.start()
-    await updater.refresh()
+    startAgentStateRulesLiveUpdates(
+      {
+        getSettings: () => ({ agentStateRulesLiveUpdates: true }),
+        onSettingsChanged: () => undefined
+      },
+      () => undefined
+    )
+    if (expectFetch) {
+      await vi.waitFor(() => {
+        expect(netFetch.mock.calls.length).toBeGreaterThan(priorCalls)
+      })
+    } else {
+      for (let i = 0; i < 6; i += 1) {
+        await Promise.resolve()
+      }
+    }
+    for (const call of netFetch.mock.calls.slice(priorCalls)) {
+      urls.push(String(call[0]))
+    }
   } finally {
-    updater.stop()
+    for (const handler of quitHandlers) {
+      handler()
+    }
+    if (previousEnv) {
+      setAppEnvironment(previousEnv)
+    }
     rmSync(userDataPath, { recursive: true, force: true })
   }
-  return fetch
+  return urls
 }
 
 describe('fork builds never read upstream releases or orca.dev', () => {
@@ -75,8 +108,8 @@ describe('fork builds never read upstream releases or orca.dev', () => {
     netFetch.mockResolvedValue(new Response('[]', { status: 200 }))
     await fetchChangelog('1.4.229', '1.4.228')
     expect(String(netFetch.mock.calls[0]?.[0])).toContain('orca.dev/whats-new')
-    const upstreamRules = await agentRulesFetches()
-    expect(String(upstreamRules.mock.calls[0]?.[0])).toMatch(
+    const upstreamRules = await runAgentRulesStart(true)
+    expect(upstreamRules[0]).toMatch(
       /^https:\/\/github\.com\/stablyai\/orca\/releases\/download\/agent-state-rules-engine-/
     )
   })
@@ -113,7 +146,7 @@ describe('fork builds never read upstream releases or orca.dev', () => {
     const policyFetch = vi.fn()
     await expect(fetchOrcadReleasePublishedAtMs('v1.4.229', policyFetch)).resolves.toBeNull()
     expect(policyFetch).not.toHaveBeenCalled()
-    expect(await agentRulesFetches()).not.toHaveBeenCalled()
+    expect(await runAgentRulesStart(false)).toEqual([])
     expect(netFetch).not.toHaveBeenCalled()
     expect(netRequest).not.toHaveBeenCalled()
     expect(resolveReleaseApiToken).not.toHaveBeenCalled()

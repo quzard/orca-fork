@@ -5,7 +5,7 @@
 // path, up to the 50 MiB upstream pages. Any other binary shows as one, as inside a workspace.
 // .tsx because it imports renderer aliases.
 import { useAppStore } from '@/store'
-import { decodeBase64Bytes } from '@/lib/base64-bytes'
+import { decodeBase64Bytes } from '#shared/text/base64-bytes'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'

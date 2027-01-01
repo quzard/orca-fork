@@ -10,7 +10,6 @@ import {
 } from '../../renderer/src/lib/workspace/sleep/worktree-sleep-intent'
 import { workspaceSleepTarget } from '../../renderer/src/components/sidebar/workspace-actions/sleep/workspace-sleep-target'
 import { showWorkspaceListChangedToast } from '../../renderer/src/components/sidebar/worktree-list/listing/stale-workspace-list-toast'
-import type { WorktreeDeleteIdentity } from '../../renderer/src/components/sidebar/workspace-actions/deletion/worktree-delete-request'
 import { useAppStore } from '../../renderer/src/store'
 import type { Worktree } from '../../shared/worktree/types'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
@@ -38,10 +37,14 @@ export const workspaceRemovalLabels = {
 }
 
 function identityMatches(
-  worktree: { instanceId?: string } | undefined,
-  instanceId: string | undefined
+  worktree: { instanceId?: string; checkoutId?: string } | undefined,
+  target: { instanceId?: string; checkoutId?: string | null }
 ): boolean {
-  return Boolean(worktree) && (instanceId === undefined || worktree?.instanceId === instanceId)
+  return (
+    Boolean(worktree) &&
+    (target.instanceId === undefined || worktree?.instanceId === target.instanceId) &&
+    (!target.checkoutId || !worktree?.checkoutId || worktree.checkoutId === target.checkoutId)
+  )
 }
 
 // 孤立行不在元数据里，先标成归档，活动侧栏立刻消失；扫描再回来时由隐藏记录接住。
@@ -71,13 +74,17 @@ function archiveOrphanWorktree(worktree: Worktree, hostId: ExecutionHostId): voi
   })
 }
 
+export type RemoveWorkspaceTarget = Pick<Worktree, 'id' | 'hostId' | 'instanceId'> & {
+  checkoutId?: string | null
+}
+
 export async function removeWorkspaceFromOrca(
-  target: WorktreeDeleteIdentity,
+  target: RemoveWorkspaceTarget,
   options?: { quiet?: boolean }
 ): Promise<boolean> {
   const state = useAppStore.getState()
   const worktree = state.getKnownWorktreeById(target.id, target.hostId)
-  if (!worktree || !identityMatches(worktree, target.instanceId)) {
+  if (!worktree || !identityMatches(worktree, target)) {
     showWorkspaceListChangedToast()
     return false
   }

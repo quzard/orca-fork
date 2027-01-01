@@ -469,8 +469,7 @@ describe('Ego Lite Windows cookie key', () => {
     const { registerEgoLiteCookieDetection: register } =
       await import('./main/ego-lite-cookie-detection')
     register()
-    const { getWindowsEncryptionKey } =
-      await import('../main/browser/cookies/sources/browser-cookie-key')
+    const { getEncryptionKey } = await import('../main/browser/cookies/sources/browser-cookie-key')
     const egoBrowser = {
       family: EGO_LITE_BROWSER_FAMILY,
       label: 'Ego Lite',
@@ -489,8 +488,16 @@ describe('Ego Lite Windows cookie key', () => {
       keychainAccount: 'Chrome'
     }
 
-    expect(await getWindowsEncryptionKey(egoBrowser)).toEqual({ key: egoKey, mode: 'aes-256-gcm' })
-    expect(await getWindowsEncryptionKey(chromeBrowser)).toEqual({
+    expect(
+      await getEncryptionKey(egoBrowser.keychainService, egoBrowser.keychainAccount, egoBrowser)
+    ).toEqual({ key: egoKey, mode: 'aes-256-gcm' })
+    expect(
+      await getEncryptionKey(
+        chromeBrowser.keychainService,
+        chromeBrowser.keychainAccount,
+        chromeBrowser
+      )
+    ).toEqual({
       key: chromeKey,
       mode: 'aes-256-gcm'
     })
@@ -502,10 +509,9 @@ describe('Ego Lite Windows cookie key', () => {
   it('returns null for Ego Lite when the browser was not registered', async () => {
     mockFs({ existsSync: () => true })
 
-    const { getWindowsEncryptionKey } =
-      await import('../main/browser/cookies/sources/browser-cookie-key')
+    const { getEncryptionKey } = await import('../main/browser/cookies/sources/browser-cookie-key')
     expect(
-      await getWindowsEncryptionKey({
+      await getEncryptionKey(EGO_LITE_KEYCHAIN_SERVICE, EGO_LITE_KEYCHAIN_ACCOUNT, {
         family: EGO_LITE_BROWSER_FAMILY
       })
     ).toBeNull()
@@ -535,9 +541,8 @@ describe('Ego Lite macOS safe-storage password', () => {
       stderr: ''
     })
 
-    const { getMacEncryptionKey } =
-      await import('../main/browser/cookies/sources/browser-cookie-key')
-    const key = await getMacEncryptionKey(EGO_LITE_KEYCHAIN_SERVICE, EGO_LITE_KEYCHAIN_ACCOUNT)
+    const { getEncryptionKey } = await import('../main/browser/cookies/sources/browser-cookie-key')
+    const key = await getEncryptionKey(EGO_LITE_KEYCHAIN_SERVICE, EGO_LITE_KEYCHAIN_ACCOUNT)
 
     expect(runProcessMock).toHaveBeenCalledWith({
       program: 'security',

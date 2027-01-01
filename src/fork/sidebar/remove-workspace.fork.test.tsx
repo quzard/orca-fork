@@ -12,6 +12,7 @@ const harness = vi.hoisted(() => {
     worktree: {
       id: string
       instanceId?: string
+      checkoutId?: string
       repoId: string
       hostId?: ExecutionHostId
       path?: string
@@ -199,5 +200,39 @@ describe('remove one workspace from Orca', () => {
     expect(harness.order).toEqual([])
     expect(harness.state.updateWorktreeMeta).not.toHaveBeenCalled()
     expect(storage.has(DURABLE_WORKSPACE_ARCHIVE_STORAGE_KEY)).toBe(false)
+  })
+
+  it('refuses removal when checkoutId does not match the current workspace', async () => {
+    harness.state.worktree = {
+      id: 'wt-1',
+      repoId: 'web',
+      hostId: DEVBOX,
+      checkoutId: 'checkout-current'
+    }
+    const removed = await removeWorkspaceFromOrca({
+      id: 'wt-1',
+      hostId: DEVBOX,
+      checkoutId: 'checkout-stale'
+    })
+    expect(removed).toBe(false)
+    expect(harness.order).toEqual([])
+    expect(harness.state.updateWorktreeMeta).not.toHaveBeenCalled()
+    expect(storage.has(DURABLE_WORKSPACE_ARCHIVE_STORAGE_KEY)).toBe(false)
+  })
+
+  it('allows removal when checkoutId is null', async () => {
+    harness.state.worktree = {
+      id: 'wt-1',
+      repoId: 'web',
+      hostId: DEVBOX,
+      checkoutId: 'checkout-current'
+    }
+    const removed = await removeWorkspaceFromOrca({
+      id: 'wt-1',
+      hostId: DEVBOX,
+      checkoutId: null
+    })
+    expect(removed).toBe(true)
+    expect(harness.order).toEqual(['archive', 'browsers', 'terminals'])
   })
 })

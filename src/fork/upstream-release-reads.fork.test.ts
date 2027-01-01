@@ -1,5 +1,5 @@
 // @orca-isolated-worker: 这里测未登记时的上游行为；共享 worker 里别的文件登记的 fork 钩子不会撤销。
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -27,7 +27,13 @@ vi.mock('../main/git/command-runner/hosted-cli/gh-rate-limit-breaker', () => ({
   recordGhPrimaryRateLimit: () => undefined
 }))
 
+import {
+  activateAgentStateRules,
+  BUNDLED_AGENT_STATE_RULES
+} from '../main/runtime/agent-state-rules/active-agent-state-rules'
+import { BUNDLED_AGENT_STATE_RULES_VERSION } from '../main/runtime/agent-state-rules/agent-state-rules-bundle'
 import { startAgentStateRulesLiveUpdates } from '../main/runtime/agent-state-rules/agent-state-rules-live-update'
+import { AGENT_STATE_RULES_ENGINE_VERSION } from '../main/runtime/agent-state-rules/agent-state-rules-schema'
 import {
   getAppEnvironment,
   hasAppEnvironment,
@@ -46,12 +52,25 @@ import {
 import { FORK_UPSTREAM_RELEASE_BLOCKED, registerForkBuild } from '../shared/fork-hooks/update-feed'
 import { getReleaseNotesUrlForVersion } from '../shared/updater/release-channel'
 
-async function runAgentRulesStart(expectFetch: boolean): Promise<string[]> {
+async function runAgentRulesStart(): Promise<string[]> {
   const userDataPath = mkdtempSync(join(tmpdir(), 'fork-agent-rules-'))
+  const overridePath = join(userDataPath, 'override.json')
+  writeFileSync(
+    overridePath,
+    JSON.stringify({
+      version: BUNDLED_AGENT_STATE_RULES_VERSION + 1,
+      engineVersion: AGENT_STATE_RULES_ENGINE_VERSION,
+      files: []
+    })
+  )
   const previousEnv = hasAppEnvironment() ? getAppEnvironment() : null
   const quitHandlers: (() => void)[] = []
   const urls: string[] = []
   const priorCalls = netFetch.mock.calls.length
+  let markActivated!: () => void
+  const activated = new Promise<void>((resolve) => {
+    markActivated = resolve
+  })
   setAppEnvironment({
     getPath: () => userDataPath,
     getAppPath: () => userDataPath,
@@ -66,20 +85,16 @@ async function runAgentRulesStart(expectFetch: boolean): Promise<string[]> {
   try {
     startAgentStateRulesLiveUpdates(
       {
-        getSettings: () => ({ agentStateRulesLiveUpdates: true }),
+        getSettings: () => ({
+          agentStateRulesLiveUpdates: true,
+          agentStateRulesPath: overridePath
+        }),
         onSettingsChanged: () => undefined
       },
-      () => undefined
+      () => markActivated()
     )
-    if (expectFetch) {
-      await vi.waitFor(() => {
-        expect(netFetch.mock.calls.length).toBeGreaterThan(priorCalls)
-      })
-    } else {
-      for (let i = 0; i < 6; i += 1) {
-        await Promise.resolve()
-      }
-    }
+    await activated
+    await Promise.resolve()
     for (const call of netFetch.mock.calls.slice(priorCalls)) {
       urls.push(String(call[0]))
     }
@@ -87,6 +102,7 @@ async function runAgentRulesStart(expectFetch: boolean): Promise<string[]> {
     for (const handler of quitHandlers) {
       handler()
     }
+    activateAgentStateRules(BUNDLED_AGENT_STATE_RULES)
     if (previousEnv) {
       setAppEnvironment(previousEnv)
     }
@@ -108,7 +124,7 @@ describe('fork builds never read upstream releases or orca.dev', () => {
     netFetch.mockResolvedValue(new Response('[]', { status: 200 }))
     await fetchChangelog('1.4.229', '1.4.228')
     expect(String(netFetch.mock.calls[0]?.[0])).toContain('orca.dev/whats-new')
-    const upstreamRules = await runAgentRulesStart(true)
+    const upstreamRules = await runAgentRulesStart()
     expect(upstreamRules[0]).toMatch(
       /^https:\/\/github\.com\/stablyai\/orca\/releases\/download\/agent-state-rules-engine-/
     )
@@ -146,7 +162,7 @@ describe('fork builds never read upstream releases or orca.dev', () => {
     const policyFetch = vi.fn()
     await expect(fetchOrcadReleasePublishedAtMs('v1.4.229', policyFetch)).resolves.toBeNull()
     expect(policyFetch).not.toHaveBeenCalled()
-    expect(await runAgentRulesStart(false)).toEqual([])
+    expect(await runAgentRulesStart()).toEqual([])
     expect(netFetch).not.toHaveBeenCalled()
     expect(netRequest).not.toHaveBeenCalled()
     expect(resolveReleaseApiToken).not.toHaveBeenCalled()

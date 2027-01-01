@@ -49,7 +49,7 @@ import { getReleaseNotesUrlForVersion } from '../shared/updater/release-channel'
 async function runAgentRulesStart(expectFetch: boolean): Promise<string[]> {
   const userDataPath = mkdtempSync(join(tmpdir(), 'fork-agent-rules-'))
   const previousEnv = hasAppEnvironment() ? getAppEnvironment() : null
-  const quitHandlers: Array<() => void> = []
+  const quitHandlers: (() => void)[] = []
   const urls: string[] = []
   const priorCalls = netFetch.mock.calls.length
   setAppEnvironment({

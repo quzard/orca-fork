@@ -22,7 +22,7 @@ import { readRuntimeStatusesForView } from '@/store/slices/runtime-status/views/
 import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { STRUCTURED_AGENT_SESSION_AVAILABILITY_RUNTIME_CAPABILITY as AVAILABILITY } from '#shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import * as ExecutionHost from '#shared/execution-host/execution-host'
-import { customAcpAgentIcon } from '#shared/acp/custom-acp-agent-icon'
+import { customCliAgentIdentity } from '@/lib/agent-catalog/agent-catalog'
 import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
 import { useAgentMenuDetection } from './use-agent-menu-detection'
 import { useAgentMenuSettingsSubscription } from './use-agent-menu-settings-subscription'
@@ -145,11 +145,7 @@ export function useAgentMenuObservation(
       .filter((agent) => nativeChatPreferenceFor(settings, agent))
   })
   const customChatAgents = customChatMenuAgents(facts.executionHostId, hostStatuses, roster)
-  const customCliAgents = (settings?.customCliAgents ?? []).map((entry) => ({
-    agent: entry.id,
-    displayName: entry.name,
-    icon: customAcpAgentIcon(entry)
-  }))
+  const customCliAgents = (settings?.customCliAgents ?? []).map(customCliAgentIdentity)
   const inventoryFailed =
     detection.detectedIds === null && (detection.detectionFailed || detection.needsServerUpdate)
   const localAcquiring = ['unlearned', 'pending'].includes(localCapabilities.state)
@@ -180,15 +176,18 @@ export function useAgentMenuObservation(
           availability?.state === 'pending' ||
           hostCatalogPending ||
           localCatalogPending)))
-  // Workspace preparation is shared by answers, while agent and published verdict stay per question.
-  let answerContext = launchCwd ? undefined : input
+  // Shared by every answer. Built here because answerFor outlives the render and would hold the whole store state.
+  const answerContext =
+    launchCwd && !unresolvedTarget
+      ? buildRouteInputForStatuses(state, hostStatuses, {
+          agent: 'claude',
+          workspace,
+          tuiCustomization: { cwd: launchCwd }
+        })
+      : input
   const answerFor = (agent: string): HostChatAnswer => {
     if (unresolvedTarget) {
       return 'not-yet-known'
-    }
-    if (!answerContext) {
-      const tui = launchCwd ? { tuiCustomization: { cwd: launchCwd } } : {}
-      answerContext = buildRouteInputForStatuses(state, hostStatuses, { agent, workspace, ...tui })
     }
     const route = { ...answerContext, agent }
     const preliminary = hostChatAnswer(roster ? { ...route, hostStructuredAgents: roster } : route)

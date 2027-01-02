@@ -1,3 +1,6 @@
+import type { AgentSessionRecord } from '#shared/agent-session/lifecycle/agent-session-record'
+import { asksRefusedModel } from '#shared/agent-session/options/model-catalog/model-id-label'
+import { queuedCardTurnOptions } from '#shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch'
 import type { JournalReopenFloor } from '../queued-messages/queued-message-pause-marks'
 import { QUEUE_CARD_SENDER_KIND_SQL } from '../database/journal-submission-window-indexes'
 import type { SqliteRow } from '../../../sqlite/sqlite-statement'
@@ -29,9 +32,19 @@ import {
 import { assertQueuedCardConsumable } from '../queued-messages/journal-queue-mail-eligibility'
 import { agentSessionSendBodyFingerprint } from '../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
 import { QueuedMessageNotOwedError } from '../queued-messages/queued-message-consume-error'
+import {
+  mailMatchesInputWaitPolicy,
+  type JournalMailJoinPolicy
+} from '../journal-automatic-submission'
 import { queuedForSavedAgent, type QueuedMessageRow } from '../queued-messages/queued-message-table'
 
 type Submission = Extract<JournalWriterOperation, { kind: 'submission' }>
+
+export const queuedCardAsksModel = (
+  models: readonly string[] | undefined,
+  card: Parameters<typeof queuedCardTurnOptions>[0],
+  chat: AgentSessionRecord | null | undefined
+) => asksRefusedModel(models, queuedCardTurnOptions(card, undefined, chat ?? undefined))
 
 type JournalDomainQueueSelection = {
   reopenFloor: JournalReopenFloor | null
@@ -44,10 +57,12 @@ type JournalDomainQueueSelection = {
   queueBehindFailure?: true
   releasedMailTurn?: string
   mail?: JournalMailCustody
+  heldModels?: readonly string[]
+  chat?: AgentSessionRecord | null
   /** The turn has not taken in earlier mail yet: only more mail and steers may join it. */
   mailOnly?: boolean
   /** False keeps mail out of a running turn, as for a person's card queued without steering. */
-  mailJoinsTurn?: boolean | 'urgent'
+  mailJoinsTurn?: JournalMailJoinPolicy
   /** Model-step queue boundary while background work keeps the prompt open: `'drain'` drains
    *  a person's queued non-command follow-ups, Tasks and turn-sharing automation runs in order;
    *  `'hold'` keeps later mail behind them. */
@@ -239,6 +254,10 @@ export function nextJournalDomainQueueCard(
           continue
         }
       }
+      // It waits for a newer agent; a card for another model may go past it.
+      if (queuedCardAsksModel(selection.heldModels, card, selection.chat)) {
+        continue
+      }
       // A delayed follow-up may only join the turn its sender checked.
       if (
         steer &&
@@ -263,11 +282,12 @@ export function nextJournalDomainQueueCard(
         !pick &&
         selection.cardJoinsTurn?.(card) !== false
       const joinsByBoundary = boundaryEligible && selection.queueBoundary === 'drain'
+      const mailPolicy = selection.mailJoinsTurn ?? true
       const joins =
         card.deliveryMode === 'steer' ||
         (mail &&
-          selection.mailJoinsTurn !== false &&
-          (selection.mailJoinsTurn !== 'urgent' || mail.messages.some(({ urgent }) => urgent)) &&
+          mailPolicy !== false &&
+          mailMatchesInputWaitPolicy(mailPolicy, card.body.from) &&
           !pastBoundaryQueuedCard) ||
         joinsByBoundary
       if (steer && (card.body.command || !joins)) {

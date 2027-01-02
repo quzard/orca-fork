@@ -102,7 +102,7 @@ export function createRevisionedHostStateStore<Subject, S extends { revision: nu
 
   const open = (entry: Entry<Subject, S>): void => {
     close(entry)
-    const { generation } = entry
+    let { generation } = entry
     const current = (): boolean => entry.observers > 0 && entry.generation === generation
     const lost = (): void => {
       if (!current()) {
@@ -125,6 +125,15 @@ export function createRevisionedHostStateStore<Subject, S extends { revision: nu
             accept(entry, result, generation)
           }
         },
+        onLost: () => {
+          if (!current()) {
+            return
+          }
+          generation = ++entry.generation
+          if (entry.snapshot.kind !== 'known') {
+            setSnapshot(entry, { kind: 'readFailed' })
+          }
+        },
         onError: lost,
         onClose: lost
       })
@@ -140,15 +149,31 @@ export function createRevisionedHostStateStore<Subject, S extends { revision: nu
   return {
     read: (subject: Subject): RevisionedHostSnapshot<S> =>
       entries.get(options.key(subject))?.snapshot ?? UNKNOWN,
-    /** Subscribes while at least one shown surface observes `subject`. Returns the release. */
-    observe: (subject: Subject): (() => void) => {
+    /** Subscribes while at least one shown surface observes `subject`. Returns the release.
+     *  `onAnswered` runs once the running subscription has answered, or its first read failed; the
+     *  snapshot may hold an older answer until then. */
+    observe: (subject: Subject, onAnswered?: () => void): (() => void) => {
       const entry = entryFor(subject)
+      const earlier = entry.snapshot
       entry.observers += 1
       if (entry.observers === 1) {
         entry.failures = 0
         open(entry)
       }
+      const answered = (): void => {
+        const { snapshot } = entry
+        const failedNow = snapshot.kind === 'readFailed' && snapshot !== earlier
+        if (failedNow || entry.shownGeneration === entry.generation) {
+          listeners.delete(answered)
+          onAnswered?.()
+        }
+      }
+      if (onAnswered) {
+        listeners.add(answered)
+        answered()
+      }
       return () => {
+        listeners.delete(answered)
         entry.observers -= 1
         if (entry.observers === 0) {
           close(entry)

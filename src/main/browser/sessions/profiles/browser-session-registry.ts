@@ -67,6 +67,11 @@ class BrowserSessionRegistry {
   private metadataPathOverride: string | null = null
   private defaultPartition = ORCA_BROWSER_PARTITION
   private defaultProfileId: string | null = null
+  private profileGeneration = 0
+  private profileMutationSeq = 0
+  private startupHydrationAttempted = false
+  private persistedProfilesComplete = false
+  private recoveryInFlight: Promise<boolean> | null = null
   // Why: profiles change from IPC, the CLI and managed-profile owners; open windows and paired clients only learn of it here.
   onProfilesChanged: BrowserSessionProfileLifecycleContext['onProfilesChanged'] | null = null
   onProfileDeleted: ((profileId: string) => Promise<void>) | null = null
@@ -83,7 +88,17 @@ class BrowserSessionRegistry {
     this.profiles.clear()
     this.lazyInit.reset(options.allowUnreadKeychain === true)
     this.defaultProfileId = null
+    this.profileGeneration += 1
+    this.profileMutationSeq += 1
+    this.startupHydrationAttempted = false
+    this.persistedProfilesComplete = false
+    this.recoveryInFlight = null
     this.resetDefaultProfile(null)
+  }
+
+  private noteProfileMutation(): void {
+    this.profileMutationSeq += 1
+    this.recoveryInFlight = null
   }
 
   private resetDefaultProfile(source: BrowserSessionProfile['source']): void {
@@ -112,11 +127,19 @@ class BrowserSessionRegistry {
 
   // Restore persisted profile metadata without eagerly materializing Chromium StoragePartitions.
   async initializeBrowserSessionsFromPersistedState(): Promise<boolean> {
+    const generation = this.profileGeneration
+    const mutationSeq = this.profileMutationSeq
     const { metadataPath, defaultPartition, activeOrcaProfileId } = this
     const snapshot = await readBrowserSessionSnapshot(metadataPath, defaultPartition, 'startup')
+    if (generation !== this.profileGeneration) {
+      return false
+    }
     const { meta, profilesRead } = snapshot
     // Replay cookies before Chromium opens the live DB via session.fromPartition.
-    if (Object.keys(meta.pendingCookieImports).length > 0) {
+    if (
+      mutationSeq === this.profileMutationSeq &&
+      Object.keys(meta.pendingCookieImports).length > 0
+    ) {
       const staging = await import('../../cookies/staging/browser-session-cookie-staging')
       await staging
         .applyPendingBrowserCookieImports({
@@ -128,6 +151,14 @@ class BrowserSessionRegistry {
         .catch((error: unknown) =>
           console.warn('[browser-session] Pending cookie replay failed:', error)
         )
+      if (generation !== this.profileGeneration) {
+        return false
+      }
+    }
+    if (mutationSeq !== this.profileMutationSeq) {
+      this.lazyInit.deferIfUnmaterialized(this.getDefaultProfile().partition)
+      this.startupHydrationAttempted = true
+      return this.persistedProfilesComplete
     }
     if (meta.defaultSource && this.getDefaultProfile().source === null) {
       this.resetDefaultProfile(meta.defaultSource)
@@ -140,6 +171,8 @@ class BrowserSessionRegistry {
     // Defer default profile partition creation until a restored tab or first browser action needs it.
     this.lazyInit.deferIfUnmaterialized(this.getDefaultProfile().partition)
     this.profiles.invalidateSessionIndex()
+    this.startupHydrationAttempted = true
+    this.persistedProfilesComplete = hydrated && (profilesRead || snapshot.fileMissing === true)
     return hydrated && profilesRead
   }
 
@@ -242,12 +275,20 @@ class BrowserSessionRegistry {
       hydrateProfiles: () => {
         const meta = this.loadPersistedMeta(true)
         this.resetDefaultProfile(meta.defaultSource)
-        this.hydrateFromPersisted(meta.profiles)
+        const hydrated = this.hydrateFromPersisted(meta.profiles)
         this.syncDefaultProfileId(meta.defaultProfileId)
+        this.profiles.invalidateSessionIndex()
+        this.persistedProfilesComplete = hydrated
       },
-      persistMeta: (updates) => this.persistMeta(updates, true),
+      persistMeta: (updates) => {
+        this.persistMeta(updates, true)
+        this.noteProfileMutation()
+      },
       getDefaultProfileId: () => this.getDefaultProfileId(),
-      setDefaultProfileId: (profileId) => this.syncDefaultProfileId(profileId),
+      setDefaultProfileId: (profileId) => {
+        this.syncDefaultProfileId(profileId)
+        this.noteProfileMutation()
+      },
       clearPendingCookieImport: (partition) => this.clearPendingCookieImport(partition),
       onProfilesChanged: (change) => this.onProfilesChanged?.(change),
       defaultPartition: this.defaultPartition,
@@ -268,6 +309,95 @@ class BrowserSessionRegistry {
   getProfile = (profileId: string): BrowserSessionProfile | null =>
     this.profiles.get(profileId) ?? null
   listProfiles = (): BrowserSessionProfile[] => [...this.profiles.values()]
+
+  /** Re-reads persisted metadata asynchronously once disk becomes readable after a failed startup read. */
+  retryHydrateIfIncomplete(): Promise<boolean> {
+    if (!this.startupHydrationAttempted || this.persistedProfilesComplete) {
+      return Promise.resolve(false)
+    }
+    if (this.recoveryInFlight) {
+      return this.recoveryInFlight
+    }
+    const generation = this.profileGeneration
+    const mutationSeq = this.profileMutationSeq
+    const { metadataPath, defaultPartition, activeOrcaProfileId } = this
+    const isStale = (): boolean =>
+      generation !== this.profileGeneration ||
+      mutationSeq !== this.profileMutationSeq ||
+      this.persistedProfilesComplete
+    const recovery = (async (): Promise<boolean> => {
+      const snapshot = await readBrowserSessionSnapshot(metadataPath, defaultPartition, 'startup')
+      if (isStale()) {
+        return false
+      }
+      const { meta, profilesRead, fileMissing } = snapshot
+      if (!profilesRead && !fileMissing) {
+        return false
+      }
+      // Replay only partitions not yet registered (so they cannot open before hydration); keep others pending for next startup.
+      const unexposedPendingPartitions = new Set(
+        Object.keys(meta.pendingCookieImports).filter(
+          (partition) => this.profiles.idForPartition(partition) === null
+        )
+      )
+      if (unexposedPendingPartitions.size > 0) {
+        const staging = await import('../../cookies/staging/browser-session-cookie-staging')
+        await staging
+          .applyPendingBrowserCookieImports({
+            metadataPath,
+            defaultPartition,
+            activeOrcaProfileId,
+            snapshot,
+            partitions: unexposedPendingPartitions
+          })
+          .catch((error: unknown) =>
+            console.warn('[browser-session] Pending cookie replay failed:', error)
+          )
+        if (isStale()) {
+          return false
+        }
+      }
+      const previousCount = this.profiles.size
+      const previousDefault = this.defaultProfileId
+      const previousDefaultSource = this.getDefaultProfile().source
+      if (meta.defaultSource && previousDefaultSource === null) {
+        this.resetDefaultProfile(meta.defaultSource)
+      }
+      const hydrated = this.hydrateFromPersisted(meta.profiles)
+      if (this.defaultProfileId === null) {
+        this.syncDefaultProfileId(meta.defaultProfileId)
+      }
+      this.profiles.invalidateSessionIndex()
+      this.persistedProfilesComplete = hydrated && (profilesRead || fileMissing === true)
+      if (
+        this.persistedProfilesComplete ||
+        this.profiles.size !== previousCount ||
+        this.defaultProfileId !== previousDefault ||
+        this.getDefaultProfile().source !== previousDefaultSource
+      ) {
+        this.onProfilesChanged?.()
+      }
+      return true
+    })().finally(() => {
+      if (this.recoveryInFlight === recovery) {
+        this.recoveryInFlight = null
+      }
+    })
+    this.recoveryInFlight = recovery
+    return recovery
+  }
+
+  /** Lists profiles alongside whether persisted profile metadata was completely read. */
+  async listProfilesWithStatus(): Promise<{
+    profiles: BrowserSessionProfile[]
+    complete: boolean
+  }> {
+    await this.retryHydrateIfIncomplete()
+    return {
+      profiles: this.listProfiles(),
+      complete: this.persistedProfilesComplete
+    }
+  }
 
   listMaterializedProfiles(): BrowserSessionProfile[] {
     return [...this.profiles.values()].filter(

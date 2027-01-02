@@ -37,7 +37,7 @@ export { maybeQueueStructuredAgentSessionSend } from './structured-agent-session
 
 type QueuedMessageDrainDeps = {
   assertQueuedMessageAllowed?: StructuredAgentSessionHostDeps['assertQueuedMessageAllowed']
-  chatPaused?: (sessionId: string) => boolean
+  chatPaused?: (sessionId: string) => boolean | 'leaving' | 'unavailable'
   getRecord: (sessionId: string) => AgentSessionRecord | null
   sessions: ReadonlyMap<string, StructuredAgentSessionHostSession>
   serialize: <T>(sessionId: string, task: () => Promise<T>) => Promise<T>
@@ -48,6 +48,7 @@ type QueuedMessageDrainDeps = {
     journal: SqlAgentSessionJournal
   ) => Promise<JournalAutomaticSelection>
   wakeDelivery: (sessionId: string) => void
+  holdRefusedModels?: (sessionId: string) => Promise<unknown>
   /** A check ended: mail left out of the published queue while it ran is due. */
   publishLeftOut?: (sessionId: string) => void
   /** The daemon still holds this chat's agent from the last run; its attach writes and wakes the drain. */
@@ -137,7 +138,7 @@ export class StructuredAgentSessionQueuedMessageDrain {
   /** One that can't be read now goes on to the claim, which asks again and retries. */
   private knownPaused(sessionId: string): boolean {
     try {
-      return this.deps.chatPaused?.(sessionId) === true
+      return Boolean(this.deps.chatPaused?.(sessionId))
     } catch {
       return false
     }
@@ -157,6 +158,7 @@ export class StructuredAgentSessionQueuedMessageDrain {
     if (journal.queuedMessages.waitingCount() === 0 && journal.reopenFloor() === null) {
       return
     }
+    await this.deps.holdRefusedModels?.(sessionId)
     const fence = this.deps.conversationFence(sessionId)
     if (isBotGroupMemberSession(sessionId) && this.deps.restartContinued?.()) {
       await liftStructuredQueueRestartHold(journal, fence)

@@ -23,16 +23,18 @@ import { relayedClaudeChildTree } from './claude-relayed-child-tree'
 import {
   claudeKeptLaunchOutgrown,
   claudeKeptLaunchSparesTasks,
-  feedClaudeKeptModeLines
+  feedClaudeKeptModeLines,
+  type ClaudeKeptMode
 } from './claude-relay-kept-mode'
 import { createClaudeKeptLinePump } from './claude-kept-line-pump'
 import { relayWriteNeverReachedAgent } from './claude-relay-write-failure'
 import { isPlainRecord } from '#shared/validation/plain-record'
 
 /** Present on a connection to an agent that kept running while Orca was closed. */
-export type ClaudeKeptAgentRelay = {
+export type ClaudeKeptAgentRelay = Pick<ClaudeKeptMode, 'cliOwner' | 'cliVersion'> & {
   /** Lets the kept output through once the chat can route it. */
   releaseOutput: () => void
+  pendingReplay: () => Promise<void> | undefined
   /** Background tasks open when the last app let go, and those that ended since: this app never
    *  saw them start, so each is restated and the replayed end settles one that ended. */
   taskIds: readonly string[]
@@ -301,6 +303,7 @@ export async function openKeptClaudeAgentConnection(
     ...createClaudeControlSurface(keptQuery),
     kept: {
       releaseOutput: () => child.releaseOutput(),
+      pendingReplay: child.pendingReplay,
       ...claudeRelayAttachTaskIds(child.attachResult),
       workCarried:
         child.attachResult?.openWork !== undefined && child.attachResult.openWorkTracked === true,

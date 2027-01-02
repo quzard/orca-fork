@@ -1,6 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
-import type { PluginShotNotShown } from '#shared/plugins/view/plugin-view-replies'
+import type {
+  PluginShotNotShown,
+  PluginViewOpenResult
+} from '#shared/plugins/view/plugin-view-replies'
 import type { CommandHandler, HandlerContext } from '../../dispatch/dispatch'
 import { getOptionalPositiveIntegerFlag } from '../../arguments/flags'
 import { printPluginResult } from '../plugin-cli-output'
@@ -36,6 +39,7 @@ export type PluginShotSaved = {
   pendingRequests?: number
   actions?: PluginShotActResult[]
   restored?: boolean
+  openedPage?: true
   /** `--scenario`: a CLI-rendered scenario tree, drawn apart from the plugin. */
   replay?: true
   scenario?: string
@@ -124,7 +128,8 @@ async function shoot(
     errors: reply.errors,
     ...(reply.pendingRequests === undefined ? {} : { pendingRequests: reply.pendingRequests }),
     ...(reply.actions ? { actions: reply.actions } : {}),
-    ...(reply.restored === undefined ? {} : { restored: reply.restored })
+    ...(reply.restored === undefined ? {} : { restored: reply.restored }),
+    ...(reply.openedPage ? { openedPage: true as const } : {})
   }
 }
 
@@ -140,7 +145,7 @@ export async function takePluginShot(
   return shot
 }
 
-/** Captures only while the panel is the open right-sidebar tab; never opens or switches it. */
+/** Captures only while the panel or full page is already on screen; never opens or switches it. */
 export function takePluginShotIfShown(
   ctx: HandlerContext,
   request: PluginShotRequest
@@ -171,6 +176,7 @@ export function formatPluginShot(shot: PluginShotSaved, requestedTheme?: string)
     ...(shot.restored === false
       ? ['  note: the panel reloaded during --act, so its acted state was not put back.']
       : []),
+    ...(shot.openedPage ? ['  note: opened the plugin page to capture it.'] : []),
     ...shot.errors.map((error) => `  error: ${error}`)
   ].join('\n')
 }
@@ -213,6 +219,14 @@ async function scenarioShot(ctx: HandlerContext, scenario: string): Promise<void
   printPluginResult(ctx, shot, formatPluginShot(shot, colorScheme))
 }
 
+function formatPluginOpenResult(result: PluginViewOpenResult): string {
+  if (result.kind === 'editor') {
+    return `Opened ${result.filePath} in ${result.title} (${result.pluginKey}/${result.editorId}).`
+  }
+  const where = result.placement === 'page' ? 'as a full page in Orca' : "in Orca's right sidebar"
+  return `Showing ${result.title} (${result.pluginKey}/${result.panelId}) ${where}.`
+}
+
 export const PLUGIN_VIEW_HANDLERS: Record<string, CommandHandler> = {
   'plugin open': async (ctx) => {
     const pluginKey = requirePluginKey(ctx)
@@ -226,13 +240,7 @@ export const PLUGIN_VIEW_HANDLERS: Record<string, CommandHandler> = {
       ...(panelId === undefined ? {} : { panelId }),
       ...(editor === undefined ? {} : { filePath: resolveHostPluginPath(ctx, editor) })
     })
-    printPluginResult(
-      ctx,
-      result,
-      result.kind === 'panel'
-        ? `Showing ${result.title} (${result.pluginKey}/${result.panelId}) in Orca's right sidebar.`
-        : `Opened ${result.filePath} in ${result.title} (${result.pluginKey}/${result.editorId}).`
-    )
+    printPluginResult(ctx, result, formatPluginOpenResult(result))
   },
   'plugin shot': async (ctx) => {
     const region = chromeShotRegion(ctx)

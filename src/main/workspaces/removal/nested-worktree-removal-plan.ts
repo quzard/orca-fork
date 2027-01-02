@@ -8,6 +8,8 @@ import {
   assertWorktreeUnlockedForRemoval,
   LOCKED_WORKTREE_REMOVAL_PREFIX,
   PARTIAL_WORKTREE_REMOVAL_WARNING,
+  withoutDeletedNothingClaim,
+  WorktreePreflightRefusal,
   worktreeRemovalDiagnostic
 } from '#shared/worktree/removal/removal'
 import { StructuredSessionTeardownRefusedError } from '#shared/worktree/removal/structured-session-teardown-refusal'
@@ -64,8 +66,7 @@ export function assertNestedWorktreeRemovalApproval(
           (item) =>
             areWorktreePathsEqual(item.path, target.path) &&
             item.head === target.head &&
-            item.branch === target.branch &&
-            (!item.checkoutId || !target.checkoutId || item.checkoutId === target.checkoutId)
+            item.branch === target.branch
         )
     )
   ) {
@@ -73,19 +74,6 @@ export function assertNestedWorktreeRemovalApproval(
       'The nested worktree list or its branches changed. Review the worktrees again before deleting.'
     )
   }
-}
-
-/** The ids the person reviewed: a fresh listing may lack one that a later check can still read. */
-export function withReviewedCheckoutIds(
-  plan: readonly GitWorktreeInfo[],
-  approved: readonly NestedWorktreeRemovalApproval[]
-): GitWorktreeInfo[] {
-  return plan.map((target) => ({
-    ...target,
-    checkoutId:
-      approved.find((item) => areWorktreePathsEqual(item.path, target.path))?.checkoutId ??
-      target.checkoutId
-  }))
 }
 
 export type NestedWorktreeChildrenRemovalResult = Pick<
@@ -96,15 +84,28 @@ export type NestedWorktreeChildrenRemovalResult = Pick<
   | 'replacementCheckoutUnconfirmed'
 >
 
-function nestedBranchContext(
+/** Adds what earlier deletions already did. It goes last: recovery reads the verdict at the start. */
+function withDeletionContext(
+  message: string,
   { nestedPreservedBranches, nestedBranchRecoveries }: NestedWorktreeChildrenRemovalResult,
+  deletedPaths: readonly string[],
   when: 'earlier' | 'nested'
 ): string {
+  if (deletedPaths.length === 0) {
+    return message
+  }
+  const names = deletedPaths.map((path) => getPathOps(path, path).basename(path))
+  const shown =
+    names.length > 3
+      ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`
+      : names.join(', ')
+  const reason = withoutDeletedNothingClaim(message)
   const kept = nestedPreservedBranches?.length
     ? ` Branches kept after ${when} deletions: ${nestedPreservedBranches.map((item) => item.branchName).join(', ')}.`
     : ''
   const warnings = nestedBranchRecoveries?.map(branchRecoveryWarning).join(' ')
-  return warnings ? `${kept} ${warnings}` : kept
+  const stop = /[.!?]$/.test(reason) ? '' : '.'
+  return `${reason}${stop} Already deleted: ${shown}.${kept}${warnings ? ` ${warnings}` : ''}`
 }
 
 /** Deletes a plan's nested children deepest-first, stopping at the first failure or replacement checkout. */
@@ -114,6 +115,7 @@ export async function removeNestedWorktreePlanChildren(
   removeChild: (worktreeId: string, child: GitWorktreeInfo) => Promise<RemoveWorktreeResult>
 ): Promise<NestedWorktreeChildrenRemovalResult> {
   const children: NestedWorktreeChildrenRemovalResult = {}
+  const deletedPaths: string[] = []
   for (const child of plan.slice(0, -1)) {
     const worktreeId = composeWorktreeId(repoId, child.path)
     try {
@@ -127,6 +129,7 @@ export async function removeNestedWorktreePlanChildren(
       if (result.preservedBranch) {
         ;(children.nestedPreservedBranches ??= []).push({ worktreeId, ...result.preservedBranch })
       }
+      deletedPaths.push(child.path)
     } catch (error) {
       const context = `Could not delete nested worktree ${child.path}`
       const reason = errorMessage(error)
@@ -138,22 +141,24 @@ export async function removeNestedWorktreePlanChildren(
         verdict === LOCKED_WORKTREE_REMOVAL_PREFIX
           ? `${reason} ${context}.`
           : `${context}: ${reason}`
-      throw new Error(`${detail}${nestedBranchContext(children, 'earlier')}`, { cause: error })
+      throw new Error(withDeletionContext(detail, children, deletedPaths, 'earlier'), {
+        cause: error
+      })
     }
   }
   return children
 }
 
 /** Names nested deletions that already happened when the parent's own delete fails. */
-export function withNestedBranchContext(
+export function withNestedDeletionContext(
   error: unknown,
-  children: NestedWorktreeChildrenRemovalResult
+  children: NestedWorktreeChildrenRemovalResult,
+  deletedPaths: readonly string[]
 ): unknown {
-  const context = nestedBranchContext(children, 'nested')
-  if (!context) {
+  if (deletedPaths.length === 0) {
     return error
   }
-  const message = `${errorMessage(error)}${context}`
+  const message = withDeletionContext(errorMessage(error), children, deletedPaths, 'nested')
   // The parent's own gate refused; keep its proof. A child's refusal above stays a plain Error.
   if (error instanceof StructuredSessionTeardownRefusedError) {
     const refusal = new StructuredSessionTeardownRefusedError(message, error.data.observation, {
@@ -164,5 +169,15 @@ export function withNestedBranchContext(
     }
     return refusal
   }
-  return new Error(message, { cause: error })
+  const failure = new Error(message, { cause: error })
+  // The parent's preflight says nothing about children already removed.
+  if (!(error instanceof Error) || error instanceof WorktreePreflightRefusal) {
+    return failure
+  }
+  // Paired clients read these, such as the failed archive script's code.
+  return Object.assign(
+    failure,
+    'code' in error && { code: error.code },
+    'data' in error && { data: error.data }
+  )
 }

@@ -9,9 +9,11 @@ import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker'
 import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker'
 import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
 import { registerAstroLanguage } from '../../monaco-languages/register-astro'
+import { registerBatchLanguage } from '@/lib/monaco-languages/register-batch'
 import { registerCMakeLanguage } from '../../monaco-languages/register-cmake'
 import { registerCSharpLanguage } from '@/lib/monaco-languages/register-csharp'
 import { registerCudaLanguage } from '../../monaco-languages/register-cuda'
+import { registerDockerfileLanguage } from '@/lib/monaco-languages/register-dockerfile'
 import { registerDotenvLanguage } from '../../monaco-languages/register-dotenv'
 import { registerGlimmerLanguages } from '../../monaco-languages/register-glimmer'
 import { registerGroovyLanguage } from '../../monaco-languages/register-groovy'
@@ -27,6 +29,7 @@ import { registerKotlinLanguage } from '@/lib/monaco-languages/register-kotlin'
 import { registerPythonLanguage } from '../../monaco-languages/register-python'
 import { registerPhpLanguage } from '@/lib/monaco-languages/register-php'
 import { registerOcamlLanguage } from '@/lib/monaco-languages/register-ocaml'
+import { registerPowerShellLanguage } from '@/lib/monaco-languages/register-powershell'
 import { registerPrismaLanguage } from '@/lib/monaco-languages/register-prisma'
 import { registerQuartoLanguage } from '../../monaco-languages/register-quarto'
 import { registerRubyLanguage } from '@/lib/monaco-languages/register-ruby'
@@ -134,6 +137,8 @@ runMonacoSetupSteps([
   ['Groovy language registration', () => registerGroovyLanguage(monaco)],
   ['HCL language registration', () => registerHclLanguage(monaco)],
   ['CMake language registration', () => registerCMakeLanguage(monaco)],
+  ['Batch language registration', () => registerBatchLanguage(monaco)],
+  ['Dockerfile language registration', () => registerDockerfileLanguage(monaco)],
   ['C# language registration', () => registerCSharpLanguage(monaco)],
   ['Make language registration', () => registerMakeLanguage(monaco)],
   ['Julia language registration', () => registerJuliaLanguage(monaco)],
@@ -142,6 +147,7 @@ runMonacoSetupSteps([
   ['Ruby language registration', () => registerRubyLanguage(monaco)],
   ['PHP language registration', () => registerPhpLanguage(monaco)],
   ['OCaml language registration', () => registerOcamlLanguage(monaco)],
+  ['PowerShell language registration', () => registerPowerShellLanguage(monaco)],
   ['Prisma language registration', () => registerPrismaLanguage(monaco)],
   ['Rust language registration', () => registerRustLanguage(monaco)],
   ['Scala language registration', () => registerScalaLanguage(monaco)],

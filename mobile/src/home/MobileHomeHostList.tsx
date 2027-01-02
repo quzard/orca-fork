@@ -167,6 +167,7 @@ export function MobileHomeHostList(props: MobileHomeHostListProps) {
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: awayOpen }}
+            aria-expanded={awayOpen}
             onPress={() => setAwayOpen(!awayOpen)}
             style={({ pressed }) => [homeListStyles.row, styles.pair, pressed && styles.pressed]}
           >
@@ -320,7 +321,7 @@ function unopenedConnection(
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
-  pair: { alignItems: 'center', minHeight: 56 },
+  pair: { alignItems: 'center', minHeight: 46 },
   // The row centres its one line, so the lane drops the title offset two-line rows need.
   pairLane: { marginTop: 0 },
   pressed: { backgroundColor: colors.translucentFill },

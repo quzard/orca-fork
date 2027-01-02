@@ -1,4 +1,5 @@
 import type { PluginHostListEntry } from '#shared/plugins/plugin-list-entry'
+import { PLUGIN_VIEW_PAGE_CAPTURE_CODE } from '#shared/plugins/view/plugin-view-protocol'
 import { errorMessage } from '#shared/errors/error-message'
 import { RuntimeClientError, RuntimeRpcFailureError } from '../../runtime/connection/types'
 import type { PluginDevWatchEvent } from './plugin-dev-watch-events'
@@ -20,19 +21,26 @@ export type PluginDevWatchShot = {
 export type PluginDevWatchShotHost = {
   /** `--shot-panel`, else the plugin's first panel; null when it has none. Throws on an unknown id. */
   panelOf(entry: PluginHostListEntry | null): string | null
-  /** Shows the panel in the right sidebar; called once per session. */
+  /** Shows the panel (in the right sidebar, or as a full page); called once per session. */
   open(pluginKey: string, panelId: string): Promise<void>
-  /** Captures it only while it is the open right-sidebar tab. */
+  /** Captures it only while it stays on screen (the open right-sidebar tab or full page). */
   take(pluginKey: string, panelId: string): Promise<PluginDevWatchShot | { notShown: string }>
 }
 
 /** Statuses whose panels Orca draws; an errored or invalid reload has nothing new to show. */
 export const PLUGIN_DEV_WATCH_SHOOTABLE = new Set(['running', 'idle', 'restarting'])
 
-/** A host that cannot capture now never will this session: too old, or no desktop window. */
+/** A capture that fails now always will this session: a host too old (or without a window) to capture it. */
 function isLastingShotFailure(error: unknown): boolean {
   if (error instanceof RuntimeRpcFailureError) {
-    return error.response.error.message.includes('only available in the Orca desktop app')
+    const data: unknown = error.data
+    return (
+      error.message.includes('only available in the Orca desktop app') ||
+      (typeof data === 'object' &&
+        data !== null &&
+        'reason' in data &&
+        data.reason === PLUGIN_VIEW_PAGE_CAPTURE_CODE)
+    )
   }
   return error instanceof RuntimeClientError && error.code === 'runtime_unsupported'
 }

@@ -80,8 +80,15 @@ export function isProvenLivePtyRemovalError(error: string): boolean {
   )
 }
 
+export const WORKTREE_PREFLIGHT_REFUSAL = 'worktree_preflight_refused'
+
+/** Only a refusal before any checkout removal can rule out a lost recovery result. */
+export class WorktreePreflightRefusal extends Error {
+  readonly data = { kind: WORKTREE_PREFLIGHT_REFUSAL }
+}
+
 /** A lock confirmed before teardown. A later Git failure may have already stopped processes. */
-export class PreflightWorktreeLockError extends Error {}
+export class PreflightWorktreeLockError extends WorktreePreflightRefusal {}
 
 /** Refused because an older paired server lacks host-qualified removal for a same-path twin. */
 export class PairedServerUpdateRequiredRemovalError extends Error {}
@@ -127,14 +134,25 @@ export const DIRTY_WORKTREE_REMOVAL_DETAIL = 'Worktree has uncommitted or untrac
 export const SUBMODULE_DIRTY_REMOVAL_DETAIL =
   'Worktree has uncommitted or untracked changes, and it contains submodules.'
 
-export const UNCHECKED_REMOVAL_PREFIX =
-  'Orca could not check this workspace for uncommitted changes or submodules, so it deleted nothing.'
+const UNCHECKED_REMOVAL_LEAD =
+  'Orca could not check this workspace for uncommitted changes or submodules'
+
+// Released clients recognize this whole sentence; newer ones only its lead.
+const UNCHECKED_REMOVAL_PREFIX = `${UNCHECKED_REMOVAL_LEAD}, so it deleted nothing.`
 
 // Quotes Git's submodule rule because older clients offer Force Delete only for that text.
 export const UNCHECKED_REMOVAL_REFUSAL = `${UNCHECKED_REMOVAL_PREFIX} Force deletes everything in its folder, including uncommitted changes and submodule work that was never pushed. If it has submodules, Git needs force too (working trees containing submodules cannot be moved or removed).`
 
 export function isUncheckedWorktreeRemovalRefusal(message: string): boolean {
-  return worktreeRemovalDiagnostic(message).includes(UNCHECKED_REMOVAL_PREFIX)
+  return worktreeRemovalDiagnostic(message).includes(UNCHECKED_REMOVAL_LEAD)
+}
+
+/** For a refusal that follows other deletions, where "deleted nothing" is untrue. */
+export function withoutDeletedNothingClaim(message: string): string {
+  return message.replace(
+    UNCHECKED_REMOVAL_PREFIX,
+    `${UNCHECKED_REMOVAL_LEAD}, so it was not deleted.`
+  )
 }
 
 // Hook output, status lines and paths can quote other refusals. Only the leading verdict selects recovery.
@@ -151,7 +169,7 @@ export function worktreeRemovalDiagnostic(message: string): string {
   ) {
     return LOCKED_WORKTREE_REMOVAL_PREFIX
   }
-  if (message.startsWith(UNCHECKED_REMOVAL_PREFIX)) {
+  if (message.startsWith(UNCHECKED_REMOVAL_LEAD)) {
     return UNCHECKED_REMOVAL_REFUSAL
   }
   if (message.startsWith(DIRTY_WORKTREE_REMOVAL_DETAIL)) {
@@ -264,12 +282,7 @@ export function isStructuredSessionForceDeleteReason(
 // The same repoId::path can exist on several hosts. Route destructive removals to the confirmed row’s required host, never the active workspace’s host (STA-4343).
 
 /** Require an explicit host claim for destructive removal. null deliberately means the confirmed legacy row declares no host. */
-export type WorktreeOnHost = {
+export type WorktreeRemovalTarget = {
   id: string
   executionHostId: ExecutionHostId | null
-}
-
-export type WorktreeRemovalTarget = WorktreeOnHost & {
-  /** The checkout the person was shown; null when its host gave none. */
-  checkoutId: string | null
 }

@@ -72,11 +72,13 @@ export async function manualPickChat({
   }
   let autoSwitch = switchingOn
   let homePath = join(tmpdir(), 'orca-manual-pick-fixture', 'a')
-  const nextHome = join(tmpdir(), 'orca-manual-pick-fixture', 'b')
+
   let readingSource: { home: string; provenance: string } | null = read
     ? { home: homePath, provenance: 'fixture' }
     : null
-  let settings = {}
+  let settings: { activeCodexManagedAccountId?: string } = {
+    activeCodexManagedAccountId: selected
+  }
   let limits: ProviderRateLimits | null = null
   const accountHome = () => ({ variable: 'CODEX_HOME' as const, path: homePath })
   const sources = usageLimitAccountSources({
@@ -109,6 +111,7 @@ export async function manualPickChat({
       isAutomaticAccountSwitchingOn: () => autoSwitch,
       isAccountSwitchingEnabled: () => autoSwitch,
       launchAccountId: () => selected,
+      moveAccountLabel: (_, id) => id.toUpperCase(),
       manualSwitchAt: () => floor,
       isWorkspaceAsleep: () => waits.asleep,
       subscribe: () => () => {},
@@ -162,19 +165,20 @@ export async function manualPickChat({
     rest,
     hostContinues,
     waits,
-    pickB: async (offset: number, manual = true, keepAgent = false) => {
-      selected = 'b'
+    pickB: async (offset: number, manual = true, keepAgent = false, account = 'b') => {
+      const nextHome = join(tmpdir(), 'orca-manual-pick-fixture', account)
+      selected = account
       homePath = nextHome
       floor = manual ? NOW + offset : 0
       readingSource = { home: nextHome, provenance: 'fixture' }
-      settings = {}
+      settings = { activeCodexManagedAccountId: selected }
       if (!keepAgent) {
         await rest()
       }
     },
     setSwitchingOn: (next: boolean) => {
       autoSwitch = next
-      settings = {}
+      settings = { activeCodexManagedAccountId: selected }
     },
     pass: async (offset: number, next: ProviderRateLimits | null = limits) => {
       clock = NOW + offset

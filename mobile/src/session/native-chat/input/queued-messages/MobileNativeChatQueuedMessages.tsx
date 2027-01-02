@@ -1,4 +1,4 @@
-import { MobileBotPausedContext } from '../../use-mobile-paused-bot'
+import { MobileHeldBotContext } from '../../use-mobile-held-bot'
 import { MobileNativeChatQueueFrame } from './MobileNativeChatQueueFrame'
 import { DragReorderList } from '../../../../components/reorder/DragReorderList'
 import type { DragReorderMove } from '../../../../components/reorder/drag-reorder-positions'
@@ -131,8 +131,8 @@ export function MobileNativeChatQueuedMessages({
   agentWorking = false,
   steerInterrupts = false
 }: MobileNativeChatQueuedMessagesProps): React.JSX.Element | null {
-  const botPaused = useContext(MobileBotPausedContext)
-  const steerHeld = hostHolds || botPaused
+  const botHeld = useContext(MobileHeldBotContext) !== null
+  const steerHeld = hostHolds || botHeld
   const styles = useThemedStyles(queuedMessageStylesSheet)
   const type = chatMetaType(useNativeChatFontScale())
   const colors = useMobileColors()
@@ -265,7 +265,7 @@ export function MobileNativeChatQueuedMessages({
         labelStyle={[styles.actionLabel, type, { fontWeight: '600' }]}
         spinnerColor={colors.textPrimary}
         pending={busyIds.get(QUEUE_KEY) === 'resume'}
-        disabled={queueBusy || botPaused}
+        disabled={queueBusy || botHeld}
         onPress={() => void run(QUEUE_KEY, onResume && (() => onResume()), undefined, 'resume')}
       />
       {deleteAll}
@@ -288,6 +288,7 @@ export function MobileNativeChatQueuedMessages({
         key={card.messageId}
         card={card}
         dragHandle={handle}
+        reserveGripSpace={onMove !== undefined && editor === undefined}
         editor={editor?.messageId === card.messageId ? editor : undefined}
         busyControl={busyIds.get(card.messageId)}
         headLight={card.messageId === headId ? headLight : undefined}
@@ -351,13 +352,14 @@ export function MobileNativeChatQueuedMessages({
             newestIsPersons={!cards.at(-1)?.from}
             inlineEditorActive={editor !== undefined}
           >
-            {(reveal, drag, show) => {
-              // Order matters only with two or more cards in view, so the grip shows only then.
-              return onMove && !editor && cards.length > 1 ? (
+            {(reveal, drag, show) =>
+              // Order matters only with two or more cards and at least one movable card.
+              onMove && !editor && cards.length > 1 && cards.some((card) => !card.automationRun) ? (
                 <DragReorderList
                   items={cards}
                   itemKey={(card) => card.messageId}
                   canMove={(card) => card.hold !== 'sending'}
+                  canDrag={(card) => !card.automationRun}
                   isMoveDisabled={(card) => busyIds.has(MOVE_KEY) || busyIds.has(card.messageId)}
                   rowPresentation="plain"
                   liftFromRow
@@ -370,7 +372,7 @@ export function MobileNativeChatQueuedMessages({
               ) : (
                 cards.map((card) => renderRow(card, reveal, show))
               )
-            }}
+            }
           </MobileQueuedMessageScrollList>
         ) : null}
       </MobileNativeChatQueueFrame>

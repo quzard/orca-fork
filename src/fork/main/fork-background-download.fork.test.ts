@@ -52,7 +52,8 @@ vi.mock('../../main/updater/lifecycle/electron-updater-proxy-session', () => ({
 }))
 
 vi.mock('../../main/cli/appimage/appimage-copy-pre-extraction', () => ({
-  preExtractDownloadedAppImageUpdate: vi.fn(async () => false)
+  preExtractDownloadedAppImageUpdate: vi.fn(async () => false),
+  rememberAppImageUpdateCopy: vi.fn()
 }))
 
 vi.mock('../../main/updater/releases/updater-changelog', () => ({
@@ -686,7 +687,10 @@ describe('Linux async background download installability check', () => {
       sendLocalBuildError: vi.fn()
     }
     const downloads = new UpdateDownloads({
-      settings: { isAutomaticDownloadAndInstallEnabled: () => false },
+      settings: {
+        isAutomaticDownloadAndInstallEnabled: () => false,
+        areAutomaticUpdatesKnown: () => true
+      },
       feed,
       available,
       check: { launchPending: false, queuedUserCheck: null },

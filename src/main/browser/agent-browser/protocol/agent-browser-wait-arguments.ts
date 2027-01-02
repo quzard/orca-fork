@@ -48,6 +48,10 @@ export function agentBrowserWaitArguments(options: AgentBrowserWaitOptions): {
   conditionTimeoutMs?: number
   processTimeoutMs?: number
 } {
+  // agent-browser applies --state only to selector waits; pauses and --state visible would drop it.
+  if (options.state && !options.selector) {
+    throw new BrowserError('invalid_argument', 'Wait --state can only be used with --selector.')
+  }
   if (isBrowserWaitPause(options)) {
     if (options.timeout == null) {
       return { args: ['wait'] }
@@ -63,6 +67,12 @@ export function agentBrowserWaitArguments(options: AgentBrowserWaitOptions): {
   }
   const { selector, text, url, fn, state } = options
   const load = options.load?.toLowerCase()
+  if ([selector, text, url, fn, load].filter(Boolean).length > 1) {
+    throw new BrowserError(
+      'invalid_argument',
+      'The browser checks one condition per wait. Run one wait for each of --selector, --text, --url, --load and --fn.'
+    )
+  }
   assertAgentBrowserOperands('Wait conditions', [selector, text, url, load, fn, state])
   // agent-browser waits for `load` when it does not know the state.
   if (load && !LOAD_STATES.includes(load)) {

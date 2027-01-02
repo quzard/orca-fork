@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerPty, unregisterPty } from '../memory/pty-registry'
 import type { WorkspacePort } from '#shared/workspace/ports/workspace-ports'
+import type { WorktreeMeta } from '#shared/worktree/meta-types'
 import { AdvertisedUrlWatcher } from './advertised-url-watcher'
 import {
   attributePortsToWorkspaces,
@@ -12,6 +13,8 @@ import {
   parseNetstatListeningOutput,
   scanPlatformListeningPorts
 } from './local-workspace-platform-port-scanner'
+import { killWorkspacePort } from './workspace-port-ownership'
+import type { PortProbeStore } from './workspace-port-probe-cache'
 
 type WinProcessRow = {
   pid: number
@@ -28,7 +31,7 @@ const winTestHost = vi.hoisted((): { netstatOutput: string; rows: WinProcessRow[
 
 const darwinTestHost = vi.hoisted(
   (): {
-    psRows: { pid: number; ppid: number; lstart: string; startedAtMs?: number }[]
+    psRows: { pid: number; ppid: number; lstart: string; startedAtMs?: number; command?: string }[]
     listeners: { port: number; pid: number; cwd: string }[]
   } => ({ psRows: [], listeners: [] })
 )
@@ -52,13 +55,15 @@ vi.mock('./port-scan-command-client', () => ({
     }
     if (command === '/bin/ps' && args[0] === '-p') {
       const pids = args[1].split(',').map(Number)
-      return {
-        stdout: darwinTestHost.psRows
+      const { DarwinPsOutput } = await import('./port-scan-command-line')
+      const psOutput = new DarwinPsOutput()
+      psOutput.write(
+        darwinTestHost.psRows
           .filter(({ pid }) => pids.includes(pid))
-          .map(({ pid, lstart }) => ` ${pid} ${lstart} node server.js\n`)
-          .join(''),
-        spawnMs: 5
-      }
+          .map(({ pid, lstart, command }) => ` ${pid} ${lstart} ${command ?? 'node server.js'}\n`)
+          .join('')
+      )
+      return { stdout: psOutput.finish(), spawnMs: 5 }
     }
     return { stdout: '', spawnMs: 5 }
   }
@@ -676,5 +681,90 @@ describe('same-terminal dev-server restarts keep PTY-owned reprinted URLs (macOS
     expect(rows.map((r) => [advertisedOrigin(r), r.protocol])).toEqual([
       ['http://localhost:3000', 'http']
     ])
+  })
+
+  it('compacts oversized macOS Java classpaths while keeping mid-command workspaces', async () => {
+    const cp = Array.from(
+      { length: 1200 },
+      (_, i) => `/Users/dev/.m2/repository/com/example/lib-${i}/lib-${i}.jar`
+    ).join(':')
+    darwinTestHost.psRows = [
+      {
+        pid: 6001,
+        ppid: 1,
+        lstart: lstart(5),
+        command: `/usr/bin/java -cp ${cp} --dir=${worktreePath} -Dextra=${cp} App`
+      }
+    ]
+    darwinTestHost.listeners = [
+      { port: 8080, pid: 6001, cwd: '/outside' },
+      { port: 8081, pid: 6001, cwd: '/outside' }
+    ]
+    const scan = await scanPlatformListeningPorts({ requireMetadata: true })
+    expect(scan.ports).toHaveLength(2)
+    expect(scan.ports[0].commandLine?.length).toBeLessThan(1_024)
+    const probes = normalizeWorkspacePortProbes([
+      { id: worktreeId, repoId: 'repo', displayName: 'app', path: worktreePath }
+    ])
+    const attributed = attributePortsToWorkspaces(scan.ports, probes)
+    expect(attributed.map((row) => row.owner?.worktreeId)).toEqual([worktreeId, worktreeId])
+  })
+
+  it('enforces Stop Process ownership across colon workspace paths on oversized commands', async () => {
+    const pad = 'x'.repeat(8_400)
+    const meta: WorktreeMeta = {
+      hostId: 'local',
+      instanceId: 'inst-1',
+      displayName: 'app',
+      comment: '',
+      linkedIssue: null,
+      linkedPR: null,
+      linkedLinearIssue: null,
+      isArchived: false,
+      isUnread: false,
+      isPinned: false,
+      sortOrder: 0,
+      lastActivityAt: 0
+    }
+    const store: PortProbeStore = {
+      getRepos: () => [
+        { id: 'repo', path: '/work', displayName: 'repo', badgeColor: '#fff', addedAt: 1 }
+      ],
+      getAllWorktreeMeta: () => ({
+        'repo::/work/api:blue': meta,
+        'repo::/work/api:/dep1:/dep2:blue': meta,
+        'repo::/work/team:/app': meta
+      })
+    }
+    darwinTestHost.psRows = [
+      {
+        pid: 1_000_001,
+        ppid: 1,
+        lstart: lstart(5),
+        command: `node --search=/work/api:/dep1:/dep2:/dep3:blue/server.js --pad=${pad}`
+      },
+      {
+        pid: 1_000_002,
+        ppid: 1,
+        lstart: lstart(5),
+        command: `node /work/team:/app/server.js --url=http://127.0.0.1:3000 --pad=${pad}`
+      }
+    ]
+    darwinTestHost.listeners = [
+      { port: 8081, pid: 1_000_001, cwd: '/outside' },
+      { port: 8082, pid: 1_000_002, cwd: '/outside' }
+    ]
+    const killSpy = vi.spyOn(process, 'kill').mockReturnValue(true)
+    try {
+      expect(await killWorkspacePort(store, { pid: 1_000_001, port: 8081 })).toMatchObject({
+        ok: false,
+        reasonCode: 'workspacePortLocalOwnedOnly'
+      })
+      expect(killSpy).not.toHaveBeenCalled()
+      expect(await killWorkspacePort(store, { pid: 1_000_002, port: 8082 })).toEqual({ ok: true })
+      expect(killSpy).toHaveBeenCalledWith(1_000_002, 'SIGTERM')
+    } finally {
+      killSpy.mockRestore()
+    }
   })
 })

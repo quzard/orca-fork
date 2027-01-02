@@ -5,6 +5,7 @@ import {
   findThreadRecord,
   parseThreadRecords,
   putThreadRecord,
+  threadKey,
   type ThreadRecord,
   type ThreadRecords
 } from './thread-record'
@@ -50,6 +51,39 @@ describe('thread records', () => {
     expect(Object.keys(putThreadRecord(saved, at(301), never).records)).toHaveLength(300)
   })
 
+  it('drops no thread to make room for a delete, and keeps the delete for desktops to hear of', () => {
+    const closed = (time: number): ThreadRecord => ({
+      ...early,
+      choice: undefined,
+      pane: `tab-${time}:leaf`,
+      last: { title: 'A', at: time }
+    })
+    const deleted = (time: number): ThreadRecord => ({
+      ...early,
+      pane: `gone-${time}:leaf`,
+      choice: { state: 'deleted', at: time }
+    })
+    let saved: ThreadRecords = {}
+    for (let time = 1; time <= 300; time += 1) {
+      saved = putThreadRecord(saved, closed(time), never).records
+    }
+    const full = putThreadRecord(saved, deleted(1000), never)
+    expect(full.floor).toBeUndefined()
+    expect(findThreadRecord(full.records, closed(1))).toBeDefined()
+
+    const next = putThreadRecord(full.records, closed(1001), never)
+    expect(next.floor).toBe(1)
+    expect(findThreadRecord(next.records, deleted(1000))?.choice?.state).toBe('deleted')
+
+    saved = next.records
+    for (let time = 1002; time <= 1300; time += 1) {
+      saved = putThreadRecord(saved, deleted(time), never).records
+    }
+    const past = putThreadRecord(saved, deleted(1301), never)
+    expect(past.floor).toBe(1000)
+    expect(Object.keys(past.records)).toHaveLength(600)
+  })
+
   it('ends Done on a newer turn alone, by the turn clock when it knows one', () => {
     expect(choiceHolds({ state: 'done', at: 100, turn: 50 }, 50)).toBe(true)
     expect(choiceHolds({ state: 'done', at: 100, turn: 50 }, 51)).toBe(false)
@@ -69,13 +103,23 @@ describe('thread records', () => {
     const good = { ...early, last: { title: 'A', at: 1 } }
     expect(
       parseThreadRecords({
-        good,
+        [threadKey(good)]: good,
         noPane: { ...good, pane: undefined },
         badChoice: { ...good, choice: { state: 'gone', at: 1 } },
         badClock: { ...good, last: { title: 'A', at: 'x' } },
         text: 'text'
       })
-    ).toEqual({ good })
+    ).toEqual({ [threadKey(good)]: good })
     expect(parseThreadRecords([good])).toEqual({})
+  })
+
+  it('finds a thread whose workspace a move renamed in the record but not in its saved key', () => {
+    const moved = { ...early, workspace: 'r1::C:\\w', provider: 's', last: { title: 'A', at: 101 } }
+    const since = { ...moved, pane: 'tab-9:leaf', last: { title: 'B', at: 102 } }
+    const stale = threadKey({ ...moved, workspace: 'r1::/home/u/w' })
+    expect(parseThreadRecords({ [stale]: moved })).toEqual({ [threadKey(moved)]: moved })
+    const newest = { [threadKey(since)]: since }
+    expect(parseThreadRecords({ ...newest, [stale]: moved })).toEqual(newest)
+    expect(parseThreadRecords({ [threadKey(moved)]: moved, [stale]: since })).toEqual(newest)
   })
 })

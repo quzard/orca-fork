@@ -1,5 +1,12 @@
 import { managedSwitchHistory } from '../../../providers/accounts/account-refusals'
 import { hostSelectionId } from '../../../providers/accounts/host-account-mutation-queue'
+import { nativeChatShellEnvironmentPolicy } from '#shared/native-chat/settings/native-chat-shell-environment'
+import {
+  withClaudeConfigDirEnv,
+  withoutInheritedClaudeConfigDir
+} from '../../../claude/structured/launch/claude-config-dir-pin'
+import { claudeUsesNonSubscriptionAuth } from '../../../rate-limits/providers/claude/claude-non-subscription-auth'
+import { createStructuredAgentEnvironmentResolvers } from '../environment/structured-agent-shell-environment'
 import type { RuntimeStore } from '../../construction/runtime-store-contract'
 import { switchTargetHold } from './switch-target-hold'
 import { AGY_HOST_SELECTION } from '../../../antigravity/accounts/agy-account-selection'
@@ -51,7 +58,8 @@ export type HostAutomaticSwitchAdapterDeps = {
   settings: () => AccountSwitchSettings
   isAgyHost: () => boolean
   isAgyHostReady?: () => Promise<boolean>
-  stateKey: (provider: AutomaticAccountSwitchProvider, now: number, extra?: string) => string
+  stateKey: (provider: AutomaticAccountSwitchProvider, extra?: string) => string
+  cooldownKeys: (provider: AutomaticAccountSwitchProvider, now: number) => readonly string[]
   launchAccountId?: (record: AgentSessionRecord) => string | undefined
   hostAccountSelection: (
     provider: OrderedAccountProvider
@@ -66,7 +74,7 @@ export type HostAutomaticSwitchAdapterDeps = {
   structuredAgentLaunchEnv: (
     provider: OrderedAccountProvider,
     settings: AccountSwitchSettings
-  ) => NodeJS.ProcessEnv
+  ) => Record<string, string>
   launchHome: (record: AgentSessionRecord) => Promise<AgentSessionAccountHome | null>
   hostLaunchHome: (provider: OrderedAccountProvider) => Promise<AgentSessionAccountHome | null>
   resolveWorkspacePath: (workspaceId: string) => Promise<string>
@@ -122,6 +130,12 @@ export function createHostAutomaticSwitchAdapters(
   const codexTerminal = createCodexAutomaticTerminalAdapter(terminalRuntime, rec('codex'))
   const agyTerminal = createAntigravityAutomaticTerminalAdapter(terminalRuntime)
 
+  const claudeEnvironment = createStructuredAgentEnvironmentResolvers({
+    prewarm: false,
+    resolveShellEnvironmentPolicy: () => nativeChatShellEnvironmentPolicy(deps.settings()),
+    resolveAgentLaunchEnv: () => deps.structuredAgentLaunchEnv('claude', deps.settings())
+  })
+
   const managedAdapter = (
     provider: OrderedAccountProvider,
     label: string
@@ -138,7 +152,8 @@ export function createHostAutomaticSwitchAdapters(
       label,
       ...managedSwitchHistory(provider, deps.settings, deps.usageRateLimits),
       idle: () => deps.hostAccountSelection(provider)?.accountMutationIdle() ?? true,
-      stateKey: (now) => deps.stateKey(provider, now),
+      stateKey: () => deps.stateKey(provider),
+      cooldownKeys: (now) => deps.cooldownKeys(provider, now),
       hasOtherAccount: () => otherSavedAccount(deps.settings()),
       ...onwardAdapterMethods(provider, deps.settings),
       ...(terminal ? { terminal } : {}),
@@ -160,8 +175,8 @@ export function createHostAutomaticSwitchAdapters(
         : {}),
       switch: async (input) => {
         if (inFlightSwitch) {
-          const wait = await withTimeoutResult(inFlightSwitch, 15_000)
-          return input.stop?.(wait.ok ? 'waiting' : 'timeout')
+          await withTimeoutResult(inFlightSwitch, 15_000)
+          return input.stop?.('waiting')
         }
         const selection = deps.hostAccountSelection(provider)
         if (!selection?.accountMutationIdle()) {
@@ -200,6 +215,13 @@ export function createHostAutomaticSwitchAdapters(
                 ...process.env,
                 ...deps.structuredAgentLaunchEnv(provider, deps.settings())
               }),
+              usesNonSubscriptionAuth: async (home) => {
+                const env = await claudeEnvironment.resolveAgentEnvironment('claude', 'no-refresh')
+                return claudeUsesNonSubscriptionAuth(
+                  home,
+                  withClaudeConfigDirEnv(withoutInheritedClaudeConfigDir(env), home)
+                )
+              },
               launchHome: deps.launchHome,
               hostLaunchHome: () => deps.hostLaunchHome(provider),
               transcript: async (record, env, assertCurrent) => {
@@ -233,8 +255,12 @@ export function createHostAutomaticSwitchAdapters(
     after: () =>
       deps.isAgyHost() ? automaticAccountSwitchAfter(deps.settings(), 'antigravity') : Infinity,
     idle: () => true,
-    stateKey: (now) =>
-      deps.stateKey('antigravity', now, `:${antigravityChatSignIn.get().revision}`),
+    stateKey: () =>
+      deps.stateKey(
+        'antigravity',
+        `:${antigravityChatSignIn.get().revision}:${AGY_HOST_SELECTION.rosterKey()}`
+      ),
+    cooldownKeys: (now) => deps.cooldownKeys('antigravity', now),
     ...onwardAdapterMethods('antigravity', deps.settings, deps.launchAccountId),
     terminal: agyTerminal,
     followHostMove: followAgyHostMove(deps, AGY_HOST_SELECTION.target),
@@ -276,7 +302,8 @@ export function createHostAutomaticSwitchAdapters(
       settings: deps.settings,
       saveState: (patch) => deps.requireStore().updateSettings?.(patch),
       service: getManagedDataAccountService,
-      stateKey: (now, extra) => deps.stateKey(provider, now, extra),
+      stateKey: (_now, extra) => deps.stateKey(provider, extra),
+      cooldownKeys: (now) => deps.cooldownKeys(provider, now),
       now: Date.now
     })
 

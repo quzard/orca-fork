@@ -7,6 +7,7 @@ import {
 import { mainSessionFetch } from '../network/main-session-fetch'
 import { readFetchResponseJsonWithinLimit } from '#shared/network/fetch-response-body'
 import { getActiveTeamRules } from '../orca-profiles/cloud-auth/active-team-capabilities'
+import { isForkBuild } from '#shared/fork-hooks/update-feed'
 import { allowsPublicFeed } from './announcement-access'
 
 const MAX_FEED_BYTES = 256 * 1024
@@ -47,6 +48,9 @@ async function readFeed(): Promise<AnnouncementFeedResult> {
 let pending: Promise<AnnouncementFeedResult> | undefined
 
 export async function listAnnouncements(): Promise<AnnouncementFeedResult> {
+  if (isForkBuild()) {
+    return null
+  }
   // Native policy can finish loading after renderer auth. Keep the next regular check.
   if (!getActiveTeamRules()) {
     return []

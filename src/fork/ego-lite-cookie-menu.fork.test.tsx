@@ -25,6 +25,7 @@ vi.mock('@/lib/browser/cookies/browser-cookie-import-toast', () => ({
   emitBrowserCookieImportToast: vi.fn()
 }))
 
+import { ConfirmationDialogProvider } from '../renderer/src/components/dismiss/confirmation/confirmation-dialog'
 import { TooltipProvider } from '../renderer/src/components/ui/tooltip'
 import { BrowserDataImportDialog } from '../renderer/src/components/browser-pane/import/BrowserDataImportDialog'
 import { BrowserProfileRow } from '../renderer/src/components/settings/browser/profiles/BrowserProfileRow'
@@ -87,13 +88,15 @@ describe('browser import dialog — Ego Lite', () => {
 
   it('names the imported Ego Lite profile in the settings row', () => {
     render(
-      <BrowserProfileRow
-        profile={profile}
-        detectedBrowsers={[]}
-        importState={null}
-        isActive
-        onSelect={vi.fn()}
-      />
+      <ConfirmationDialogProvider>
+        <BrowserProfileRow
+          profile={profile}
+          detectedBrowsers={[]}
+          importState={null}
+          isActive
+          onSelect={vi.fn()}
+        />
+      </ConfirmationDialogProvider>
     )
     expect(screen.getByText('Ego Lite (Personal)')).toBeTruthy()
   })
@@ -154,7 +157,8 @@ function appStoreStub(): unknown {
     orcaProfiles: [],
     fetchDetectedBrowsers: vi.fn(),
     importCookiesFromBrowser: vi.fn(),
-    importCookiesToProfile: vi.fn()
+    importCookiesToProfile: vi.fn(),
+    setContextualToursBlockingSurfaceVisible: vi.fn()
   }
   const useAppStore = (selector?: (value: typeof state) => unknown): unknown =>
     selector ? selector(state) : state

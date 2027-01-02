@@ -41,6 +41,7 @@ import {
 } from '../shared/app-lifecycle/app-environment'
 import { fetchOrcadReleasePublishedAtMs } from '../main/orcad/updates/orcad-release-age-policy'
 import { resolveOrcadReleaseTarget } from '../main/orcad/updates/orcad-release-source'
+import { listAnnouncements } from '../main/announcements/announcement-feed'
 import { fetchChangelog } from '../main/updater/releases/updater-changelog'
 import { fetchNudge } from '../main/updater/nudges/nudge-campaign'
 import { fetchNewerReleaseTagsWithReadiness } from '../main/updater/releases/updater-prerelease-feed'
@@ -150,6 +151,7 @@ describe('fork builds never read upstream releases or orca.dev', () => {
     }
     expect(feed).toEqual({ tags: [], state: 'no-newer' })
     await expect(fetchChangelog('1.4.229', '1.4.228')).resolves.toBeNull()
+    await expect(listAnnouncements()).resolves.toBeNull()
     await expect(fetchNudge()).resolves.toBeNull()
     await expect(fetchLatestStableReleaseTag('1.4.228-local.1.aaa')).resolves.toEqual({
       tag: null

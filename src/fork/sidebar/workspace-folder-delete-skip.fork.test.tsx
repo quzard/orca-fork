@@ -155,7 +155,7 @@ describe('skip-confirm workspace removal', () => {
     runWorktreeDelete('wt-1')
 
     expect(mocks.state.removeWorktree).toHaveBeenCalledWith(
-      { id: 'wt-1', executionHostId: 'local', checkoutId: null },
+      { id: 'wt-1', executionHostId: 'local' },
       false
     )
     expect(mocks.state.updateWorktreeMeta).not.toHaveBeenCalled()
@@ -189,7 +189,7 @@ describe('skip-confirm workspace removal', () => {
 
     await vi.waitFor(() => {
       expect(mocks.state.removeWorktree).toHaveBeenCalledWith(
-        { id: 'wt-1', executionHostId: 'local', checkoutId: null },
+        { id: 'wt-1', executionHostId: 'local' },
         false
       )
     })

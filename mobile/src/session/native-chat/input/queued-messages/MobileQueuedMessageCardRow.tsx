@@ -42,7 +42,7 @@ import {
 import type { AgentMessageSource } from '#shared/agent-session/journal/agent-session-message-source'
 import { MobileAgentIcon } from '../../../../components/icons/MobileAgentIcon'
 import { useMobileAgentMessageView } from '../../transcript/agent-messages/mobile-agent-message-context'
-import { mobileTuiAgentLabel } from '../../../../agents/mobile-tui-agents'
+import { useMobileTuiAgentLabels } from '../../../../agents/use-mobile-tui-agent-label'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { MobilePendingButton } from '../../../../components/controls/MobilePendingButton'
@@ -75,6 +75,7 @@ export function useQueuedCommandStopSheet(
     open: boolean
     answer: () => boolean
   } | null>(null)
+  const agentLabel = useMobileTuiAgentLabels()
   const offer = question?.open ? cards?.find((card) => card.stopCommands)?.stopCommands : undefined
   // A changed or lost offer closes its question for good: a later offer is a new consent.
   const visible = question?.open === true && question.consent === offer?.consent
@@ -90,7 +91,7 @@ export function useQueuedCommandStopSheet(
       return undefined
     }
     const { consent } = card.stopCommands
-    const agent = mobileTuiAgentLabel(card.switchesTo)
+    const agent = agentLabel(card.switchesTo)
     return {
       id: 'stopCommands',
       label: t(
@@ -111,7 +112,7 @@ export function useQueuedCommandStopSheet(
       title={t(
         'chat.queuedMessages.stopCommandsTitle',
         'Stop all {{from}} background commands so this chat can switch harness to {{agent}}?',
-        { from: mobileTuiAgentLabel('codex'), agent: question.agent }
+        { from: agentLabel('codex'), agent: question.agent }
       )}
       message={t(
         'chat.queuedMessages.stopCommandsWarning',
@@ -131,6 +132,8 @@ export function useQueuedCommandStopSheet(
 
 type QueuedMessageCardRowProps = {
   dragHandle?: ReactNode
+  /** Keep the grip column on held automation cards whenever the list supports reordering. */
+  reserveGripSpace?: boolean
   card: MobileQueuedMessageCard
   editor?: MobileQueuedMessageInlineEditor
   /** The control whose action for this card is on its way, if any. */
@@ -198,7 +201,8 @@ function QueuedMessageCardContents({
   onMore,
   stopCommands,
   onRowHeight,
-  dragHandle
+  dragHandle,
+  reserveGripSpace = false
 }: Omit<QueuedMessageCardRowProps, 'editor' | 'onEditorLayout'>): React.JSX.Element {
   const styles = useThemedStyles(queuedMessageStylesSheet)
   const colors = useMobileColors()
@@ -222,14 +226,16 @@ function QueuedMessageCardContents({
     headLight?.subscribe ?? subscribeToNothing,
     () => headLight?.get() === true
   )
+  const leadingSlot =
+    dragHandle ?? (reserveGripSpace && card.automationRun ? <View style={styles.gripSlot} /> : null)
   return (
     <View
       testID="queued-card-row"
       style={[styles.card, divided && styles.divided, lit && styles.lit]}
       onLayout={onRowHeight && ((event) => onRowHeight(event.nativeEvent.layout.height))}
     >
-      <View style={[styles.row, dragHandle ? styles.rowWithHandle : null]}>
-        {dragHandle}
+      <View style={[styles.row, leadingSlot ? styles.rowWithHandle : null]}>
+        {leadingSlot}
         <View style={styles.textColumn}>
           <View style={styles.metaLine}>
             {card.needsAttention ? (
@@ -328,18 +334,18 @@ function QueuedMessageCardContents({
                 interrupts ? (
                   <CircleStop
                     size={QUEUE_ICON_SIZE}
-                    color={lit ? colors.onAccent : colors.textPrimary}
+                    color={lit ? colors.bgBase : colors.textPrimary}
                     strokeWidth={2}
                   />
                 ) : (
                   <Send
                     size={QUEUE_ICON_SIZE}
-                    color={lit ? colors.onAccent : colors.textPrimary}
+                    color={lit ? colors.bgBase : colors.textPrimary}
                     strokeWidth={2}
                   />
                 )
               }
-              spinnerColor={lit ? colors.onAccent : colors.textPrimary}
+              spinnerColor={lit ? colors.bgBase : colors.textPrimary}
               pending={busyControl === 'send'}
               disabled={busy || steerHeld}
               onPress={onSend}

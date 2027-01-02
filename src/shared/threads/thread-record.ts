@@ -39,6 +39,7 @@ export type ThreadRecord = ThreadIdentity & {
 
 export type ThreadRecords = Readonly<Record<string, ThreadRecord>>
 
+/** For threads and bare deletes each: a new delete must not push out an older thread. */
 const MAX_RECORDS = 300
 const SETTLE_AFTER_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -144,6 +145,9 @@ export function lastLook(
   return newTurn || (row.personSentAt ?? 0) > last.at ? undefined : last
 }
 
+const isBareDelete = ({ choice, last }: ThreadRecord): boolean =>
+  choice?.state === 'deleted' && !last
+
 /**
  * Saves a record under its final key, in place of the ones its pane had before. A snoozed one is never dropped.
  * `floor`: the time of the newest one that was.
@@ -153,18 +157,24 @@ export function putThreadRecord(
   record: ThreadRecord,
   isSnoozed: (record: ThreadRecord) => boolean
 ): { records: ThreadRecords; floor?: number } {
+  const ownKey = threadKey(record)
   const others = Object.entries(records)
-    .filter(([key, old]) => key !== threadKey(record) && !sameThread(old, record))
+    .filter(([key, old]) => key !== ownKey && !sameThread(old, record))
     .sort(([, a], [, b]) => threadStamp(b) - threadStamp(a))
-  const past = others.slice(MAX_RECORDS - 1)
-  const dropped = past.find(([, old]) => !isSnoozed(old))
+  const dropped = [true, false].flatMap((bare) =>
+    others
+      .filter(([, old]) => isBareDelete(old) === bare)
+      .slice(isBareDelete(record) === bare ? MAX_RECORDS - 1 : MAX_RECORDS)
+      .filter(([, old]) => !isSnoozed(old))
+  )
   return {
     records: Object.fromEntries([
-      [threadKey(record), record],
-      ...others.slice(0, MAX_RECORDS - 1),
-      ...past.filter(([, old]) => isSnoozed(old))
+      [ownKey, record],
+      ...others.filter((entry) => !dropped.includes(entry))
     ]),
-    ...(dropped ? { floor: threadStamp(dropped[1]) } : {})
+    ...(dropped.length > 0
+      ? { floor: Math.max(...dropped.map(([, old]) => threadStamp(old))) }
+      : {})
   }
 }
 
@@ -192,7 +202,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
-function isThreadRecord(value: unknown): boolean {
+function isThreadRecord(value: unknown): value is ThreadRecord {
   if (!isRecord(value)) {
     return false
   }
@@ -224,7 +234,13 @@ export function parseThreadRecords(saved: unknown): ThreadRecords {
   if (!isRecord(saved)) {
     return {}
   }
-  const kept = Object.entries(saved).filter(([, value]) => isThreadRecord(value))
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: isThreadRecord checked every field of each value.
-  return Object.fromEntries(kept) as ThreadRecords
+  const kept: Record<string, ThreadRecord> = {}
+  // By its own name: a workspace's move out of WSL renames it in the record, but not inside the saved key.
+  for (const value of Object.values(saved).filter(isThreadRecord)) {
+    const key = threadKey(value)
+    if (!kept[key] || threadStamp(value) > threadStamp(kept[key])) {
+      kept[key] = value
+    }
+  }
+  return kept
 }

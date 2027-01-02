@@ -3,6 +3,7 @@ import type {
   BrowserPasswordEntrySummary,
   BrowserPasswordFillOutcome,
   BrowserPasswordSavePromptResponse,
+  BrowserPasswordSavePromptResult,
   BrowserPasswordsStatus
 } from '#shared/browser/passwords/browser-passwords-types'
 import { isTrustedBrowserRenderer } from './browser-renderer-trust'
@@ -43,20 +44,45 @@ export function registerBrowserPasswordsCoreHandlers(ipc: IpcHandleRegistrar = i
 
   handleBrowserPasswordsChannel(
     'browserPasswords:respondSavePrompt',
-    async (event, raw): Promise<boolean> => {
+    async (event, raw): Promise<BrowserPasswordSavePromptResult> => {
       const response = readBrowserPasswordsArgs(raw)
-      const { promptId, action, username } = response
+      const { promptId, action, username, expectedMode, expectedEntryId } = response
       if (
         !isTrustedBrowserRenderer(event.sender) ||
         typeof promptId !== 'string' ||
         (action !== 'save' && action !== 'never' && action !== 'dismiss')
       ) {
-        return false
+        return { ok: false, reason: 'failed' }
       }
-      const parsed: BrowserPasswordSavePromptResponse = {
-        promptId,
-        action,
-        ...(typeof username === 'string' ? { username } : {})
+      let parsed: BrowserPasswordSavePromptResponse
+      if (action === 'save') {
+        if (expectedMode === 'save') {
+          if (expectedEntryId !== null) {
+            return { ok: false, reason: 'failed' }
+          }
+          parsed = {
+            promptId,
+            action,
+            expectedMode,
+            expectedEntryId: null,
+            ...(typeof username === 'string' ? { username } : {})
+          }
+        } else if (expectedMode === 'update') {
+          if (typeof expectedEntryId !== 'string' || expectedEntryId.length === 0) {
+            return { ok: false, reason: 'failed' }
+          }
+          parsed = {
+            promptId,
+            action,
+            expectedMode,
+            expectedEntryId,
+            ...(typeof username === 'string' ? { username } : {})
+          }
+        } else {
+          return { ok: false, reason: 'failed' }
+        }
+      } else {
+        parsed = { promptId, action }
       }
       const { respondToBrowserPasswordSavePrompt } =
         await import('../../browser-passwords/browser-password-save-prompts')

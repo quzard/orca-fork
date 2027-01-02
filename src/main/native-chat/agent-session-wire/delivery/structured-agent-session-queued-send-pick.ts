@@ -1,3 +1,5 @@
+import { asksRefusedModel } from '#shared/agent-session/options/model-catalog/model-id-label'
+import { holdRefusedModels } from '../operations/structured-agent-session-provider-switch-owed-work'
 import { tuiAgentDisplayName } from '../../../../shared/agent-launch/catalog/tui-agent-display-names'
 import {
   refuse,
@@ -10,7 +12,7 @@ import type { QueuedMessageRow } from '../../agent-session-journal/queued-messag
 import type { StructuredAgentSessionMutationContext } from '../operations/structured-agent-session-mutation-context'
 import type { contextStructuredAgentSessionCurrentWork } from '../observations/structured-agent-session-current-work'
 import { canSteerStructuredQueuedMessage } from './structured-agent-session-queued-gate'
-import { markPickedSteer } from '../providers/structured-agent-session-dispatch-input'
+import { markPickedSteer, markSentNow } from '../providers/structured-agent-session-dispatch-input'
 import { queuedSendOptions } from './structured-agent-session-queued-send-options'
 import { assertChatTakesSend } from '../termination/structured-agent-session-update-admission'
 import {
@@ -171,7 +173,7 @@ export async function queuedCardFit(
   picksOtherAgent: boolean,
   picksApply: boolean
 ): Promise<{
-  kind: 'send' | 'join' | 'wait' | 'new-turn'
+  kind: 'send' | 'join' | 'wait' | 'new-turn' | 'new-agent'
   options?: Record<string, string>
   targetSelection?: QueuedMessageRow['targetSelection']
 }> {
@@ -184,6 +186,10 @@ export async function queuedCardFit(
   const sentRow = returned
     ? { ...row, ...(options && { options }), ...(targetSelection && { targetSelection }) }
     : row
+  const held = picksOtherAgent ? [] : await holdRefusedModels(context, sessionId)
+  if (asksRefusedModel(held, options)) {
+    return { kind: queuedSendBusy(work) ? 'new-turn' : 'new-agent', ...sent }
+  }
   const child = context.sessions.get(sessionId)?.child
   const needsNewTurn =
     !picksOtherAgent &&
@@ -250,9 +256,14 @@ export async function prepareQueuedSendDispatch(args: {
     picksOtherAgent,
     picksApply
   )
+  if (kind === 'new-agent') {
+    return { kind: 'refused', refusal: owedSwitchWorkRefusal('backgroundTasksRunning') }
+  }
   if (kind === 'join') {
     markPickedSteer(journal, submissionId)
-  } else if (kind !== 'send') {
+  } else if (kind === 'send') {
+    markSentNow(journal, submissionId)
+  } else {
     assertChatTakesSend(context, sessionId, picksOtherAgent)
     // queue-steer leaves a returned card as it is, so a waiting Retry would do nothing.
     if (returned) {

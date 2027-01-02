@@ -1,3 +1,4 @@
+import { readJournalAccountMove } from './journal-account-move'
 import { agentJournalSubmissionKey } from '#shared/agent-session/journal/agent-session-journal-item-key'
 import type {
   JournalInputRead,
@@ -59,7 +60,10 @@ function readInput(
       }
     }
     case 'first-queued':
-      return { kind: operation.kind, submission: journalDomainFirstQueuedInput(scope) }
+      return {
+        kind: operation.kind,
+        submission: journalDomainFirstQueuedInput(scope, new Set(operation.held))
+      }
     case 'entered-submissions':
       return { kind: operation.kind, submissions: [...journalDomainEnteredInputs(scope)] }
     case 'sending-submissions':
@@ -118,6 +122,8 @@ function readInput(
         kind: operation.kind,
         keys: [...new Set([...operation.present, ...inputKeys(scope)])].sort()
       }
+    case 'account-move':
+      return { kind: operation.kind, move: readJournalAccountMove(scope, operation.turnItemId) }
     case 'newest-turn':
       return { kind: operation.kind, turn: journalDomainNewestTurn(scope) }
     case 'earlier-operations':

@@ -1,7 +1,13 @@
 import type * as FsPromises from 'node:fs/promises'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { scanPlatformListeningPorts } from './local-workspace-platform-port-scanner'
-import { attributePortToWorkspace, enrichPort } from './local-workspace-port-attribution'
+import {
+  attributePortsToWorkspaces,
+  attributePortToWorkspace,
+  enrichPort,
+  normalizeWorkspacePortProbes
+} from './local-workspace-port-attribution'
+import { compactPosixClasspathCommandLine, DarwinPsOutput } from './port-scan-command-line'
 
 const proc = vi.hoisted(() => ({ cmdline: '' }))
 vi.mock('node:fs/promises', async (importOriginal) => ({
@@ -115,5 +121,238 @@ describe('enrichPort process label', () => {
   ])('shows a node title but never its arguments: %s', (commandLine, expected) => {
     const port = { host: '127.0.0.1', port: 3000, processName: 'node', commandLine }
     expect(enrichPort({ port, owner: undefined }, undefined).processName).toBe(expected)
+  })
+})
+
+describe('enrichPort container classification', () => {
+  it.each([
+    [
+      'docker backend',
+      'com.docker.backend',
+      '/Applications/Docker.app/Contents/MacOS/com.docker.backend',
+      'container'
+    ],
+    [
+      'uppercase orbstack backend',
+      'helper',
+      '/Applications/OrbStack.app/COM.ORBSTACK.BACKEND --serve',
+      'container'
+    ],
+    ['64-char dotted backend name', 'helper', `com.${'a'.repeat(64)}.backend`, 'container'],
+    ['65-char dotted backend name', 'helper', `com.${'a'.repeat(65)}.backend`, 'external'],
+    ['containerd shim', 'containerd-shim', '/usr/bin/containerd-shim', 'container'],
+    ['bare com.backend', 'java', 'com.backend', 'external']
+  ])('classifies %s', (_label, processName, commandLine, expectedKind) => {
+    const port = { host: '127.0.0.1', port: 8080, processName, commandLine }
+    expect(enrichPort({ port, owner: undefined }, undefined).kind).toBe(expectedKind)
+  })
+})
+
+describe('lossless POSIX classpath compaction and streaming Darwin ps output', () => {
+  const realPlatform = process.platform
+  const setPlatform = (platform: NodeJS.Platform): void => {
+    Object.defineProperty(process, 'platform', { value: platform, configurable: true })
+  }
+  afterEach(() => setPlatform(realPlatform))
+
+  it('drops unmatchable classpath jars while keeping workspace paths anywhere', () => {
+    setPlatform('darwin')
+    const workspaces = [workspace('demo', '/work/demo')]
+    const cp = Array.from(
+      { length: 1200 },
+      (_, i) => `/Users/dev/Library/Application Support/JetBrains/dep-${i}/lib-${i}.jar`
+    ).join(':')
+
+    // A workspace path sitting mid-command past 60 KB (between two huge classpaths) must survive.
+    const midCmd = [
+      '/usr/bin/java',
+      `-classpath ${cp}`,
+      '-Dapp.home=/work/demo',
+      '-Durl=http://localhost:8080',
+      `-Dextra=${cp}`,
+      'com.example.Server'
+    ].join(' ')
+    const compacted = compactPosixClasspathCommandLine(midCmd)
+    expect(compacted.length).toBeLessThan(1_024)
+    expect(compacted).toContain('http://localhost:8080')
+    expect(attributePortToWorkspace({ commandLine: compacted }, workspaces)?.worktreeId).toBe(
+      'demo'
+    )
+
+    // A container token inside a large classpath must still classify identically.
+    const containerCmd = `/usr/bin/java -cp ${cp}:/opt/container-runtime/api.jar:${cp} Main`
+    const compactedContainer = compactPosixClasspathCommandLine(containerCmd)
+    expect(compactedContainer.length).toBeLessThan(1_024)
+    const port = {
+      host: '127.0.0.1',
+      port: 8080,
+      processName: 'java',
+      commandLine: compactedContainer
+    }
+    expect(enrichPort({ port, owner: undefined }, undefined).kind).toBe('container')
+  })
+
+  it('preserves Linux NUL boundaries when compacting oversized classpaths', () => {
+    setPlatform('linux')
+    const workspaces = [workspace('demo', '/work/demo')]
+    const filler = Array.from({ length: 2000 }, (_, i) => `/m2/dep-${i}.jar`).join(':')
+
+    const linuxCopy = compactPosixClasspathCommandLine(
+      `node\0/work/demo copy/server.js\0-cp\0${filler}\0--other`
+    )
+    expect(linuxCopy.length).toBeLessThan(512)
+    expect(attributePortToWorkspace({ commandLine: linuxCopy }, workspaces)).toBeUndefined()
+
+    const linuxMid = compactPosixClasspathCommandLine(
+      `java\0-cp\0${filler}\0--root=/work/demo/app\0-cp\0${filler}\0Main`
+    )
+    expect(linuxMid.length).toBeLessThan(512)
+    expect(attributePortToWorkspace({ commandLine: linuxMid }, workspaces)?.worktreeId).toBe('demo')
+  })
+
+  it('streams Darwin ps lines identically across chunk splits and rejects incomplete lines', () => {
+    const filler = Array.from({ length: 2400 }, (_, i) => `/m2/dep-${i}.jar`).join(':')
+    const javaCmd = `/usr/bin/java -classpath ${filler} -Dcfg=/work/demo/app.yml com.example.Main`
+    const javaLine = `  202 Thu Sep  3 16:02:01 2026 ${javaCmd}`
+    const raw = ['  101 Thu Sep  3 16:02:01 2026 node server.js', javaLine, ''].join('\n')
+
+    const whole = new DarwinPsOutput()
+    whole.write(raw)
+    const expected = whole.finish()
+
+    // Split inside pid+lstart, across the compaction threshold, and mid-jar path.
+    const splitPoints = [10, 22, 4100, 8190, 8205, 40_000, 80_000]
+    const chunked = new DarwinPsOutput()
+    let prev = 0
+    for (const next of splitPoints) {
+      chunked.write(raw.slice(prev, next))
+      prev = next
+    }
+    chunked.write(raw.slice(prev))
+    expect(chunked.finish()).toBe(expected)
+
+    const lines = expected.trimEnd().split('\n')
+    expect(lines).toHaveLength(2)
+    expect(lines[0]).toBe('  101 Thu Sep  3 16:02:01 2026 node server.js')
+    expect(lines[1].length).toBeLessThan(512)
+    expect(lines[1]).toContain('202 Thu Sep  3 16:02:01 2026 /usr/bin/java')
+    expect(lines[1]).toContain('-Dcfg=/work/demo/app.yml')
+
+    const incomplete = new DarwinPsOutput()
+    incomplete.write('  101 Thu Sep  3 16:02:01 2026 node server.js')
+    expect(() => incomplete.finish()).toThrow('Incomplete port scan observation.')
+  })
+
+  it('prevents spliced colon matches and preserves colon-slash and trailing-colon workspaces', () => {
+    setPlatform('darwin')
+    const pad = 'x'.repeat(8_400)
+    const cp = Array.from({ length: 1200 }, (_, i) => `/m2/dep-${i}.jar`).join(':')
+    const blue = workspace('blue', '/work/api:blue')
+    const deepBlue = workspace('deep-blue', '/work/api:/dep1:/dep2:blue')
+    const trailing = workspace('trailing', '/work/app:')
+    const workspaces = [
+      workspace('demo', '/work/demo:/api:dev'),
+      workspace('team', '/work/team:/app'),
+      workspace('nested', '/work/a:/b:/c')
+    ]
+    const ownerOf = (command: string, list: ReturnType<typeof workspace>[]) =>
+      attributePortToWorkspace({ commandLine: compactPosixClasspathCommandLine(command) }, list)
+        ?.worktreeId
+
+    expect(
+      ownerOf(`node --search=/work/api:/dep:blue/server.js --pad=${pad}`, [blue])
+    ).toBeUndefined()
+    expect(
+      ownerOf(`node --search=/work/api:/dep1:/dep2:/dep3:blue/server.js --pad=${pad}`, [
+        blue,
+        deepBlue
+      ])
+    ).toBeUndefined()
+    expect(ownerOf(`node /work/api:blue/server.js --pad=${pad}`, [blue])).toBe('blue')
+    expect(
+      ownerOf(`node /work/app:/a:/b:/c:/server.js --port=127.0.0.1:3000 --pad=${pad}`, [trailing])
+    ).toBe('trailing')
+
+    setPlatform('linux')
+    expect(
+      ownerOf(`node\0--search=/work/api:/dep1:/dep2:/dep3:blue/server.js\0--pad=${pad}`, [
+        blue,
+        deepBlue
+      ])
+    ).toBeUndefined()
+
+    setPlatform('darwin')
+    expect(ownerOf(`node /work/demo:/api:dev/server.js --pad=${pad}`, workspaces)).toBe('demo')
+    expect(
+      ownerOf(`node /work/team:/app/server.js --url=http://127.0.0.1:3000 --pad=${pad}`, workspaces)
+    ).toBe('team')
+
+    const javaTeam = compactPosixClasspathCommandLine(
+      `java -Dapp=/work/team:/app -cp classes:${cp} Main`
+    )
+    const javaNested = compactPosixClasspathCommandLine(
+      `java -cp ${cp} --dir=/work/a:/b:/c --url=http://127.0.0.1:3000 Main`
+    )
+    expect(javaTeam.length).toBeLessThan(1_024)
+    expect(javaNested.length).toBeLessThan(1_024)
+    expect(attributePortToWorkspace({ commandLine: javaTeam }, workspaces)?.worktreeId).toBe('team')
+    expect(attributePortToWorkspace({ commandLine: javaNested }, workspaces)?.worktreeId).toBe(
+      'nested'
+    )
+
+    const psLine = `  202 Thu Sep  3 16:02:01 2026 /usr/bin/java -cp ${cp}:/opt/container-runtime/api.jar:${cp} --dir=/work/team:/app --pad=${pad}\n`
+    const whole = new DarwinPsOutput()
+    whole.write(psLine)
+    const streamed = whole.finish()
+    const chunked = new DarwinPsOutput()
+    let prev = 0
+    for (const next of [28, 65, 8192, 16_000, psLine.indexOf(':/app') + 1]) {
+      chunked.write(psLine.slice(prev, next))
+      prev = next
+    }
+    chunked.write(psLine.slice(prev))
+    expect(chunked.finish()).toBe(streamed)
+
+    const pass1Cmd = streamed.trimEnd().replace(/^\s*\d+\s+.{24}\s+/, '')
+    expect(pass1Cmd.length).toBeGreaterThan(8_192)
+    expect(compactPosixClasspathCommandLine(pass1Cmd)).toBe(pass1Cmd)
+    expect(attributePortToWorkspace({ commandLine: pass1Cmd }, workspaces)?.worktreeId).toBe('team')
+    expect(
+      enrichPort(
+        {
+          port: { host: '127.0.0.1', port: 8080, processName: 'java', commandLine: pass1Cmd },
+          owner: undefined
+        },
+        undefined
+      ).kind
+    ).toBe('container')
+  })
+
+  it('reuses attribution across sockets of the same PID only when metadata matches', () => {
+    const probes = normalizeWorkspacePortProbes([
+      workspace('alpha', '/work/alpha'),
+      workspace('beta', '/work/beta')
+    ])
+    const attributed = attributePortsToWorkspaces(
+      [
+        { host: '127.0.0.1', port: 8080, pid: 500, cwd: '/work/alpha' },
+        { host: '127.0.0.1', port: 8081, pid: 500, cwd: '/work/alpha' },
+        { host: '127.0.0.1', port: 8082, pid: 500, cwd: '/work/beta' },
+        { host: '127.0.0.1', port: 9000, pid: 600, processName: 'com.docker.backend' },
+        { host: '127.0.0.1', port: 9001, pid: 600, processName: 'com.docker.backend' }
+      ],
+      probes
+    )
+    expect(attributed.map((row) => row.owner?.worktreeId)).toEqual([
+      'alpha',
+      'alpha',
+      'beta',
+      undefined,
+      undefined
+    ])
+    expect(attributed.slice(3).map((row) => enrichPort(row, undefined).kind)).toEqual([
+      'container',
+      'container'
+    ])
   })
 })

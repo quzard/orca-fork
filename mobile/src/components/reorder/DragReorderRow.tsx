@@ -14,7 +14,7 @@ import Animated, {
   type DerivedValue,
   type SharedValue
 } from 'react-native-reanimated'
-import { radii, spacing } from '../../theme/mobile-theme'
+import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { ArrivalFade } from '../motion/ArrivalFade'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -39,6 +39,17 @@ const LIFT_MS = 150
 function liftTo(value: 0 | 1) {
   'worklet'
   return withTiming(value, { duration: LIFT_MS, easing: Easing.out(Easing.cubic) })
+}
+
+// Match the lifted surface's RGB at alpha 0 so fading in/out never flashes through grey.
+function transparentRgbOf(hex: string): string {
+  if (/^#[0-9a-fA-F]{6}$/.test(hex)) {
+    const r = Number.parseInt(hex.slice(1, 3), 16)
+    const g = Number.parseInt(hex.slice(3, 5), 16)
+    const b = Number.parseInt(hex.slice(5, 7), 16)
+    return `rgba(${r}, ${g}, ${b}, 0)`
+  }
+  return 'rgba(0, 0, 0, 0)'
 }
 
 export type DragSharedState = {
@@ -111,8 +122,10 @@ export function DragReorderRow({
   // Read on the JS thread: capturing the live `colors` in a worklet would freeze it.
   const activeBackground = colors.bgRaised
   // Settings rows rest on their ListGroup's surface.
-  // A divider shows the sheet it stands on, so the rows either side read as two groups.
-  const restingBackground = fixedKeys.includes(rowKey) ? 'transparent' : colors.sheetGroup
+  const restingBackground = colors.sheetGroup
+  const plainActiveBackground = colors.answerCardSurface
+  const plainRestingBackground = transparentRgbOf(plainActiveBackground)
+  const webShadow = Platform.OS === 'web' && presentation === 'plain'
   // Reduce Motion: no lift scale, and neighbours step into place instead of sliding.
   const reduceMotion = useReduceMotion()
 
@@ -210,7 +223,9 @@ export function DragReorderRow({
   const rowStyle = useAnimatedStyle(() => {
     const placed = ready && layout.value.ready && layout.value.measurementKey === measurementKey
     const active = activeKey.value === rowKey
-    const raised = presentation === 'settings' ? lift.value : 0
+    const raised = lift.value
+    const scaled = presentation === 'settings' ? lift.value : 0
+    const shadowAlpha = (presentation === 'settings' ? 0.3 : 0.18) * raised
     const y = !placed ? 0 : active ? activeTop.value : rowTop.value
     return {
       position: placed ? ('absolute' as const) : ('relative' as const),
@@ -218,12 +233,20 @@ export function DragReorderRow({
       // Stay above neighbours while the lift eases off.
       zIndex: active || lift.value > 0 ? 2 : 0,
       elevation: 4 * raised,
-      shadowOpacity: 0.3 * raised,
+      shadowOpacity: shadowAlpha,
+      ...(webShadow
+        ? {
+            boxShadow:
+              shadowAlpha > 0 ? `0px 2px 8px rgba(0, 0, 0, ${shadowAlpha.toFixed(3)})` : 'none'
+          }
+        : {}),
       backgroundColor:
         presentation === 'settings'
           ? interpolateColor(lift.value, [0, 1], [restingBackground, activeBackground])
-          : undefined,
-      transform: [{ translateY: y }, { scale: reduceMotion ? 1 : 1 + 0.02 * raised }]
+          : lift.value > 0
+            ? interpolateColor(lift.value, [0, 1], [plainRestingBackground, plainActiveBackground])
+            : undefined,
+      transform: [{ translateY: y }, { scale: reduceMotion ? 1 : 1 + 0.02 * scaled }]
     }
   }, [
     reduceMotion,
@@ -237,7 +260,10 @@ export function DragReorderRow({
     rowTop,
     lift,
     activeBackground,
-    restingBackground
+    restingBackground,
+    plainActiveBackground,
+    plainRestingBackground,
+    webShadow
   ])
   // The last slot's row draws no hairline: the group's edge ends it. The layout's ordered keys
   // name it in one read, so a drag costs each row O(1).
@@ -251,30 +277,6 @@ export function DragReorderRow({
       (fixedKeys.includes(rowKey) || fixedKeys.includes(keys[keys.indexOf(rowKey) + 1] ?? ''))
     return { opacity: besideFixed || keys.at(-1) === rowKey ? 0 : 1 }
   }, [layout, rowKey, presentation, fixedKeys])
-
-  // The rows beside a divider round off as the ends of their groups, whichever rows a drag leaves there.
-  const groupEndStyle = useAnimatedStyle(() => {
-    if (fixedKeys.length === 0 || fixedKeys.includes(rowKey)) {
-      return {}
-    }
-    const { keys } = layout.value
-    const at = keys.indexOf(rowKey)
-    const top = at > 0 && fixedKeys.includes(keys[at - 1] ?? '') ? radii.group : 0
-    const bottom =
-      at === keys.length - 1 || fixedKeys.includes(keys[at + 1] ?? '') ? radii.group : 0
-    return {
-      borderTopLeftRadius: top,
-      borderTopRightRadius: top,
-      borderBottomLeftRadius: bottom,
-      borderBottomRightRadius: bottom
-    }
-  }, [layout, rowKey, fixedKeys])
-
-  const seamStyle = useAnimatedStyle(() => {
-    const { keys } = layout.value
-    const next = keys[keys.indexOf(rowKey) + 1]
-    return { opacity: next === undefined || fixedKeys.includes(next) ? 0 : 1 }
-  }, [layout, rowKey, fixedKeys])
 
   const grip = (
     <Animated.View
@@ -332,17 +334,13 @@ export function DragReorderRow({
         styles.row,
         presentation === 'plain' && { flexDirection: 'column', alignItems: 'stretch' },
         { height: rowHeight },
-        rowStyle,
-        groupEndStyle
+        rowStyle
       ]}
     >
       {presentation === 'plain' ? (
         plainContent
       ) : (
         <>
-          {fixedKeys.length > 0 && !fixedKeys.includes(rowKey) ? (
-            <Animated.View style={[styles.seam, seamStyle]} />
-          ) : null}
           <View style={styles.rowContent}>{renderContent(handle)}</View>
           {handle}
           <Animated.View style={[styles.rowSeparator, { left: separatorInset }, separatorStyle]} />
@@ -363,15 +361,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 8
   },
-  // Rows land on fractions of a pixel, and with a divider in the list nothing white is behind them.
-  seam: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: -1,
-    height: 2,
-    backgroundColor: colors.sheetGroup
-  },
   rowContent: {
     flex: 1
   },
@@ -383,14 +372,12 @@ const stylesSheet = themedStyleSheet((colors) => ({
   queueHandle: {
     paddingHorizontal: spacing.xs
   },
-  // On the page a border: it drops a sub-pixel box inside a moving row's layer. In the app a box: iOS
-  // draws no border on a view without a height of its own.
+  // A border, not a filled box: the page drops a sub-pixel box inside a moving row's layer.
   rowSeparator: {
     position: 'absolute',
     bottom: 0,
-    right: spacing.lg,
-    ...(Platform.OS === 'web'
-      ? { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator }
-      : { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator })
+    right: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.separator
   }
 }))

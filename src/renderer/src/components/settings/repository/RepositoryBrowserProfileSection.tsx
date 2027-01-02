@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreEntry, useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import type { Repo } from '#shared/repository/repo-types'
@@ -9,7 +9,10 @@ import {
   parseExecutionHostId
 } from '#shared/execution-host/execution-host'
 import { subscribeRuntimeHostContactRegained } from '@/runtime/hosts/connections/runtime-host-contact-regained'
-import { getBrowserProfileHostId } from '@/store/slices/browser/hosts/browser-host-state'
+import {
+  getBrowserProfileHostId,
+  hasCompleteBrowserProfilesForHost
+} from '@/store/slices/browser/hosts/browser-host-state'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -68,8 +71,14 @@ export function RepositoryBrowserProfileSection({
   const profileHostId = getBrowserProfileHostId(getRepoExecutionHostId(repo))
   const profiles = useAppStoreEntry('browserSessionProfilesByHostId', profileHostId)
   // A real listing always has Default; a cache holding only an adopted managed profile is not one.
-  const loaded = Boolean(profiles?.some((profile) => profile.id === 'default'))
-  const unavailable = profileHostId !== LOCAL_EXECUTION_HOST_ID && profiles !== undefined && !loaded
+  const hasListing = Boolean(profiles?.some((profile) => profile.id === 'default'))
+  // Only a complete, successfully read listing proves a saved profile pick was deleted.
+  const complete = useAppStoreFields(
+    ['browserSessionProfilesByHostId', 'browserSessionProfilesCompleteByHostId'],
+    (state) => hasCompleteBrowserProfilesForHost(state, profileHostId)
+  )
+  const incomplete =
+    profiles !== undefined && !complete && (profileHostId !== LOCAL_EXECUTION_HOST_ID || hasListing)
   const pending = useAppStoreEntry('pendingBrowserProfileLists', profileHostId) ?? false
   const retryFocus = useRef<string | null>(null)
   const profileSelect = useRef<HTMLButtonElement>(null)
@@ -81,11 +90,11 @@ export function RepositoryBrowserProfileSection({
   const scope = profileHostId === LOCAL_EXECUTION_HOST_ID ? scopeSetting : 'shared'
 
   useLayoutEffect(() => {
-    if (!unavailable && retryFocus.current === profileHostId) {
+    if (!incomplete && retryFocus.current === profileHostId) {
       profileSelect.current?.focus({ preventScroll: true })
     }
     retryFocus.current = null
-  }, [profileHostId, unavailable])
+  }, [profileHostId, incomplete])
 
   useEffect(() => {
     const load = (): void => void appStoreActions.fetchBrowserSessionProfiles(profileHostId)
@@ -100,7 +109,9 @@ export function RepositoryBrowserProfileSection({
   const picked = repo.browserProfileId
   // Orca-managed repo/workspace profiles go away with their owner, so they're offered only when already picked.
   const choices = (profiles ?? []).filter((profile) => !profile.owner || profile.id === picked)
-  const pickMissing = Boolean(picked) && loaded && !choices.some((p) => p.id === picked)
+  const pickMissing = Boolean(picked) && complete && !choices.some((p) => p.id === picked)
+  const pickUnverified =
+    Boolean(picked) && hasListing && !complete && !choices.some((p) => p.id === picked)
   const value = picked || INHERIT_VALUE
   const scopeLabel =
     scope === 'repo'
@@ -127,7 +138,7 @@ export function RepositoryBrowserProfileSection({
         </span>
         <Select
           value={value}
-          disabled={!loaded || saving}
+          disabled={!hasListing || saving}
           onValueChange={(next) => {
             if (next === value) {
               return
@@ -148,7 +159,7 @@ export function RepositoryBrowserProfileSection({
             size="sm"
             className="h-auto! min-h-8 w-full text-left whitespace-normal wrap-anywhere"
             aria-labelledby={selectLabelId}
-            aria-describedby={unavailable ? loadStatusId : undefined}
+            aria-describedby={incomplete ? loadStatusId : undefined}
           >
             <SelectValue />
           </SelectTrigger>
@@ -161,6 +172,17 @@ export function RepositoryBrowserProfileSection({
               )}
             </SelectItem>
             <SelectSeparator />
+            {pickUnverified && picked ? (
+              // Keep an unverified saved pick visible without labeling it deleted.
+              <SelectItem value={picked} disabled>
+                {pending
+                  ? t('common.loading', 'Loading…')
+                  : t(
+                      'components.RepositoryBrowserProfileSection.unavailableOption',
+                      'Unavailable profile'
+                    )}
+              </SelectItem>
+            ) : null}
             {pickMissing && picked ? (
               // A distinct value, so choosing the Browser setting still clears the stale pick.
               <SelectItem value={picked} disabled>
@@ -175,15 +197,20 @@ export function RepositoryBrowserProfileSection({
           </SelectContent>
         </Select>
       </div>
-      {unavailable ? (
+      {incomplete ? (
         <div className="flex items-center justify-between gap-2">
           <p id={loadStatusId} role="status" className="min-w-0 text-xs text-muted-foreground">
             {pending
               ? t('common.loading', 'Loading…')
-              : t(
-                  'components.RepositoryBrowserProfileSection.loadFailed',
-                  "Couldn't load browser profiles from this project's host."
-                )}
+              : hasListing
+                ? t(
+                    'components.RepositoryBrowserProfileSection.partialLoadFailed',
+                    "Some browser profiles couldn't be loaded from this project's host."
+                  )
+                : t(
+                    'components.RepositoryBrowserProfileSection.loadFailed',
+                    "Couldn't load browser profiles from this project's host."
+                  )}
           </p>
           <Button
             type="button"

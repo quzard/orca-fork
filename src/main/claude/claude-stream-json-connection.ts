@@ -15,6 +15,7 @@ import {
 import { withTimeout } from '../../shared/concurrency/promise-timeout-fallback'
 import type { DescendantTreeVerdict } from '../pty/process-retirement/pty-descendant-exit-verification'
 import { claudeChildCloseProven } from './child-process/claude-child-exit-proof-ladder'
+import type { AgentCliOwner } from '../agent-cli-update/agent-cli-own-install'
 import { createClaudeCodeProcessSpawn } from './child-process/claude-agent-sdk-process-spawn'
 import {
   claudeUnwrittenUserMessageError,
@@ -101,6 +102,8 @@ export type ClaudeStreamJsonLaunch = {
   beforeSpawn?: (cwd: string, env: Record<string, string>) => Promise<ClaudeSpawnOverride | void>
   /** The chat whose agent runs under the terminal daemon where it can, so it outlives a restart. */
   relayChatKey?: string
+  /** Whose Claude Code this is, noted on the relay so a reattach knows it. */
+  cliOwner?: Promise<AgentCliOwner>
   directChat?: true
 }
 
@@ -292,10 +295,18 @@ export async function openClaudeStreamJsonConnection(
       } else {
         void drainReader().then(report)
       }
+    } else if (managed.processless) {
+      exited.resolve(error)
     }
   }
 
   const handleTransportFailure = async (error: Error): Promise<void> => {
+    // The daemon's reap kills nothing from here, so a relayed agent has no exit to protect.
+    if (!closing && !spawner.relayed && child.stdin.errored) {
+      void tree.capture()
+      // A failing wrapper can close its input before it exits; a kill now would replace its real exit.
+      await withTimeout(managed.exitPromise, CLAUDE_READER_DRAIN_AFTER_EXIT_MS, undefined)
+    }
     if (!closing && managed.rootVerdict !== 'exited') {
       await tree.reap()
     }

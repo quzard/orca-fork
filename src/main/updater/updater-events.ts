@@ -17,7 +17,10 @@ import {
 } from './linux-package/linux-package-downloaded-status'
 import { isExternallyManagedLinuxInstall } from './linux-package/linux-update-package-type'
 import * as linuxPackageRecovery from './linux-package/linux-package-update-recovery'
-import { preExtractDownloadedAppImageUpdate } from '../cli/appimage/appimage-copy-pre-extraction'
+import {
+  preExtractDownloadedAppImageUpdate,
+  rememberAppImageUpdateCopy
+} from '../cli/appimage/appimage-copy-pre-extraction'
 import { bindForkBackgroundUpdates } from '../../fork/main/updater-background-wiring'
 import type { ForkUpdateAdapter } from '../../fork/main/updater-background-wiring'
 import { prestageBunAotRuntimeForUpdate } from '../bun-runtime/bun-aot-runtime-lifecycle'
@@ -123,7 +126,12 @@ function registerUpstreamAutoUpdaterHandlers({
     const daemonProtocolError = isLocalBuildCheck() ? null : updateInfoDaemonProtocolError(info)
     if (daemonProtocolError && isPinnedBuildCheck()) {
       clearAvailableUpdateContext()
-      sendErrorStatus(daemonProtocolError, true)
+      sendStatus({
+        state: 'error',
+        ...daemonProtocolError,
+        retryable: false,
+        userInitiated: true
+      })
       restoreReleaseUpdateSource()
       return
     }
@@ -304,8 +312,10 @@ function registerUpstreamAutoUpdaterHandlers({
     const macInstallerReady = process.platform === 'darwin' ? isMacInstallerReady() : true
     recordUpdaterLifecycle('update_downloaded', { version: info.version, macInstallerReady })
     // Launch the updated daemon from its unpacked runtime, not the mounted AppImage.
-    void preExtractDownloadedAppImageUpdate(info.downloadedFile, (filePath) =>
-      linuxPackageRecovery.isInUpdaterPendingCache(filePath)
+    rememberAppImageUpdateCopy(
+      preExtractDownloadedAppImageUpdate(info.downloadedFile, (filePath) =>
+        linuxPackageRecovery.isInUpdaterPendingCache(filePath)
+      )
     )
     void prestageBunAotRuntimeForUpdate(info.version)
     const linuxPackageStatus = resolveLinuxPackageDownloadedStatus(info)

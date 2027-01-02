@@ -7,19 +7,21 @@ import { Button } from '../../../ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import {
   DELETE_WORKTREE_FAILURE_TOAST_MS,
-  deleteWorktreeFailureToastId,
-  getDeleteWorktreeToastCopy
+  getDeleteWorktreeToastCopy,
+  replaceDeleteWorktreeFailureToast
 } from './delete-worktree-toast'
 import { isSameWorktreeInstance } from './worktree-delete-request'
-import { outcomeUnknownText } from '@/runtime/errors/ipc-error'
+import { localizeWorktreeRemovalWarning, outcomeUnknownText } from '@/runtime/errors/ipc-error'
 import { useTranslate } from '@/i18n/use-translate'
 import { WorktreeForceDeleteButton } from './WorktreeForceDeleteButton'
+import { folderIdOfSelector } from '#shared/workspace/identity/workspace-scope'
 import { isNestedWorktreeRemovalError } from '#shared/worktree/removal/nested-removal'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '#shared/execution-host/execution-host'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
+import { findFolderWorkspaceOwner } from '@/lib/workspace/ownership/folder-workspace-runtime-owner'
 import { findIndexedWorktrees } from '@/lib/workspace/ownership/worktree-runtime-owner-index'
 import { selectWorktreesByRepo } from '@/store/workspaces/catalog/workspace-record-fields'
 import {
@@ -55,12 +57,16 @@ export type DeleteWorktreeFailureToastOptions = {
   worktreeName: string
   nestedRemovalTarget?: WorktreeRemovalTarget
   onNestedDeleted?: () => void
+  /** Delete all stopped partway: its notice, if still open, shows the host's words and offers it again. */
+  nestedRemovalFailed?: { toastId?: string }
   /** The workspace is inside an offline distro: Orca can only forget it. */
   onRemoveFromOrca?: () => void
-  /** A git worktree row: dismiss once the store no longer lists it. */
+  /** Dismiss once the store no longer lists the workspace. */
   dismissWhenRowRemoved?: boolean
   /** The refused row's instance: a replacement at the same path counts as removed. */
   instanceId?: string
+  /** The refusal can follow a long wait, so it stays until closed even without a destructive choice. */
+  staysOpen?: boolean
 }
 
 /** Whether the store still lists the refused workspace on the host the toast names. */
@@ -71,14 +77,21 @@ function useWorktreeStillListed(
   enabled: boolean
 ): boolean {
   return useAppStoreFields(
-    ['worktreesByRepo'],
-    (state) =>
-      !enabled ||
-      findIndexedWorktrees(selectWorktreesByRepo(state), worktreeId).some(
+    ['worktreesByRepo', 'folderWorkspaces', 'repos', 'projectGroups'],
+    (state) => {
+      if (!enabled) {
+        return true
+      }
+      const folderId = folderIdOfSelector(worktreeId)
+      if (folderId !== undefined) {
+        return findFolderWorkspaceOwner(state, folderId, executionHostId ?? undefined) !== null
+      }
+      return findIndexedWorktrees(selectWorktreesByRepo(state), worktreeId).some(
         (row) =>
           (!executionHostId || (row.hostId ?? LOCAL_EXECUTION_HOST_ID) === executionHostId) &&
           isSameWorktreeInstance(row.instanceId, instanceId)
       )
+    }
   )
 }
 
@@ -171,6 +184,7 @@ function DeleteWorktreeFailureToastBody({
   nestedRemovalTarget,
   worktreeName,
   onNestedDeleted,
+  onNestedFailed,
   onRemoveFromOrca
 }: {
   worktreeId: string
@@ -189,6 +203,7 @@ function DeleteWorktreeFailureToastBody({
   nestedRemovalTarget?: WorktreeRemovalTarget
   worktreeName: string
   onNestedDeleted?: () => void
+  onNestedFailed: (error: string) => void
   onRemoveFromOrca?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -232,6 +247,7 @@ function DeleteWorktreeFailureToastBody({
               target={nestedRemovalTarget}
               worktreeName={worktreeName}
               onDeleted={onNestedDeleted}
+              onFailed={onNestedFailed}
               dismissToast={() => toast.dismiss(toastId)}
             />
           </React.Suspense>
@@ -266,41 +282,55 @@ function DeleteWorktreeFailureToastBody({
   )
 }
 
-export function showDeleteWorktreeFailureToast({
-  error,
-  canForceDelete,
-  forceDeleteReason,
-  lockReason,
-  hasKnownChanges,
-  canWaiveArchiveHook,
-  onViewChanges,
-  onForceDelete,
-  onAlwaysForceDelete,
-  onDeleteAnyway,
-  worktreeId,
-  executionHostId,
-  worktreeName,
-  nestedRemovalTarget,
-  onNestedDeleted,
-  onRemoveFromOrca,
-  dismissWhenRowRemoved,
-  instanceId
-}: DeleteWorktreeFailureToastOptions): void {
+export function showDeleteWorktreeFailureToast(options: DeleteWorktreeFailureToastOptions): void {
+  const {
+    error,
+    canForceDelete,
+    forceDeleteReason,
+    lockReason,
+    hasKnownChanges,
+    canWaiveArchiveHook,
+    onViewChanges,
+    onForceDelete,
+    onAlwaysForceDelete,
+    onDeleteAnyway,
+    worktreeId,
+    executionHostId,
+    worktreeName,
+    nestedRemovalTarget,
+    onNestedDeleted,
+    nestedRemovalFailed,
+    onRemoveFromOrca,
+    dismissWhenRowRemoved,
+    instanceId,
+    staysOpen
+  } = options
   const toastCopy = getDeleteWorktreeToastCopy(
     worktreeName,
     forceDeleteReason,
     error,
     lockReason ?? null
   )
-  const showToast = toastCopy.isDestructive ? toast.error : toast.info
-  const id = deleteWorktreeFailureToastId({
-    id: worktreeId,
-    executionHostId: executionHostId ?? null
-  })
+  const showToast = toastCopy.isDestructive || nestedRemovalFailed ? toast.error : toast.info
+  // Updating the notice in place keeps its Delete all busy until the list has refreshed.
+  const id =
+    nestedRemovalFailed?.toastId ??
+    replaceDeleteWorktreeFailureToast({
+      id: worktreeId,
+      executionHostId: executionHostId ?? null
+    })
+  // A closing notice would take the message with it.
+  let closed = false
   // A proven session refusal is the whole diagnosis; nested or lock text in its path must not add to it.
   const sessionRefusal = isStructuredSessionForceDeleteReason(forceDeleteReason)
   const nestedTarget =
-    !sessionRefusal && isNestedWorktreeRemovalError(error) ? nestedRemovalTarget : undefined
+    nestedRemovalFailed || (!sessionRefusal && isNestedWorktreeRemovalError(error))
+      ? nestedRemovalTarget
+      : undefined
+  // Shorter copy for a known reason would leave out what is already deleted.
+  const description = nestedRemovalFailed
+    ? localizeWorktreeRemovalWarning(error)
+    : toastCopy.description
 
   // Custom content gives multiline errors their own line instead of squeezing them into Sonner’s action/title row.
   const mayBeDone = error === outcomeUnknownText()
@@ -312,14 +342,16 @@ export function showDeleteWorktreeFailureToast({
         executionHostId={executionHostId}
         dismissWhenRowRemoved={dismissWhenRowRemoved === true}
         instanceId={instanceId}
-        description={mayBeDone ? worktreeName : toastCopy.description}
+        description={mayBeDone ? worktreeName : description}
         canForceDelete={canForceDelete}
         canWaiveArchiveHook={canWaiveArchiveHook === true}
         showViewChanges={
+          nestedRemovalFailed !== undefined ||
           !(
             (!sessionRefusal && isLockedWorktreeRemovalError(error)) ||
             (forceDeleteReason === 'submodules' && !error.includes(SUBMODULE_DIRTY_REMOVAL_DETAIL))
-          ) || hasKnownChanges === true
+          ) ||
+          hasKnownChanges === true
         }
         onViewChanges={onViewChanges}
         onForceDelete={onForceDelete}
@@ -329,16 +361,28 @@ export function showDeleteWorktreeFailureToast({
         nestedRemovalTarget={nestedTarget}
         worktreeName={worktreeName}
         onNestedDeleted={onNestedDeleted}
+        onNestedFailed={(failure) =>
+          showDeleteWorktreeFailureToast({
+            ...options,
+            error: failure,
+            nestedRemovalFailed: closed ? {} : { toastId: id }
+          })
+        }
         onRemoveFromOrca={onRemoveFromOrca}
       />
     ),
     // A toast offering a destructive choice must not expire before the user reads the reason.
     duration:
-      canForceDelete || canWaiveArchiveHook === true || nestedTarget || onRemoveFromOrca
+      staysOpen ||
+      canForceDelete ||
+      canWaiveArchiveHook === true ||
+      nestedTarget ||
+      onRemoveFromOrca
         ? Infinity
         : DELETE_WORKTREE_FAILURE_TOAST_MS,
-    // Replaces a plain fallback toast with this id, whose own button would otherwise stay.
-    action: undefined,
-    dismissible: true
+    dismissible: true,
+    onDismiss: () => {
+      closed = true
+    }
   })
 }

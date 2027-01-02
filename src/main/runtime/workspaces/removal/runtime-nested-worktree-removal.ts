@@ -118,26 +118,24 @@ async function removeRuntimeApprovedNestedWorktrees(args: {
     child: GitWorktreeInfo,
     checkoutGuard?: AcceptedCheckoutGuard
   ) => Promise<RemoveWorktreeResult>
-  removeTarget: (reviewed?: GitWorktreeInfo) => Promise<RemoveWorktreeResult & { warning?: string }>
+  removeTarget: () => Promise<RemoveWorktreeResult & { warning?: string }>
 }): Promise<RemoveWorktreeResult & { warning?: string }> {
   if (!args.force) {
     throw new Error('Deleting nested worktrees requires an explicit confirmation.')
   }
   await args.target.checkoutGuard?.verify()
   const [
-    listed,
+    plan,
     {
       assertNestedWorktreeRemovalApproval,
       removeNestedWorktreePlanChildren,
-      withNestedBranchContext,
-      withReviewedCheckoutIds
+      withNestedDeletionContext
     }
   ] = await Promise.all([
     previewRuntimeNestedWorktreeRemoval(args.store, args.target, args.hostId),
     import('../../../workspaces/removal/nested-worktree-removal-plan')
   ])
-  assertNestedWorktreeRemovalApproval(listed, args.approved)
-  const plan = withReviewedCheckoutIds(listed, args.approved)
+  assertNestedWorktreeRemovalApproval(plan, args.approved)
   const repo = args.hostId
     ? undefined
     : args.target.owner?.kind === 'resolved'
@@ -180,10 +178,11 @@ async function removeRuntimeApprovedNestedWorktrees(args: {
     if (parentCheckout) {
       await assertRuntimeCheckoutUnchanged(args.store, args.target, args.hostId, parentCheckout)
     }
-    const result = await args.removeTarget(parentCheckout)
+    const result = await args.removeTarget()
     return { ...result, ...children }
   } catch (error) {
-    throw withNestedBranchContext(error, children)
+    const nestedPaths = plan.slice(0, -1).map((item) => item.path)
+    throw withNestedDeletionContext(error, children, nestedPaths)
   }
 }
 
@@ -252,7 +251,6 @@ export class RuntimeNestedWorktreeRemoval {
       removeChild: (worktreeId, child, checkoutGuard) =>
         this.host.removeManagedWorktree(`id:${worktreeId}`, {
           ...removalOptions,
-          shownCheckoutId: child.checkoutId,
           resolvedTarget: {
             ...worktreeRemovalTargetFromKnownCheckout(
               store,
@@ -264,12 +262,8 @@ export class RuntimeNestedWorktreeRemoval {
           },
           waitForBackgroundRemoval: true
         }),
-      removeTarget: (reviewed) =>
-        this.host.removeManagedWorktree(worktreeSelector, {
-          ...options,
-          shownCheckoutId: reviewed?.checkoutId,
-          resolvedTarget: target
-        })
+      removeTarget: () =>
+        this.host.removeManagedWorktree(worktreeSelector, { ...options, resolvedTarget: target })
     })
   }
 }

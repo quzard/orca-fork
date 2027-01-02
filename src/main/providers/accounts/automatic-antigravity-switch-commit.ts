@@ -52,13 +52,22 @@ export function collectAgyGroupResets(
     accountCount: number
     triggerHop: number | undefined
     candidateAccountId: string
+    allowUnselected?: boolean
   }
 ) {
   const handledHops = new Map([[cutId, deps.triggerHop]])
   const departed = new Set([cutId])
   const skipped = new Set(deps.reasons.map((r) => r.cut))
-  for (const { trigger: other, source: account, group: otherGroup, cutId: otherId } of cuts) {
-    if (account !== source || !deps.isCurrent(other)) {
+  for (const {
+    trigger: other,
+    source: account,
+    unselected,
+    group: otherGroup,
+    cutId: otherId
+  } of cuts) {
+    const matchesSource =
+      account === source || (deps.allowUnselected === true && unselected && account === '')
+    if (!matchesSource || !deps.isCurrent(other)) {
       continue
     }
     const root = readHandledSwitchRoot(deps.handled, otherId)
@@ -150,6 +159,7 @@ export function commitAgySwitchSelection(args: {
   onwardMeta: { label?: string; hop?: number } | undefined
   scanned: Set<quotaCuts.QueuedCuts>
   waiting: Parameters<typeof quotaCuts.queuedAgyChanges>[0]
+  allowUnselected?: boolean
   homePath: string
   entryDeadlineAt: number
   current: () => boolean
@@ -182,6 +192,13 @@ export function commitAgySwitchSelection(args: {
     let beforeState: AccountSwitchSettings | undefined
     let releaseWrite: (() => void) | undefined
     let [committed, definiteUnpublished, settled] = [false, false, false]
+    let walk: string[] = []
+    const saveWalk = () => {
+      if (walk.length) {
+        deps.saveState(recordHandledSwitchCuts(deps.settings(), 'antigravity', walk))
+        args.onSettingsUpdated(deps.settings())
+      }
+    }
     const stillEligible = (at: number) =>
       current() &&
       at < entryDeadlineAt &&
@@ -219,15 +236,11 @@ export function commitAgySwitchSelection(args: {
               home,
               beforeState,
               at,
-              args.scanned
+              args.scanned,
+              args.allowUnselected
             )
-            recorded = nextManagedSwitchState(
-              beforeState,
-              'antigravity',
-              queued.cooldowns,
-              quotaCuts.agyWalkBatch([...queued.walkUpdates, ...args.walkIds], source),
-              at
-            )
+            walk = quotaCuts.agyWalkBatch([...queued.walkUpdates, ...args.walkIds], source)
+            recorded = nextManagedSwitchState(beforeState, 'antigravity', queued.cooldowns, [], at)
             deps.saveState(recorded)
             args.onSettingsUpdated(deps.settings())
             await boundedSwitchAwait(
@@ -273,7 +286,7 @@ export function commitAgySwitchSelection(args: {
         quotaCuts.settleAgyTimedOutSelect(
           selectP,
           candidate.accountId,
-          () => ({ beforeState, recorded, releaseWrite }),
+          () => ({ beforeState, recorded, releaseWrite, saveWalk }),
           isDefinitePrePublishFailure,
           deps
         )
@@ -289,15 +302,18 @@ export function commitAgySwitchSelection(args: {
       if (settled) {
         releaseWrite?.()
       }
+      const keep = settled && (committed || (Boolean(releaseWrite) && !definiteUnpublished))
+      const flush = () =>
+        boundedSwitchAwait(deps.flushState(), deps.now() + SWITCH_LOCAL_OP_TIMEOUT_MS, deps.now)
+      if (keep) {
+        saveWalk()
+        await flush().catch(() => {})
+      }
       await quotaCuts.restoreAgySwitchOnFailure(
-        {
-          ...deps,
-          flushState: () =>
-            boundedSwitchAwait(deps.flushState(), deps.now() + SWITCH_LOCAL_OP_TIMEOUT_MS, deps.now)
-        },
+        { ...deps, flushState: flush },
         beforeState,
         recorded,
-        settled && !committed && (!releaseWrite || definiteUnpublished)
+        settled && !keep
       )
     }
   })

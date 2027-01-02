@@ -23,7 +23,7 @@ import {
 import { settleTerminalServiceForRemoval } from '../../../workspaces/removal/execution/worktree-removal-ownership'
 import { resolveRepoForExecutionHost } from '../../../workspaces/removal/repo-host-ownership'
 import {
-  withNestedBranchContext,
+  withNestedDeletionContext,
   type NestedWorktreeChildrenRemovalResult
 } from '../../../workspaces/removal/nested-worktree-removal-plan'
 import {
@@ -104,10 +104,7 @@ export function registerWorktreeRemovalHandlers(
       const expectedCheckout = args.approvedNestedWorktrees?.find((item) =>
         areWorktreePathsEqual(item.path, worktreePath)
       )
-      // The reviewed plan, not the list behind it, says which checkout the person saw.
-      const executionArgs = expectedCheckout
-        ? { ...args, expectedCheckout, shownCheckoutId: expectedCheckout.checkoutId }
-        : args
+      const executionArgs = expectedCheckout ? { ...args, expectedCheckout } : args
       const accept = async (): Promise<RemoveWorktreeResult> => {
         // Another client may acquire removal while this request waits for acceptance.
         if (waitForPendingWorktreeRemoval(args.worktreeId, removalHostId)) {
@@ -133,7 +130,10 @@ export function registerWorktreeRemovalHandlers(
           : runSerializedWorktreeRemovalAcceptance(repo.path, accept))
         result = await finishAcceptedWorktreeRemoval(accepted, args.worktreeId, removalHostId)
       } catch (error) {
-        throw withNestedBranchContext(error, nested)
+        const nestedPaths = (args.approvedNestedWorktrees ?? [])
+          .map((item) => item.path)
+          .filter((path) => !areWorktreePathsEqual(path, worktreePath))
+        throw withNestedDeletionContext(error, nested, nestedPaths)
       }
       if (!accepted.removing && !result.replacementCheckoutAtPath) {
         options?.onWorktreeLifecycle?.({

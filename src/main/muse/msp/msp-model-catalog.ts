@@ -1,15 +1,12 @@
-// Sessionless MSP model catalog probe and at-rest slash-command / skill discovery for Muse.
+// Sessionless MSP model catalog probe and live skill-to-command mapping for Muse.
 
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
-import { PrioritySemaphore } from '#shared/concurrency/priority-semaphore'
+import { waitForPromiseWithSignal } from '#shared/concurrency/abort-signal-reason'
 import type { AgentSessionSlashCommand } from '#shared/agent-session/agent-session-wire'
-import {
-  isLegacyAgentSessionAccountHome,
-  requireLegacyAgentSessionAccountHome
-} from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
+import { requireLegacyAgentSessionAccountHome } from '#shared/agent-session/lifecycle/accounts/agent-session-account-home'
 import {
   assertStructuredAgentResolutionCurrent,
   type StructuredAgentCommandSettings,
@@ -24,12 +21,6 @@ import type {
 import type { AgentModelCatalogSuccess } from '../../native-chat/agent-model-catalog/agent-model-catalog-entry'
 import { agentModelCatalogInputStamp } from '../../native-chat/agent-model-catalog/agent-model-catalog-input-stamp'
 import { AgentModelCatalogUnavailableError } from '../../native-chat/agent-model-catalog/agent-model-catalog-unavailable'
-import {
-  AtRestCommandCatalog,
-  type AtRestCommandScan
-} from '../../native-chat/agent-session-wire/options/at-rest-command-catalog'
-import { supportsSupervisedProviderChildLocation } from '../../provider-process/supervised-provider-child-location'
-import type { SpawnTrackedTarget } from '../../provider-process/provider-child'
 import type { ProviderProcessLaunch } from '../../provider-process/provider-process-launch'
 import { StdioMspConnection, type MspConnection } from './msp-connection'
 import { checkMuseMspVersion, resolveMuseMspInvocation } from './msp-launch'
@@ -37,7 +28,6 @@ import { parseMuseModelCatalog } from './msp-options'
 import { isMspAuthError } from './msp-protocol'
 
 const PROBE_TIMEOUT_MS = 15_000
-const SCAN_TIMEOUT_MS = 20_000
 
 const skillCatalogEntrySchema = lazyZodSchema(() =>
   z.looseObject({
@@ -68,6 +58,59 @@ const MUSE_BUILTIN_COMMANDS: readonly AgentSessionSlashCommand[] = [
     description: 'Manage MCP servers: sign in, reconnect, and inspect status'
   }
 ]
+
+export class MuseMspSessionSkillCatalog {
+  commands: AgentSessionSlashCommand[] | undefined
+  closed = false
+  private firstWait: PromiseWithResolvers<void> | null = null
+  private seq = 0
+  private appliedSeq = 0
+  constructor(
+    private readonly connection: MspConnection,
+    private readonly sessionId: () => string | null,
+    private readonly workspaceRoot: string
+  ) {}
+  has = (selector: string): boolean =>
+    !this.closed && Boolean(this.commands?.some((c) => c.kind === 'skill' && c.name === selector))
+  waitFirst = (signal?: AbortSignal) =>
+    this.firstWait ? waitForPromiseWithSignal(this.firstWait.promise, signal) : undefined
+  async refresh(): Promise<void> {
+    const sessionId = this.closed || this.connection.closed ? null : this.sessionId()
+    if (!sessionId) {
+      return
+    }
+    const seq = ++this.seq
+    this.firstWait = seq === 1 ? Promise.withResolvers<void>() : this.firstWait
+    try {
+      const raw = await this.connection.request('skill/list', {
+        sessionId,
+        workspaceRoot: this.workspaceRoot
+      })
+      if (!this.closed && !this.connection.closed && seq > this.appliedSeq) {
+        this.appliedSeq = seq
+        this.commands = mapMuseSkillsToCommands(raw)
+        this.finishFirst()
+      }
+    } finally {
+      if (seq === 1) {
+        this.finishFirst()
+      }
+    }
+  }
+  evict(selector: string): void {
+    this.appliedSeq = this.seq
+    this.commands = this.commands?.filter((c) => !(c.kind === 'skill' && c.name === selector))
+  }
+  clear(): void {
+    this.closed = true
+    this.appliedSeq = ++this.seq
+    this.finishFirst()
+  }
+  private finishFirst(): void {
+    this.firstWait?.resolve()
+    this.firstWait = null
+  }
+}
 
 export function mapMuseSkillsToCommands(raw: unknown): AgentSessionSlashCommand[] {
   const parsed = skillListResultSchema.safeParse(raw)
@@ -113,8 +156,7 @@ async function openEphemeralMuseServe(
     cwd: string
     env: Record<string, string>
   },
-  signal?: AbortSignal,
-  holdTimeout?: (target: SpawnTrackedTarget) => void
+  signal?: AbortSignal
 ): Promise<MspConnection> {
   const procLaunch: ProviderProcessLaunch = {
     command: launch.command,
@@ -125,7 +167,6 @@ async function openEphemeralMuseServe(
   const connection = deps.openConnection
     ? deps.openConnection(procLaunch)
     : new StdioMspConnection(procLaunch)
-  holdTimeout?.(connection)
   try {
     signal?.throwIfAborted()
     await connection.initialize({
@@ -231,91 +272,4 @@ export function createMuseMspModelCatalogProbe(
       ),
     { resolve }
   )
-}
-
-export class MuseMspAtRestCommandCatalog extends AtRestCommandCatalog {
-  private readonly drain: () => Promise<void>
-
-  constructor(
-    deps: MuseMspCatalogProbeDeps & {
-      resolveWorkspacePath: (workspaceId: string) => Promise<string>
-    }
-  ) {
-    const admission = new PrioritySemaphore(2)
-    const lifetime = new AbortController()
-    const completions = new Set<Promise<unknown>>()
-    super({
-      label: 'muse-commands',
-      requireExplicitRead: true,
-      scanTimeoutMs: SCAN_TIMEOUT_MS,
-      missingWorkspaceIsFailure: true,
-      resolveWorkspacePath: deps.resolveWorkspacePath,
-      accepts: (record) =>
-        record.provider === 'muse' &&
-        supportsSupervisedProviderChildLocation(record.location) &&
-        isLegacyAgentSessionAccountHome(record.accountHome),
-      scan: (record, cwd, isCurrent, _generation, contextSignal, admitted, demand) => {
-        const signal = AbortSignal.any([lifetime.signal, contextSignal])
-        const run = async (): Promise<AtRestCommandScan> => {
-          signal.throwIfAborted()
-          if (!demand.independent) {
-            throw new Error('Muse command discovery requires an explicit read')
-          }
-          if (!isCurrent()) {
-            throw new Error('Muse command context retired')
-          }
-          const release = await admission.acquire(0, signal)
-          try {
-            admitted()
-            const accountDir = requireLegacyAgentSessionAccountHome(record.accountHome).path
-            const { env, command, prefixArgs } = await resolveMuseMspInvocation({
-              accountDir,
-              resolveEnvironment: deps.resolveEnvironment,
-              commandSettings: deps.resolveCommandSettings?.(),
-              refreshEnvironmentAfterMiss: deps.refreshEnvironmentAfterMiss,
-              resolveWorkingDirectory: () => cwd
-            })
-            let connection: MspConnection | null = null
-            try {
-              connection = await openEphemeralMuseServe(
-                deps,
-                { command, prefixArgs, cwd, env },
-                signal,
-                (target) => demand.holdTimeout(target)
-              )
-              const raw = await connection.request(
-                'skill/list',
-                { workspaceRoot: cwd },
-                { timeoutMs: PROBE_TIMEOUT_MS, signal }
-              )
-              return { commands: mapMuseSkillsToCommands(raw), fromAgent: true }
-            } finally {
-              await connection?.close(true).catch(() => undefined)
-            }
-          } finally {
-            release()
-          }
-        }
-        const task = run()
-        completions.add(task)
-        void task.finally(() => completions.delete(task))
-        return task
-      }
-    })
-    const disposeCatalog = this.dispose
-    this.dispose = () => {
-      lifetime.abort(new Error('Muse command catalog closed'))
-      disposeCatalog()
-    }
-    this.drain = async () => {
-      while (completions.size > 0) {
-        await Promise.allSettled(completions)
-      }
-    }
-  }
-
-  async closeAll(): Promise<void> {
-    this.dispose()
-    await this.drain()
-  }
 }

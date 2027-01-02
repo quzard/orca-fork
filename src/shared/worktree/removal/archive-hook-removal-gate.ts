@@ -16,7 +16,7 @@ export const ARCHIVE_HOOK_FAILED_REMOVAL_PREFIX = 'Archive hook failed for workt
 
 // Name both desktop and CLI waivers so each surface offers an actionable override.
 const ARCHIVE_HOOK_OVERRIDE_HINT =
-  'Nothing was stopped, deleted or deregistered. Fix the hook and retry, or delete anyway with an explicit waiver — "Delete Anyway" in the app, or --allow-failed-archive-hook on the CLI.'
+  'This workspace was not stopped, deleted or deregistered. Fix the hook and retry, or delete anyway with an explicit waiver — "Delete Anyway" in the app, or --allow-failed-archive-hook on the CLI.'
 
 /** exited requires an observed nonzero exit. Spawn failure, timeout or lost host contact is unverifiable; both block removal. Use the UnstoppedPtyVerdict vocabulary (docs/agents-md-refs/ssh-execution-boundary.md). */
 type ArchiveHookOutcome = 'exited' | 'unverifiable'
@@ -26,6 +26,7 @@ type ArchiveHookFailure = {
   outcome: ArchiveHookOutcome
   /** Only ever set for `exited` — an absent code is not a zero code. */
   exitCode?: number
+  timedOut?: true
   output: string
 }
 
@@ -52,6 +53,9 @@ export class WorktreeArchiveHookFailedError extends Error {
 }
 
 function describeArchiveHookVerdict(failure: ArchiveHookFailure): string {
+  if (failure.timedOut) {
+    return 'timed out'
+  }
   return failure.outcome === 'exited'
     ? `exited ${failure.exitCode}`
     : 'outcome unverifiable (the hook never reported an exit)'
@@ -66,7 +70,7 @@ export function formatArchiveHookFailure(failure: ArchiveHookFailure): string {
   ].join(' ')
 }
 
-/** The waived case did remove the checkout; never reuse the refusal’s "Nothing was stopped, deleted or deregistered" message. */
+/** The waived case did remove the checkout; never reuse the refusal’s "not stopped, deleted or deregistered" message. */
 export function formatArchiveHookOverride(override: ArchiveHookOverride): string {
   const output = override.output.trim()
   return [
@@ -87,12 +91,16 @@ export const ARCHIVE_HOOK_CHANGED_REMOVAL_ERROR =
 export const ARCHIVE_HOOK_UNREADABLE_REMOVAL_ERROR =
   "Archive script didn't run: orca.yaml can't be read. The workspace was kept. Fix the file, or delete again to delete without the script."
 
+export const ARCHIVE_HOOK_UNCONFIRMED_STOP_ERROR =
+  'The archive script timed out and Orca could not confirm that its processes stopped. Check them before retrying removal.'
+
 /** Shape both the local and the SSH archive runners answer with. */
 export type ArchiveHookRunResult = {
   success: boolean
   output: string
   /** Omitted whenever no exit was observed, which classifies the failure as `unverifiable`. */
   exitCode?: number
+  timedOut?: true
 }
 
 export function classifyArchiveHookFailure(
@@ -103,6 +111,7 @@ export function classifyArchiveHookFailure(
     worktreePath,
     outcome: typeof result.exitCode === 'number' ? 'exited' : 'unverifiable',
     ...(typeof result.exitCode === 'number' ? { exitCode: result.exitCode } : {}),
+    ...(result.timedOut ? { timedOut: true } : {}),
     output: result.output
   }
 }

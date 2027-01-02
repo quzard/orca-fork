@@ -59,6 +59,7 @@ export type StructuredAgentSessionConversationDelivery = ReturnType<
 export function createStructuredAgentSessionConversationDelivery(input: {
   deps: StructuredAgentSessionHostDeps
   runtimeState: {
+    flushEventSink: (sessionId: string, landed?: true) => Promise<boolean>
     acquireAborts: Pick<StructuredAgentSessionAcquireAborts, 'begin' | 'has'>
     deliveryOrder: StructuredAgentSessionDeliveryOrder
     startFlights: StructuredAgentSessionDeliveryLoopDeps['startFlights']
@@ -85,6 +86,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
     | 'publishStatus'
     | 'publishStatusAndSettlement'
     | 'publishGenerationEnded'
+    | 'handoverBegan'
     | 'subscribers'
   >
   captureTurnBaseline?: StructuredAgentSessionDeliveryLoopDeps['captureTurnBaseline']
@@ -110,6 +112,12 @@ export function createStructuredAgentSessionConversationDelivery(input: {
     sessions,
     retainedWork,
     readStopping: input.clientDelivery.readStopping,
+    replayAcked: (id) => {
+      const session = sessions.get(id)
+      if (session) {
+        commitWakes.afterCommit(id, session.journal)
+      }
+    },
     stopOutgrownAgent: (id, onlyIf, onEvicted) =>
       input.stopAgent(id, {
         cause: 'evict',
@@ -205,6 +213,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
     },
     permissionReplacementWait,
     retireOutgrownChild,
+    waitForIngress: (id) => runtimeState.flushEventSink(id, true),
     childOnOtherAccount: (id, next) => otherAccount(deps, sessions, id, next),
     switchForSubmission: switchHooks.switchForSubmission,
     clearProviderHandoff,
@@ -265,6 +274,7 @@ export function createStructuredAgentSessionConversationDelivery(input: {
       readHostStructuredAgentSessionWork(workHost, sessionId, operation),
     readChildWork: input.clientDelivery.readChildWork,
     workChanged: (sessionId) => input.clientDelivery.publishGenerationEnded(sessionId),
+    handoverBegan: input.clientDelivery.handoverBegan,
     childWorkOpen: input.clientDelivery.childWorkOpen,
     stopping: input.clientDelivery.readStopping,
     now: () => deps.now?.() ?? Date.now(),

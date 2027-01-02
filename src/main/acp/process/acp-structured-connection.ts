@@ -29,6 +29,7 @@ export type AcpKeptSessionLike = Pick<
   | 'releaseOutput'
 > & {
   earlierPrompts?: (count?: number) => readonly KeptAcpAdoptedPrompt[]
+  expectsEarlierOutput?: boolean
   readonly relayId?: string
   readonly replayAcked?: boolean
   settleReplayForOutgrown?: () => Promise<boolean>
